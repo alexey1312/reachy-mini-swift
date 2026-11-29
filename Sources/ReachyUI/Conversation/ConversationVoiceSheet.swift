@@ -67,6 +67,17 @@ struct ConversationVoiceSheet: View {
             .disabled(model.isLocked || model.isBusy)
             Toggle(.reachy("Use it next time too"), isOn: $model.persists)
                 .disabled(model.isLocked)
+            NavigationLink {
+                PersonaListScreen(app: app, session: session)
+                    // The list can add, change and delete personalities, so the
+                    // picker above reads the robot again on the way back.
+                    .onDisappear {
+                        guard !isPreview else { return }
+                        Task { await model.refresh(app: app, session: session) }
+                    }
+            } label: {
+                Text(.reachy("Edit personalities"))
+            }
         } header: {
             Text(.reachy("Personality"))
         } footer: {

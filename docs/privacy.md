@@ -47,6 +47,8 @@ This app shows those facts in the conversation settings, and can ask the robot t
 It keeps no copy of them.
 The same settings switch the memory off,
 and switch off the conversation's use of the robot's camera.
+The personalities you write are saved on the robot, in the conversation app's folder.
+A new personality you close without saving stays on this device until you save it or start again.
 
 **Apple, for the platform features you use.** TestFlight feedback and crash reports go to Apple and are governed by
 Apple's own terms. The app itself sends nothing to Apple beyond what any app does.

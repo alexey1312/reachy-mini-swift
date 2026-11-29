@@ -1902,6 +1902,19 @@ and `PreviewScene.conversationVoices` hands an app with none of the three unless
 so the references taken before them show only the two pickers.
 `docs/privacy.md` says what the memory is and where it lives.
 
+**The personalities are the robot's, and the editor writes them there** (`Conversation/Personas/`).
+`personalities.all` lists every personality in full, `personalities.save` writes one and `personalities.delete` removes it.
+The app keeps the ones it ships read-only, so a change to one of them is saved under a new name:
+the list opens such a row as a copy, `<name>_copy`.
+A save sends no `tools_text`, because the app keeps a profile's tools only when that key is absent.
+Every change is followed by a read of the robot, and no change waits on this device for a robot that is away.
+**The app reads a profile only when it applies one**, so a change to the personality in use is applied
+with `force`, which is the one thing `force` does; a new personality is applied as a plain switch.
+The one thing on this device is `PersonaDraftStore`: a new personality closed unsaved, one record,
+out of the iCloud mirror's key list.
+The disc beside each row is `MonogramDisc`, which `HFAvatar` now draws too.
+A generated avatar is not part of this; `personalities.avatar` is not called.
+
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never
 return as a transcript line. The control is "Type to Reachy", and the client appends its

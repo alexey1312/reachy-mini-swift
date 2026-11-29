@@ -86,6 +86,16 @@ public protocol ConversationChannel: Sendable {
     func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision
 
     func personalities() async throws -> ConversationPersonalities
+    /// `personalities.all`: every personality, read in full.
+    func personas() async throws -> ConversationPersonaCatalogue
+    /// `personalities.save`. With `overwrite` false the app refuses a name it has
+    /// (`profile_exists`); with it true the personality is changed in place.
+    ///
+    /// - Returns: the saved personality's identifier, `user_personalities/<name>`.
+    @discardableResult
+    func savePersona(_ draft: ConversationPersonaDraft, overwrite: Bool) async throws -> String
+    /// `personalities.delete`, by the identifier `personas()` answered.
+    func deletePersona(named name: String) async throws
     @discardableResult
     func applyPersonality(named name: String, persist: Bool, force: Bool) async throws -> ConversationApplyResult
 
