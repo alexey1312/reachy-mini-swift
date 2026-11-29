@@ -169,6 +169,8 @@ struct ControllerScreen: View {
         }
         .formStyle(.grouped)
         .navigationTitle(.reachy("Controller"))
+        // A game controller and a followed head drive without a touch on the screen.
+        .keepsScreenAwake(session.isAwake)
         // The controller drives this pad exactly when a thumb could: the controls
         // below are disabled while the robot sleeps, and so is the controller.
         .gamepadTeleop(driver, priority: .screen, standDown: standDown, isActive: session.isAwake, hub: gamepad)

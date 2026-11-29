@@ -1917,3 +1917,29 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## Keeping the display on
+
+`ScreenAwake.swift` holds the hub and the `keepsScreenAwake(_:hub:)` modifier.
+
+- **One hub writes the system setting, and a surface only claims it.**
+  The idle timer is a process global.
+  Two surfaces that each wrote it would let the second one's disappearance switch off the first one's claim.
+  The hub has `HeadphoneTeleop`'s shape:
+  the first claim switches the display on, and the last release gives it back.
+- **A claim lives while its surface is in front.**
+  The modifier holds one only while `isActive` is true, the scene is `.active` and `reachyPreviewMode` is off.
+  So no preview and no snapshot changes the setting of the simulator it runs on.
+- **Seven surfaces hold a claim:**
+  the conversation while it is live, the camera while it streams, the Controller screen while the robot is awake,
+  the two update surfaces while a job runs, and the two setup flows for as long as they are on screen.
+  A call holds none of its own:
+  with the picture in front the camera's claim covers it,
+  and a call that continues behind another tab does not need the display.
+- **macOS has no idle timer.**
+  The hub starts a `ProcessInfo` activity with `.idleDisplaySleepDisabled` there, and ends it on the last release.
+- **The TV app writes `isIdleTimerDisabled` itself**, in `TVDriveScreen`, because it does not link this target.
+- **No reference covers this, and none can.**
+  The setting draws nothing.
+  `ScreenAwakeTests` holds the hub's arithmetic and the modifier's gate.
+  Whether the display stays on is a device check.

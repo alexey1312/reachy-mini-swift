@@ -67,6 +67,9 @@ struct SystemUpdateCard: View {
                 installed: session.lastStatus?.version
             )
         )
+        // On the row that reports the update: this card is a section of somebody
+        // else's form, and it owns the only model that knows an update is running.
+        .keepsScreenAwake(model?.isBusy == true)
     }
 
     @ViewBuilder
