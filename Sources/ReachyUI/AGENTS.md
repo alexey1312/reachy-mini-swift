@@ -399,6 +399,14 @@ Shared SwiftUI views for all platforms (macOS/iPadOS/iOS). Depends on ReachyKit 
   `ConnectionScreen.privacySection`, outside the route segments, for the reason `setUpSection` is: it used
   to sit in `NetworkRobotsSection`, where only one of the three routes could show it, while the manual
   address — where a blocked user goes next — failed just as silently.
+- **Help & support is one screen with two ways in, for the reason the permissions screen has two.**
+  `Settings/HelpSupportScreen.swift` lists Pollen's pages about the robot and this app's own pages
+  in two sections, because a robot problem belongs to Pollen and an app problem to this repository's issues.
+  Settings pushes it, and the gate presents it as a root sheet (`router.showsHelp`),
+  because the reader whose robot never answered has no Settings tab.
+  Every address is in `SupportLinks`, and `SupportLinksTests` checks that the two pages of this app's site
+  still have a source in `docs/`.
+  `PreviewScene.connection` passes no `showHelp`, so the gate's references did not move.
 - **The gate has three segments and it had four; the typed address is not one of them.** `Local`, `HF`, `Simulator` —
   short because four segments of prose truncate on an iPhone, and a segment nobody can read is a segment nobody
   opens. What went was `Manual`, into the foot of `Local`, and the argument is that it was never a fourth _way_ to

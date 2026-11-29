@@ -55,6 +55,8 @@ struct SettingsScreen: View {
             NotificationsSection()
             privacySection
             AdvancedSettingsSection(session: session)
+            // Where to go when something does not work, before the rows that leave the app.
+            HelpSupportSection(session: session)
             // About the app rather than the robot, and it leaves the app — the same
             // two things true of the section after it.
             RateAppSection()
