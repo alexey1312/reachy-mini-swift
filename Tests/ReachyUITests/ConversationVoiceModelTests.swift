@@ -179,7 +179,7 @@ struct ConversationUnavailableViewTests {
             .unavailable(.noTransport),
         ]
         let titles = phases.map(ConversationUnavailableView.title(for:))
-        let messages = phases.map(ConversationUnavailableView.message(for:))
+        let messages = phases.map { ConversationUnavailableView.message(for: $0) }
 
         #expect(Set(titles).count == phases.count)
         #expect(Set(messages).count == phases.count)

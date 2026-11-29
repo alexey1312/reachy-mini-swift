@@ -232,6 +232,26 @@ extension ConversationModel {
         add(TranscriptEntry(kind: .ended(.appStopped), text: String(localized: .reachy("The app stopped here."))))
     }
 
+    /// The app said that it is ending the conversation itself, before it stops
+    /// (`conversation.phase`, app 1.2.0). The reader learns it now and not from the poll
+    /// that notices the app gone, and learns why.
+    ///
+    /// The phase is the one ``noteAppEnded()`` sets, because the app stops next: when the
+    /// poll then reports it, nothing is left to add.
+    func noteConversationEnded(reason: String?) {
+        hasEndedItself = true
+        guard phase != .unavailable(.appStopped) else { return }
+        phase = .unavailable(.appStopped)
+        turn = nil
+        level = nil
+        offersControls = true
+        guard hasTranscript, !isEndedAlready else { return }
+        let text = reason == "sleep"
+            ? String(localized: .reachy("Reachy ended the conversation and went to sleep."))
+            : String(localized: .reachy("Reachy ended the conversation."))
+        add(TranscriptEntry(kind: .ended(.conversationEnded), text: text))
+    }
+
     private var isEndedAlready: Bool {
         if case .ended = entries.last?.kind {
             return true

@@ -26042,6 +26042,122 @@
           }
         }
       }
+    },
+    "Reachy ended the conversation and went to sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy hat das Gespräch beendet und ist eingeschlafen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy terminó la conversación y se durmió."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy a mis fin à la conversation et s'est endormi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy завершил разговор и уснул."
+          }
+        }
+      }
+    },
+    "Reachy ended the conversation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy hat das Gespräch beendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy terminó la conversación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy a mis fin à la conversation."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy завершил разговор."
+          }
+        }
+      }
+    },
+    "Speak to Reachy, or type below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprich mit Reachy oder tippe unten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habla con Reachy o escribe abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlez à Reachy, ou écrivez ci-dessous."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Говорите с Reachy или наберите текст ниже."
+          }
+        }
+      }
+    },
+    "The feed stopped. The lines said since come back with it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übertragung endete. Das seitdem Gesagte kommt mit ihr zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transmisión se detuvo. Lo dicho desde entonces vuelve con ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le flux s'est arrêté. Ce qui a été dit depuis revient avec lui."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поток прервался. Сказанное с тех пор вернётся вместе с ним."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -59,7 +59,8 @@ struct ConversationScreen: View {
             ConversationUnavailableView(
                 phase: model.phase,
                 settingsURL: settingsURL,
-                backendError: model.backend?.error
+                backendError: model.backend?.error,
+                keepsHistory: model.keepsHistory
             )
         }
     }

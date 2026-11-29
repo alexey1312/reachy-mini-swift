@@ -98,8 +98,10 @@ final class ConversationVoiceModel {
 
     /// Applies a personality.
     ///
-    /// `force` is never offered: the app locked the profile deliberately, so
-    /// `profile_locked` is reported rather than overridden.
+    /// `force` is never sent. It makes the app apply a personality that is already the
+    /// current one, which a reader who picks a row has no use for. It does not pass a
+    /// lock: the app refuses a locked profile with `profile_locked` either way, and that
+    /// refusal is reported.
     func apply(personality: String, app: RobotApp, session: RobotSession) async {
         // **Only re-read when it took.** A refresh clears the failure slot before it
         // starts, so refreshing after a refusal would wipe the very sentence the refusal

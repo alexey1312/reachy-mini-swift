@@ -7,9 +7,10 @@ import ReachyKit
 /// **Owned by `ReachyTabShell`, not by the screen**, for the reason `store` and
 /// `install` are: the dock expands from every tab, and a model built inside a
 /// destination closure dies with the sheet that presented it. Here that is not tidiness
-/// but the feature — the robot keeps no transcript, so a record this model dropped is
-/// gone for good. Living at the shell is what makes it survive a Back, a tab switch and
-/// a sheet dismissal, and it is destroyed only when the connection is.
+/// but the feature — an app before 1.2.0 keeps no transcript, and a later one keeps
+/// only the last 200 events of its run, so a record this model dropped is mostly gone
+/// for good. Living at the shell is what makes it survive a Back, a tab switch and a
+/// sheet dismissal, and it is destroyed only when the connection is.
 ///
 /// It is also why there is **one** of these rather than one per surface. The mute flag
 /// is a remembered answer, and two models would remember two answers about one robot's
@@ -60,6 +61,7 @@ final class ConversationModel {
     typealias SetMicrophone = @MainActor (RobotSession, RobotApp, Bool) async throws -> Bool
     typealias Interrupt = @MainActor (RobotSession, RobotApp) async throws -> Void
     typealias Say = @MainActor (RobotSession, RobotApp, String) async throws -> Void
+    typealias ReadHistory = @MainActor (RobotSession, RobotApp) async throws -> [ConversationLine]
 
     struct Configuration: Sendable {
         /// How long a still-starting backend is given before the screen stops calling it
@@ -115,12 +117,24 @@ final class ConversationModel {
     let setMicrophone: SetMicrophone
     let interruptConversation: Interrupt
     let say: Say
+    let readHistory: ReadHistory
 
     /// When this screen started waiting for a backend that is still coming up.
     var preparingSince: Date?
     /// Counts the times a command found the backend gone. Part of the screen's
     /// priming key, so each one starts the wait for the backend again.
     var primingRound = 0
+    /// The highest line number that Clear removed. The app keeps the lines of its run
+    /// (`conversation.history`), so without this the next reading of that history would
+    /// put back what the reader cleared.
+    var clearedThrough: Int?
+    /// The app said that it is ending the conversation. Its last frames must not read
+    /// as a conversation that works.
+    var hasEndedItself = false
+    /// Whether the app answers `conversation.history`: true from app 1.2.0, false once
+    /// an older app refused the method, nil until either. It decides what the screen may
+    /// say about lines it did not hear.
+    var keepsHistory: Bool?
 
     init(
         configuration: Configuration = Configuration(),
@@ -129,7 +143,8 @@ final class ConversationModel {
         readMicrophone: @escaping ReadMicrophone = { try await $0.conversationMicrophoneMuted(for: $1) },
         setMicrophone: @escaping SetMicrophone = { try await $0.setConversationMicrophoneMuted($2, for: $1) },
         interruptConversation: @escaping Interrupt = { try await $0.interruptConversation(for: $1) },
-        say: @escaping Say = { try await $0.sayInConversation($2, for: $1) }
+        say: @escaping Say = { try await $0.sayInConversation($2, for: $1) },
+        readHistory: @escaping ReadHistory = { try await $0.conversationHistory(for: $1) }
     ) {
         self.configuration = configuration
         self.events = events
@@ -138,6 +153,7 @@ final class ConversationModel {
         self.setMicrophone = setMicrophone
         self.interruptConversation = interruptConversation
         self.say = say
+        self.readHistory = readHistory
     }
 
     // MARK: Derived
@@ -167,7 +183,7 @@ final class ConversationModel {
     var clearConfirmation: Confirmation {
         Confirmation(
             title: .reachy("Clear the transcript?"),
-            message: .reachy("\(entries.filter(\.isUtterance).count) lines go. Nothing on the robot keeps a copy."),
+            message: .reachy("\(entries.filter(\.isUtterance).count) lines go from this screen."),
             confirm: .reachy("Clear")
         )
     }
@@ -193,6 +209,9 @@ final class ConversationModel {
         ///
         /// In this file rather than under `Previews/` because it writes members a
         /// `@testable import` would not reach and a preview file has no business owning.
+        ///
+        /// `keepsHistory` defaults to an app that keeps none, the app every reference
+        /// before 1.2.0 drew.
         static func preview(
             entries: [TranscriptEntry] = [],
             turn: ConversationTurn? = nil,
@@ -202,7 +221,8 @@ final class ConversationModel {
             isMicrophoneMuted: Bool = false,
             offersControls: Bool = true,
             draft: String = "",
-            lastError: String? = nil
+            lastError: String? = nil,
+            keepsHistory: Bool? = false
         ) -> ConversationModel {
             let model = ConversationModel(
                 events: { _, _ in AsyncStream { $0.finish() } },
@@ -221,6 +241,7 @@ final class ConversationModel {
             model.offersControls = offersControls
             model.draft = draft
             model.lastError = lastError
+            model.keepsHistory = keepsHistory
             return model
         }
 

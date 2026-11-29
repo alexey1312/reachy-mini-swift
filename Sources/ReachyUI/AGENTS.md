@@ -1811,8 +1811,9 @@ windowing, the fence, and every state the sheet can be in.
 
 `ConversationModel` is owned by `ReachyTabShell`, beside `store` and `install`, and the
 usual reason applies — the dock expands from every tab, so a model built inside a
-destination closure dies with the sheet. The sharper reason is the transcript: **the
-robot keeps no history**, so a record dropped when a screen unmounted is gone for good.
+destination closure dies with the sheet. The sharper reason is the transcript: **an
+app before 1.2.0 keeps no history**, and a later one keeps only the last 200 events of its
+run, so a record dropped when a screen unmounted is mostly gone for good.
 Living at the shell is what makes it survive a Back, a tab switch and a dismissed sheet.
 One instance is also the only truthful shape — the mute flag is a _remembered_ answer
 about the robot's own microphone, and two models would remember two answers about one
@@ -1868,6 +1869,26 @@ required pattern; it measures _row visibility_, which fires during insertion and
 late. The geometry reader answers the same question with a tolerance, so a one-point
 overscroll cannot flicker the Jump button. The log console is deliberately **not**
 migrated in the same change — that would move a dozen references for no behaviour.
+
+**From app 1.2.0 each opening of the feed reads the app's own record (`conversation.history`).**
+`ConversationModel.merge(history:)` joins it to the lines on screen by `TranscriptEntry.sequence`,
+the number the live frame and the recorded line share,
+so a line that arrived live while the history was on its way is drawn once.
+Recorded lines take their place by number, and a line still being heard stays last.
+A gap marker goes when the record holds the line before it,
+because the record is continuous; a marker whose line fell out of the 200-event window stays.
+Clear remembers the last number it removed (`clearedThrough`),
+or the next opening would put the cleared lines back.
+An app that answers `-32601` keeps no record, and `keepsHistory` is then false:
+that is the one case where the empty state still says that the robot keeps no transcript.
+`ConversationHistoryTests` holds the merge, the gaps and Clear.
+
+**The app can say that it ended the conversation itself** (`conversation.phase`, app 1.2.0).
+Its go-to-sleep tool sends `ended` before the sleep move,
+so `noteConversationEnded(reason:)` closes the screen before the running-app poll notices the app gone,
+and the record says that Reachy went to sleep.
+Turns and levels that arrive between that word and the exit are dropped,
+and no later frame makes the conversation live again until the feed opens anew.
 
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never

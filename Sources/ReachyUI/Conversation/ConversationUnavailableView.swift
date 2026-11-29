@@ -19,12 +19,15 @@ struct ConversationUnavailableView: View {
     /// What the app last said about its voice backend. The app's own words, so they
     /// stay runtime text (rule 9).
     var backendError: String?
+    /// ``ConversationModel/keepsHistory``. The default is an app that keeps none, which
+    /// is what every caller before app 1.2.0 meant.
+    var keepsHistory: Bool? = false
 
     var body: some View {
         ContentUnavailableView {
             Label(Self.title(for: phase), systemImage: Self.symbol(for: phase))
         } description: {
-            Text(Self.message(for: phase, backendError: backendError))
+            Text(Self.message(for: phase, backendError: backendError, keepsHistory: keepsHistory))
         } actions: {
             if case .backendUnconfigured = phase, let settingsURL {
                 Link(destination: settingsURL) {
@@ -55,20 +58,18 @@ struct ConversationUnavailableView: View {
         }
     }
 
-    static func message(for phase: ConversationModel.Phase) -> String {
+    /// - Parameter keepsHistory: whether the app answers `conversation.history`.
+    ///   The sentence about lost lines is true only of an app known to keep none.
+    ///   An app that keeps its record gives those lines back, and one not yet asked is
+    ///   told nothing it could have to take back.
+    static func message(for phase: ConversationModel.Phase, keepsHistory: Bool? = false) -> String {
         switch phase {
         case .preparing:
             String(localized: .reachy("The voice backend can take up to a minute and a half to start."))
         case .live:
-            // The one sentence this whole screen exists to be honest about.
-            String(
-                localized: .reachy(
-                    // swiftlint:disable:next line_length
-                    "Speak to Reachy, or type below. Anything said before this opened was not recorded — the robot keeps no transcript."
-                )
-            )
+            emptyMessage(keepsHistory: keepsHistory)
         case .interrupted:
-            String(localized: .reachy("The feed stopped. Anything said since is lost — the robot keeps no history."))
+            interruptedMessage(keepsHistory: keepsHistory)
         case .backendUnconfigured:
             String(localized: .reachy("Open the app's own settings on the robot to add a key."))
         case let .unavailable(reason):
@@ -85,10 +86,36 @@ struct ConversationUnavailableView: View {
         }
     }
 
+    private static func emptyMessage(keepsHistory: Bool?) -> String {
+        guard keepsHistory == false else {
+            return String(localized: .reachy("Speak to Reachy, or type below."))
+        }
+        // The one sentence this whole screen exists to be honest about.
+        return String(
+            localized: .reachy(
+                // swiftlint:disable:next line_length
+                "Speak to Reachy, or type below. Anything said before this opened was not recorded — the robot keeps no transcript."
+            )
+        )
+    }
+
+    private static func interruptedMessage(keepsHistory: Bool?) -> String {
+        guard keepsHistory == true else {
+            return String(
+                localized: .reachy("The feed stopped. Anything said since is lost — the robot keeps no history.")
+            )
+        }
+        return String(localized: .reachy("The feed stopped. The lines said since come back with it."))
+    }
+
     /// `message(for:)`, and the app's own words about its backend under it — while the
     /// screen waits for the backend, and once that wait has ended without it.
-    static func message(for phase: ConversationModel.Phase, backendError: String?) -> String {
-        let message = message(for: phase)
+    static func message(
+        for phase: ConversationModel.Phase,
+        backendError: String?,
+        keepsHistory: Bool? = false
+    ) -> String {
+        let message = message(for: phase, keepsHistory: keepsHistory)
         guard let backendError, phase == .preparing || phase == .backendUnconfigured else { return message }
         return message + "\n\n" + String(localized: .reachy("The last connection attempt failed:")) + "\n" +
             backendError

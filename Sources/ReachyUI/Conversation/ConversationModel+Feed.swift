@@ -18,14 +18,83 @@ extension ConversationModel {
             phase = .unavailable(.noTransport)
             return
         }
+        // Each opening owes one reading of the app's own record: the lines said before
+        // this screen listened, and the lines said while the feed was down.
+        var backfill: Task<Void, Never>?
+        defer { backfill?.cancel() }
         for await event in stream {
             guard !Task.isCancelled else { return }
             receive(event)
+            if event == .opened {
+                backfill?.cancel()
+                backfill = Task { await self.backfill(app: app, session: session) }
+            }
+        }
+    }
+
+    /// Reads the lines the app recorded and merges them in.
+    ///
+    /// Silent on a failure. An app before 1.2.0 has no such method, and for any other
+    /// failure the feed itself is what reports that the conversation is out of reach.
+    func backfill(app: RobotApp, session: RobotSession) async {
+        do {
+            let history = try await readHistory(session, app)
+            guard !Task.isCancelled else { return }
+            keepsHistory = true
+            merge(history: history)
+        } catch ConversationFailure.methodNotFound {
+            keepsHistory = false
+        } catch {}
+    }
+
+    /// Puts each recorded line into the transcript once, in the app's order.
+    ///
+    /// A line is known by its ``TranscriptEntry/sequence``, which the live frame and the
+    /// recorded line share. So a line that arrived live while the history was on its way
+    /// is not drawn twice, and a line that Clear removed does not come back.
+    func merge(history: [ConversationLine]) {
+        let recorded = history.compactMap { line in line.sequence.map { (sequence: $0, line: line) } }
+        guard !recorded.isEmpty else { return }
+        var merged = entries
+        let known = Set(merged.compactMap(\.sequence))
+        for (sequence, line) in recorded.sorted(by: { $0.sequence < $1.sequence }) {
+            guard !known.contains(sequence), sequence > (clearedThrough ?? .min) else { continue }
+            let entry = TranscriptEntry(line)
+            if let index = merged.firstIndex(where: { ($0.sequence ?? .min) > sequence }) {
+                merged.insert(entry, at: index)
+            } else if let last = merged.last, !last.isFinal {
+                // A line still being heard stays last: the recorded one was said before it.
+                merged.insert(entry, at: merged.count - 1)
+            } else {
+                merged.append(entry)
+            }
+        }
+        entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)))
+        trim()
+    }
+
+    /// Drops a gap marker that the app's record has filled.
+    ///
+    /// The record is continuous, so when it holds the line before a marker, nothing
+    /// final was lost there. A marker whose line before it left the record stays: the
+    /// app keeps 200 events, and what fell out of that window is lost.
+    static func withoutFilledGaps(_ entries: [TranscriptEntry], recorded: Set<Int>) -> [TranscriptEntry] {
+        var lastSequence: Int?
+        return entries.filter { entry in
+            if let sequence = entry.sequence {
+                lastSequence = sequence
+            }
+            guard case .gap = entry.kind, let lastSequence else { return true }
+            return !recorded.contains(lastSequence)
         }
     }
 
     /// One frame from the app.
     func receive(_ event: ConversationEvent) {
+        if hasEndedItself, event.isTurnOrLevel {
+            // The app said it is ending, and a caption or a meter now would say otherwise.
+            return
+        }
         switch event {
         case let .turn(turn):
             self.turn = turn
@@ -39,9 +108,12 @@ extension ConversationModel {
         case let .level(sample):
             level = sample
         case .opened:
+            hasEndedItself = false
             settleLive()
         case .closed:
             noteFeedLost()
+        case let .ended(reason):
+            noteConversationEnded(reason: reason)
         }
     }
 
@@ -49,7 +121,8 @@ extension ConversationModel {
     /// suggested. This is the only thing that promotes a phase upward, and it is
     /// evidence rather than elapsed time.
     func settleLive() {
-        guard phase != .live else { return }
+        // The frames an app sends while it winds down are not a conversation that works.
+        guard phase != .live, !hasEndedItself else { return }
         // A configured backend is a separate question, and a frame does not answer it.
         // But a frame *is* the conversation working, so it outranks a stale reading.
         phase = .live
@@ -84,10 +157,9 @@ extension ConversationModel {
 
     /// Appends, or replaces the trailing non-final row of the same role.
     ///
-    /// Replacement is the defensive half: the app sends `final: true` from both of its
-    /// emission sites today, so every line here is a whole utterance. It costs one
-    /// comparison and covers a fork that starts streaming deltas, where appending would
-    /// draw a staircase of growing prefixes instead of a sentence being written.
+    /// App 1.2.0 sends the user's words while they are spoken, each frame carrying the
+    /// whole line so far. Appending those would draw a staircase of growing prefixes
+    /// instead of a sentence being written.
     func append(_ line: ConversationLine) {
         let entry = TranscriptEntry(line)
         if let last = entries.last, last.isSuperseded(by: line) {
@@ -117,9 +189,13 @@ extension ConversationModel {
         entries.removeFirst(entries.count - configuration.capacity)
     }
 
-    /// Nothing on the robot keeps a copy, which is why this asks first and why the
+    /// Remembers the last line it removed, so the app's own record of this run
+    /// (`conversation.history`) does not put the cleared lines back.
+    ///
+    /// An app before 1.2.0 keeps no copy, which is why this asks first and why the
     /// confirmation names the count.
     func clear() {
+        clearedThrough = entries.compactMap(\.sequence).max() ?? clearedThrough
         entries.removeAll()
     }
 }
@@ -149,5 +225,14 @@ extension ConversationModel {
         else { return nil }
         let port = status.app.customAppPort.map(String.init) ?? "default"
         return "\(status.app.id)@\(port)@\(session.isRemote ? "relay" : "lan")"
+    }
+}
+
+private extension ConversationEvent {
+    var isTurnOrLevel: Bool {
+        switch self {
+        case .turn, .level: true
+        default: false
+        }
     }
 }

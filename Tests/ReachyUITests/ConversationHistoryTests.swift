@@ -1,0 +1,219 @@
+import Foundation
+import ReachyKit
+@testable import ReachyUI
+import Testing
+
+/// What conversation app 1.2.0 adds to the record: its own history of the run, read on
+/// every opening, and its word that it ended the conversation itself.
+@MainActor
+@Suite("Conversation history", .timeLimit(.minutes(1)))
+struct ConversationHistoryTests {
+    private static let app = RobotApp.preview(
+        name: "reachy_mini_conversation_app",
+        installed: true,
+        customAppURL: "http://0.0.0.0:7860/"
+    )
+
+    private func session() -> RobotSession {
+        .preview(runningApp: RobotAppStatus(app: Self.app, state: .running))
+    }
+
+    private func model(
+        events: @escaping ConversationModel.Events = { _, _ in AsyncStream { $0.finish() } },
+        history: @escaping ConversationModel.ReadHistory = { _, _ in [] }
+    ) -> ConversationModel {
+        ConversationModel(
+            events: events,
+            readStatus: { _, _ in ConversationBackendStatus(canProceed: true, isConnected: true) },
+            readMicrophone: { _, _ in false },
+            setMicrophone: { _, _, muted in muted },
+            interruptConversation: { _, _ in },
+            say: { _, _, _ in },
+            readHistory: history
+        )
+    }
+
+    private func line(_ text: String, _ sequence: Int, role: ConversationRole = .user) -> ConversationLine {
+        ConversationLine(role: role, text: text, sequence: sequence)
+    }
+
+    // MARK: Backfill
+
+    /// The screen opened after the conversation started. The app's record is what it
+    /// missed, and it goes in before anything heard live.
+    @Test("an opening reads the app's record into the transcript")
+    func backfillsOnOpening() async {
+        let (stream, continuation) = AsyncStream.makeStream(of: ConversationEvent.self)
+        let recorded = [line("Hello", 1), line("Hi there", 2, role: .assistant)]
+        let model = model(events: { _, _ in stream }, history: { _, _ in recorded })
+        let observer = Task { await model.observe(app: Self.app, session: session()) }
+        defer { observer.cancel() }
+
+        continuation.yield(.opened)
+        await waitUntil("the record is in") { model.entries.count == 2 }
+
+        #expect(model.entries.map(\.text) == ["Hello", "Hi there"])
+        #expect(model.keepsHistory == true)
+        continuation.finish()
+    }
+
+    /// A line can arrive live while the history is on its way. It is one line, not two.
+    @Test("a line heard live and recorded is drawn once")
+    func mergesWithoutDuplicates() {
+        let model = model()
+        model.receive(.transcript(line("Hello", 1)))
+
+        model.merge(history: [line("Hello", 1), line("Hi there", 2, role: .assistant)])
+
+        #expect(model.entries.map(\.text) == ["Hello", "Hi there"])
+    }
+
+    /// The record comes back after lines already on screen. Its older lines go first.
+    @Test("recorded lines take their place by number")
+    func ordersBySequence() {
+        let model = model()
+        model.receive(.transcript(line("third", 30)))
+
+        model.merge(history: [line("first", 10), line("second", 20), line("third", 30)])
+
+        #expect(model.entries.map(\.text) == ["first", "second", "third"])
+    }
+
+    /// A line still being heard has no number and stays last.
+    @Test("a line still being heard stays below the record")
+    func keepsAPartialLineLast() {
+        let model = model()
+        model.receive(.transcript(ConversationLine(role: .user, text: "Wha", isFinal: false)))
+
+        model.merge(history: [line("Hello", 1)])
+
+        #expect(model.entries.map(\.text) == ["Hello", "Wha"])
+    }
+
+    /// The record of an app before 1.2.0 does not exist. The transcript is unchanged,
+    /// and the screen goes on saying that lost lines are lost.
+    @Test("an app with no history leaves the transcript alone")
+    func olderAppKeepsNoHistory() async {
+        let model = model(history: { _, _ in throw ConversationFailure.methodNotFound })
+        model.receive(.transcript(line("Hello", 1)))
+
+        await model.backfill(app: Self.app, session: session())
+
+        #expect(model.entries.map(\.text) == ["Hello"])
+        #expect(model.keepsHistory == false)
+        #expect(model.lastError == nil)
+    }
+
+    /// Clear removes what is on screen. The app's record still holds those lines, and
+    /// the next opening must not put them back.
+    @Test("a cleared line does not come back with the record")
+    func clearHoldsAgainstTheRecord() {
+        let model = model()
+        model.receive(.transcript(line("Hello", 1)))
+        model.receive(.transcript(line("Hi there", 2, role: .assistant)))
+
+        model.clear()
+        model.merge(history: [line("Hello", 1), line("Hi there", 2, role: .assistant), line("Next", 3)])
+
+        #expect(model.entries.map(\.text) == ["Next"])
+    }
+
+    // MARK: Gaps
+
+    /// The record is continuous, so when it holds the line before a gap, nothing final
+    /// was lost there.
+    @Test("a gap the record fills goes")
+    func dropsAFilledGap() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.transcript(line("Hello", 1)))
+        model.receive(.closed)
+        model.receive(.opened)
+
+        model.merge(history: [line("Hello", 1), line("said while away", 2)])
+
+        #expect(model.entries.map(\.text) == ["Hello", "said while away"])
+    }
+
+    /// The app keeps 200 events. A line before the gap that fell out of that window says
+    /// the record does not reach back that far, so the gap is still a gap.
+    @Test("a gap the record does not reach stays")
+    func keepsAnUnfilledGap() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.transcript(line("Hello", 1)))
+        model.receive(.closed)
+        model.receive(.opened)
+
+        model.merge(history: [line("much later", 500)])
+
+        #expect(model.entries.map(\.text).count == 3)
+        if case .gap = model.entries[1].kind {} else {
+            Issue.record("expected the gap to stay between the two lines")
+        }
+    }
+
+    // MARK: The app ending the conversation
+
+    /// The app says so before it goes to sleep and stops, so the reader learns it before
+    /// the poll notices the app gone.
+    @Test("an ended phase closes the conversation and says why")
+    func endedBySleep() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.transcript(line("Goodnight", 1)))
+
+        model.receive(.ended(reason: "sleep"))
+
+        #expect(model.phase == .unavailable(.appStopped))
+        #expect(model.entries.last?.kind == .ended(.conversationEnded))
+        #expect(model.entries.last?.text.contains("went to sleep") == true)
+    }
+
+    /// The app's last frames arrive between its word and its exit. They must not make
+    /// the conversation look live again.
+    @Test("a frame after the ending does not bring the conversation back")
+    func staysEndedThroughLastFrames() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.ended(reason: "sleep"))
+
+        model.receive(.turn(.listening))
+        model.receive(.level(ConversationLevel(role: .assistant, rms: 0.5)))
+
+        #expect(model.phase == .unavailable(.appStopped))
+        #expect(model.turn == nil)
+        #expect(model.level == nil)
+    }
+
+    /// The poll then sees the app gone. The record already says where it stops.
+    @Test("the app stopping after its ending adds no second ending")
+    func oneEndingOnly() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.transcript(line("Goodnight", 1)))
+        model.receive(.ended(reason: "sleep"))
+
+        model.noteAppEnded()
+
+        #expect(model.entries.filter {
+            if case .ended = $0.kind {
+                true
+            } else {
+                false
+            }
+        }.count == 1)
+    }
+
+    /// A new run of the app opens the feed again, and that is a conversation that works.
+    @Test("a new opening after the ending lets the conversation go live")
+    func reopensAfterEnding() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.ended(reason: "sleep"))
+
+        model.receive(.opened)
+
+        #expect(model.phase == .live)
+    }
+}
