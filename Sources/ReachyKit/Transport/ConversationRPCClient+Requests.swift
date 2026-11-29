@@ -50,6 +50,49 @@ public extension ConversationRPCClient {
         try await call("conversation.history", expecting: ConversationHistoryReply.self).lines
     }
 
+    func languages() async throws -> ConversationLanguages {
+        try await call("language.get", expecting: ConversationLanguages.self)
+    }
+
+    @discardableResult
+    func setLanguage(_ code: String) async throws -> ConversationLanguages {
+        try await call(
+            "language.set",
+            params: ["language": .string(code), "scope": .string("all")],
+            expecting: ConversationLanguages.self
+        )
+    }
+
+    func memory() async throws -> ConversationMemory {
+        try await call("memory.list", expecting: ConversationMemory.self)
+    }
+
+    func forgetMemory(id: String) async throws {
+        try await call("memory.forget", params: ["id": .string(id)])
+    }
+
+    func clearMemory() async throws {
+        try await call("memory.clear")
+    }
+
+    @discardableResult
+    func setMemoryEnabled(_ enabled: Bool) async throws -> Bool {
+        try await call(
+            "memory.set_enabled",
+            params: ["enabled": .bool(enabled)],
+            expecting: ConversationMemorySwitchReply.self
+        ).enabled
+    }
+
+    func vision() async throws -> ConversationVision {
+        try await call("vision.get", expecting: ConversationVision.self)
+    }
+
+    @discardableResult
+    func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision {
+        try await call("vision.set", params: ["enabled": .bool(enabled)], expecting: ConversationVision.self)
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }

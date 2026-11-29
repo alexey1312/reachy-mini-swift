@@ -63,6 +63,28 @@ public protocol ConversationChannel: Sendable {
     /// ``ConversationFailure/methodNotFound``.
     func history() async throws -> [ConversationLine]
 
+    // App 1.2.0 and later; an older app answers each with `-32601`.
+
+    /// `language.get`.
+    func languages() async throws -> ConversationLanguages
+    /// `language.set` for every personality. The app restarts its voice backend.
+    ///
+    /// - Returns: what the app settled on, which is what a caller should render.
+    @discardableResult
+    func setLanguage(_ code: String) async throws -> ConversationLanguages
+    /// `memory.list`.
+    func memory() async throws -> ConversationMemory
+    /// `memory.forget` by the fact's id.
+    func forgetMemory(id: String) async throws
+    /// `memory.clear`. The app forgets every fact, and nothing brings them back.
+    func clearMemory() async throws
+    @discardableResult
+    func setMemoryEnabled(_ enabled: Bool) async throws -> Bool
+    /// `vision.get`.
+    func vision() async throws -> ConversationVision
+    @discardableResult
+    func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision
+
     func personalities() async throws -> ConversationPersonalities
     @discardableResult
     func applyPersonality(named name: String, persist: Bool, force: Bool) async throws -> ConversationApplyResult

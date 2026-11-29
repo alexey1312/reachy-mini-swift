@@ -1890,6 +1890,18 @@ and the record says that Reachy went to sleep.
 Turns and levels that arrive between that word and the exit are dropped,
 and no later frame makes the conversation live again until the feed opens anew.
 
+**The conversation settings sheet holds the language, the memory and the camera from app 1.2.0.**
+`ConversationSettingsModel` reads each of the three on its own,
+because an app can have one without another: `vision.*` exists only where the camera tool's dependencies do.
+A `-32601` is an app without that setting, its section is not drawn, and nothing is reported.
+Every write shows what the app answered, never what was asked for, the rule the mute button follows.
+A fact leaves the list only after the app forgot it, and the copy of "Forget all" lives on the model,
+because the dialog captures as nothing.
+The sheet's title is "Conversation settings" now; its previews keep their old names,
+and `PreviewScene.conversationVoices` hands an app with none of the three unless a preview asks,
+so the references taken before them show only the two pickers.
+`docs/privacy.md` says what the memory is and where it lives.
+
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never
 return as a transcript line. The control is "Type to Reachy", and the client appends its
