@@ -1917,3 +1917,48 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## Robots central no longer lists
+
+`Remote/YourReachiesModel.swift`, `Remote/OfflineRobotsSection.swift`,
+and `RelayRobotStore` in `ReachyKit/Model/RelayRobotRecord.swift`.
+Central lists only the robots that are online, so a robot that is off had no row at all,
+and an account whose robots were all off read "No Reachy online".
+This device now remembers each robot central listed, and shows a remembered robot that central does not list
+as a greyed-out row, "Offline · seen …".
+Pollen's own app does the same; nothing of its code is used here (rule 1).
+
+- **Identity is the hardware id, and a robot without one is not remembered** (rule 4).
+  `RelayRobotRecord(listing:at:)` answers `nil` for it.
+  The record is under a key of its own, `ReachyKit.relayRobots`, and not in `KnownRobotStore.knownRobotsKey`:
+  `KnownRobot.address` is not optional, so an older build would read an address-less record there
+  as a list that does not decode, and show no known robots at all.
+- **The records are per Hugging Face account**, as one JSON object from account name to records.
+  `YourReachiesModel` takes the account as a closure (`HFAccount.username`)
+  and reads it before the request, so an answer is filed under the account that asked.
+  An empty or absent name remembers nothing,
+  because records filed under no name would appear for the next account that signs in.
+- **The store is not mirrored to iCloud**, unlike the known robots.
+  `lastSeen` changes on every listing, so a mirror would write to iCloud on every refresh,
+  and the value carries the Hugging Face account name, which the mirrored list does not.
+  `KnownRobots.persistedKeys` is not the mirror list, and the key is not in it either:
+  that list is the one-time move into the App Group,
+  and a key born after the move was never in `.standard` to be moved.
+- **`lastSeen` moves on every listing**, and it subtracts `last_seen_age_seconds` from now,
+  so it is the moment central last heard from the robot.
+  The caption reads the model's own clock, which a preview fixes at `RelayRobotRecord.previewNow`.
+- **A failed request shows no offline rows.** A failure says nothing about which robots are on,
+  so `.failed` stays the failure and nothing else.
+  A failed refresh over rows already on screen annotates them, as it always did,
+  because `hasRobots` counts the offline rows too.
+- **An offline row opens nothing.** Its one action is Forget, as a swipe and in the context menu,
+  with no confirmation: the row comes back by itself when central lists the robot again.
+  The section's footer carries the tips — power and Wi-Fi, the robot's own `reachy-mini-ap` network,
+  and a robot linked to another account.
+- **The empty state now means nothing online and nothing remembered**, and it carries the hint for Lite owners:
+  a Lite robot never registers with central, and it is reached from Nearby.
+  So the four references of `Your Reachies — none online` change, and that preview is the capture of the hint.
+  A second preview of the same state would record the same image again.
+- `Your Reachies — one offline` and `— all offline` are the two new captures.
+  The row layout moved into `RelayRobotRowLayout` with the same modifiers in the same order,
+  so the online rows are expected not to move.

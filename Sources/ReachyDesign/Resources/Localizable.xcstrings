@@ -26042,6 +26042,151 @@
           }
         }
       }
+    },
+    "Offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera de línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hors ligne"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не в сети"
+          }
+        }
+      }
+    },
+    "Check that the robot is powered on and joined to a Wi-Fi network with internet access.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe, ob der Roboter eingeschaltet und mit einem Wi-Fi-Netzwerk mit Internetzugang verbunden ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba que el robot esté encendido y conectado a una red Wi-Fi con acceso a internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez que le robot est allumé et connecté à un réseau Wi-Fi avec accès à internet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убедитесь, что робот включён и подключён к сети Wi-Fi с доступом в интернет."
+          }
+        }
+      }
+    },
+    "A robot that cannot join its Wi-Fi puts up its own reachy-mini-ap network. Set it up again over Bluetooth from the Connect screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Roboter, der sein Wi-Fi nicht erreicht, stellt sein eigenes Netzwerk reachy-mini-ap bereit. Richte ihn auf dem Bildschirm „Verbinden“ erneut über Bluetooth ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot que no puede unirse a su Wi-Fi levanta su propia red reachy-mini-ap. Configúralo de nuevo por Bluetooth desde la pantalla Conectar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot qui ne parvient pas à rejoindre son Wi-Fi ouvre son propre réseau reachy-mini-ap. Configurez-le de nouveau via Bluetooth depuis l'écran Connecter."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот, который не может подключиться к своей сети Wi-Fi, поднимает собственную сеть reachy-mini-ap. Настройте его заново по Bluetooth на экране «Подключить»."
+          }
+        }
+      }
+    },
+    "A robot linked to another Hugging Face account does not come back here. Forget it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Roboter, der mit einem anderen Hugging Face-Konto verknüpft ist, kommt hier nicht zurück. Entferne ihn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot vinculado a otra cuenta de Hugging Face no vuelve a aparecer aquí. Olvídalo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot associé à un autre compte Hugging Face ne revient pas ici. Oubliez-le."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот, привязанный к другой учётной записи Hugging Face, сюда не вернётся. Забудьте его."
+          }
+        }
+      }
+    },
+    "A Lite robot never appears here, because it does not register with Hugging Face. Plug it into a computer that runs the robot software, and reach it from Nearby.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Lite-Roboter erscheint hier nie, weil er sich nicht bei Hugging Face registriert. Schließe ihn an einen Computer an, auf dem die Robotersoftware läuft, und erreiche ihn unter „In der Nähe“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot Lite nunca aparece aquí, porque no se registra en Hugging Face. Conéctalo a un ordenador que ejecute el software del robot y accede a él desde Cerca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un robot Lite n'apparaît jamais ici, car il ne s'enregistre pas auprès de Hugging Face. Branchez-le sur un ordinateur qui exécute le logiciel du robot, et accédez-y depuis À proximité."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот Lite здесь не появляется: он не регистрируется в Hugging Face. Подключите его к компьютеру, на котором запущено ПО робота, и откройте его в разделе «Рядом»."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
