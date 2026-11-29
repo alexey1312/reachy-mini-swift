@@ -1917,3 +1917,48 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## The connection journal
+
+`Diagnostics/` holds `RootIncidentFeed`, `CameraIncidentFeed`, `DiagnosticsScreen`, `IncidentJournalExport`,
+`ConnectionIncidentCaption` and `AppVersion`.
+The journal itself is `ConnectionJournal` in `ReachyKit`, and `Sources/ReachyKit/AGENTS.md` has its rules:
+memory only, 50 incidents, and a scrub before the 300-character cap.
+The screen is "About & diagnostics", pushed from Settings › Advanced.
+
+- **Two pure reducers decide, and the root modifier only records.**
+  `SessionIncidentFeed` reads a change of `RobotSession.phase`,
+  and `CameraIncidentFeed` reads a change of `CameraSession.Phase`.
+  `RootIncidentFeed` hangs off `ReachyRootView` and hands their reports to `ConnectionJournal.shared`.
+  It is a modifier of its own, because `RootLifecycle` has no cyclomatic budget left.
+- **The camera feed is a value with one flag, not a function of two phases.**
+  `.connecting → .streaming` is a first connect or a recovery,
+  and only a drop, a stall or a failure since the last stream makes it a recovery.
+  A camera that goes away forgets the flag.
+  A different camera starts from no phase at all,
+  so a relay session replaced by the next one reports neither a redial nor a recovery.
+- **Over the relay the feed watches the link's camera, and on the LAN the viewport's.**
+  The viewport borrows the relay camera only while the camera is on screen,
+  but that peer connection is the session, and it can stall on any tab.
+  On the LAN the viewport drops its own camera when it goes off screen, and the feed reads that as no camera.
+  So on the LAN a camera incident is recorded only while somebody looks at the camera.
+- **Nothing is recorded under `reachyPreviewMode`.**
+  The journal is shared, so a snapshot run or the storybook would otherwise write into it.
+  The previews hand the screen a journal of their own (`ConnectionJournal.preview`) at fixed times,
+  with the time zone pinned to UTC and a fixed app version,
+  because a reference that drew the real version would move at every release.
+- **The export is a log, not copy.**
+  It prints each kind's raw value (`link-degraded`) and UTC times,
+  and its header names the app version, the daemon version and the kind of link.
+  It names no address: the link is `lan`, `relay`, `simulator` or `none`,
+  and every detail was scrubbed when the journal recorded it.
+  The screen shows the kind of link for the same reason (`ConnectionLinkCaption.kind(for:)`),
+  never the address that the Settings screen shows.
+  Copy and Export share one text, and the file name takes `LogExport.stamp`.
+- **No model.** The screen calls nothing, reports no failure and reads nothing back,
+  so it does not meet the threshold above.
+  `IncidentJournalExportTests` holds the text directly.
+- **Not covered by any test:** `RootIncidentFeed` itself —
+  the two `onChange` hooks, the choice between the link's camera and the viewport's, and the preview guard.
+  Which phases a real drop walks through is a device check.
+  The row on the Advanced screen moves every `Advanced —` reference.

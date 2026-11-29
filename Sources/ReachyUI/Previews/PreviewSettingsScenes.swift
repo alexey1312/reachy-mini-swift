@@ -252,6 +252,30 @@ extension PreviewScene {
         .preview()
     }
 
+    /// The diagnostics screen, pushed from Advanced.
+    ///
+    /// Every value that would move between runs is pinned: the journal is a
+    /// preview journal at fixed times, never `ConnectionJournal.shared`, the app's
+    /// version is handed in rather than read off the bundle, and the time zone is UTC
+    /// so a row draws the same time on any machine that records it.
+    ///
+    /// `session` is `nil` rather than `= .preview()`, for the reason
+    /// `maintenanceCard` gives.
+    static func diagnostics(
+        _ journal: ConnectionJournal,
+        session: RobotSession? = nil
+    ) -> some View {
+        NavigationHost {
+            DiagnosticsScreen(
+                session: session ?? .preview(),
+                journal: journal,
+                app: AppVersion(version: "1.0", build: "100")
+            )
+        }
+        .environment(\.timeZone, .gmt)
+        .preview()
+    }
+
     /// The console body on its own. It has three callers with three different sources, so it is
     /// worth snapshotting apart from any of them.
     static func consoleView(

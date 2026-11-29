@@ -204,6 +204,10 @@ public struct ReachyRootView<Developer: View>: View {
                 remoteLink: remoteLink
             )
         )
+        // The app's own record of its connection, read on Settings › Advanced.
+        .modifier(
+            RootIncidentFeed(session: session, viewport: viewport, remoteLink: remoteLink, journal: .shared)
+        )
         // Outermost, so that the sheets above see it as well.
         #if os(iOS) || os(visionOS)
         .readsWindowScene(into: windowScene)
