@@ -133,7 +133,7 @@ struct AppDetailSheet: View {
                         Label(.reachy("Conversation"), systemImage: "bubble.left.and.bubble.right")
                     }
                 } footer: {
-                    Text(.reachy("What Reachy hears and says, from the moment this opens. The robot keeps no history."))
+                    Text(.reachy("What Reachy hears and says while the app runs."))
                 }
             }
 
