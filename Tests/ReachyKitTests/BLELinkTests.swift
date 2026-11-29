@@ -107,4 +107,91 @@ struct BLELinkTests {
         #expect(scanned)
         #expect(session.networks == ["Home", "Cafe"])
     }
+
+    /// The robot was reset, and the phone still keeps the old keys. Nothing on this side can
+    /// clear that, so the link names it rather than passing the system's sentence along.
+    @Test("a stale pairing on connect is named, and the next scan clears it", .timeLimit(.minutes(1)))
+    func namesAStalePairingOnConnect() async {
+        let transport = Self.robot()
+        transport.connectError = BLETransportError.stalePairing
+        let session = BLELink(transport: transport)
+
+        let connected = await session.connect(to: UUID())
+
+        #expect(connected == false)
+        #expect(session.pairingIsStale)
+        #expect(session.phase == .failed(BLETransportError.stalePairing.errorDescription ?? ""))
+
+        session.startScan()
+
+        #expect(session.pairingIsStale == false)
+    }
+
+    /// iOS usually says so just after the connection came up, as the reason for a drop.
+    @Test("a drop that names a stale pairing raises it", .timeLimit(.minutes(1)))
+    func namesAStalePairingOnDisconnect() async throws {
+        let transport = Self.robot()
+        let session = BLELink(transport: transport)
+        _ = await session.connect(to: UUID())
+        #expect(session.pairingIsStale == false)
+
+        try await waitUntil("the session subscribes") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        try await waitUntil("the stale pairing is noticed") { session.pairingIsStale }
+
+        #expect(session.phase != .connected)
+    }
+
+    /// Inside the PIN session `WIFI_STATUS` lists what the robot has saved, which is what
+    /// lets a saved network go without a password.
+    @Test("the saved networks come from WIFI_STATUS", .timeLimit(.minutes(1)))
+    func readsTheSavedNetworks() async {
+        let transport = Self.robot()
+        transport.script(
+            "WIFI_STATUS",
+            read: BLEReply.workingAck,
+            notify: #"{"mode":"hotspot","connected":null,"known":["Home","Cafe"],"error":null}"#
+        )
+        let session = BLELink(transport: transport)
+
+        let read = await session.refreshSavedNetworks()
+
+        #expect(read)
+        #expect(session.savedNetworks == ["Home", "Cafe"])
+    }
+
+    /// Outside the PIN session the robot leaves `known` out, and that is not an empty list.
+    @Test("a status without the list leaves the saved networks unknown", .timeLimit(.minutes(1)))
+    func toleratesAStatusWithoutTheList() async {
+        let transport = Self.robot()
+        transport.script(
+            "WIFI_STATUS",
+            read: BLEReply.workingAck,
+            notify: #"{"mode":"hotspot","connected":null,"error":null}"#
+        )
+        let session = BLELink(transport: transport)
+
+        let read = await session.refreshSavedNetworks()
+
+        #expect(read == false)
+        #expect(session.savedNetworks == nil)
+    }
+
+    /// One read gives both, so the address always belongs to the mode beside it.
+    @Test("the Bluetooth join reading takes wlan0's address and no other", .timeLimit(.minutes(1)))
+    func readsTheJoinAddressOffWlan0() async throws {
+        let transport = Self.robot()
+        let pump = BLECommandPump(transport: transport)
+        let provisioning = BLEProvisioningTransport(pump: pump, transport: transport)
+
+        transport.characteristicValues[.networkStatus] = "CONNECTED [usb0] 192.168.7.2"
+        let pending = try await provisioning.joinReading()
+        transport.characteristicValues[.networkStatus] = "CONNECTED [wlan0] 192.168.1.42 ; [usb0] 192.168.7.2"
+        let joined = try await provisioning.joinReading()
+
+        #expect(pending.status.mode == .wlan)
+        #expect(pending.reportsAddress)
+        #expect(pending.address == nil)
+        #expect(joined.address == "192.168.1.42")
+    }
 }

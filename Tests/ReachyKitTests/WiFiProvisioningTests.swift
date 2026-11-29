@@ -21,6 +21,16 @@ struct WiFiScanResultTests {
         #expect(WiFiScanResult.networks(in: #"["Home","","Home","Cafe"]"#) == ["Home", "Cafe"])
     }
 
+    /// A robot in hotspot mode hears its own access point, and every robot nearby shares
+    /// the name. Joining one is never what setting a robot up wants.
+    @Test("the robots' own hotspot is not offered")
+    func dropsTheRobotHotspot() {
+        let reply = #"["Home","reachy-mini-ap","Cafe","reachy-mini-ap"]"#
+
+        #expect(WiFiScanResult.networks(in: reply) == ["Home", "Cafe"])
+        #expect(WiFiScanResult.networks(in: #"["Home","reachy-mini-ap","Ca"#) == ["Home"])
+    }
+
     @Test("a reply with nothing usable in it is empty, not a failure")
     func toleratesGarbage() {
         #expect(WiFiScanResult.networks(in: "").isEmpty)
@@ -77,11 +87,68 @@ struct WiFiProvisioningTests {
             pollInterval: .milliseconds(1)
         )
 
-        guard case let .joined(status) = outcome else {
+        guard case let .joined(status, _) = outcome else {
             Issue.record("expected a join, got \(outcome)")
             return
         }
         #expect(status.hasJoined("Home"))
+    }
+
+    /// The robot reads `CONNECTED` as soon as any interface has an address, so the mode can
+    /// arrive before `wlan0` has its lease. A join handed over then has nowhere to aim.
+    @Test("a join waits for the robot's address on the new network", .timeLimit(.minutes(1)))
+    func waitsForTheAddress() async throws {
+        let transport = FakeProvisioningTransport()
+        transport.connectsAfterReads = 1
+        transport.reportsAddress = true
+        transport.addressAfterReads = 3
+
+        let outcome = try await WiFiProvisioning.awaitJoin(
+            using: transport,
+            timeout: .seconds(30),
+            pollInterval: .milliseconds(1)
+        )
+
+        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: "Home"), address: "192.168.1.42"))
+        #expect(transport.statusReadCount == 3)
+    }
+
+    /// Returning at the first read gives this same outcome, so the time the wait took is
+    /// what separates the two (rule 7).
+    @Test("a robot on the network with no address yet still counts as joined", .timeLimit(.minutes(1)))
+    func joinsWithoutAnAddress() async throws {
+        let transport = FakeProvisioningTransport()
+        transport.connectsAfterReads = 1
+        transport.reportsAddress = true
+        let budget = Duration.milliseconds(300)
+
+        let start = ContinuousClock.now
+        let outcome = try await WiFiProvisioning.awaitJoin(
+            using: transport,
+            timeout: budget,
+            pollInterval: .milliseconds(5)
+        )
+        let elapsed = ContinuousClock.now - start
+
+        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: "Home"), address: nil))
+        #expect(elapsed >= budget)
+        #expect(transport.statusReadCount > 1)
+    }
+
+    /// `GET /wifi/status` has no address in it, so over HTTP the mode is the whole answer.
+    @Test("a channel with no address to report does not wait for one", .timeLimit(.minutes(1)))
+    func doesNotWaitWhereNoAddressCanCome() async throws {
+        let transport = FakeProvisioningTransport()
+        transport.connectsAfterReads = 1
+
+        let outcome = try await WiFiProvisioning.awaitJoin(
+            using: transport,
+            timeout: .seconds(30),
+            pollInterval: .milliseconds(1)
+        )
+
+        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: "Home"), address: nil))
+        #expect(transport.statusReadCount == 1)
     }
 
     /// A robot that failed to join goes back to its own access point, so the last status

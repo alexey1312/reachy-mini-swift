@@ -96,4 +96,37 @@ struct BLEConsoleModelTests {
         #expect(model.journalFailure == nil)
         #expect(model.log.entries.map(\.text) == ["first", "second"])
     }
+
+    /// A robot reset by this very console is the likeliest one to meet a stale pairing next.
+    @Test("a stale pairing on connect shows how to remove it, and Try again scans afresh")
+    func showsAStalePairing() async {
+        let transport = StubBLETransport()
+        transport.connectError = BLETransportError.stalePairing
+        let model = BLEConsoleModel { BLELink(transport: transport) }
+        model.startScan()
+
+        await model.connect(to: UUID())
+
+        #expect(model.stage == .scanning)
+        #expect(model.pairingIsStale)
+
+        transport.connectError = nil
+        model.scanAgain()
+
+        #expect(model.pairingIsStale == false)
+        #expect(model.errorMessage == nil)
+        #expect(transport.scanRequestCount == 2)
+    }
+
+    @Test("a drop that names a stale pairing replaces the journal")
+    func showsAStalePairingFromADrop() async {
+        let transport = StubBLETransport()
+        let model = await linkedModel(transport)
+        #expect(model.stage == .locked)
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+
+        await waitUntil("the stale pairing is shown") { model.pairingIsStale }
+    }
 }

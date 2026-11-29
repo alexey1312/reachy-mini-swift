@@ -73,8 +73,9 @@ public enum BLETransportEvent: Equatable, Sendable {
     case availabilityChanged(BLEAvailability)
     case discoveredChanged([BLEPeripheralSnapshot])
     /// Also delivered when the radio is switched off, which drops the link without any
-    /// disconnect being requested.
-    case disconnected(reason: String?)
+    /// disconnect being requested. `failure` names a cause a screen acts on, which the
+    /// reason only describes: today that is a stale pairing.
+    case disconnected(reason: String?, failure: BLETransportError? = nil)
 }
 
 public enum BLETransportError: Error, Equatable, Sendable {
@@ -87,6 +88,11 @@ public enum BLETransportError: Error, Equatable, Sendable {
     /// separate commands rather than reassembled.
     case payloadTooLong(bytes: Int, limit: Int)
     case timedOut
+    /// The phone keeps a pairing that the robot no longer has: the robot was reset or
+    /// reinstalled, and its keys went with it. Only the person can remove the pairing, in
+    /// Settings → Bluetooth, because iOS gives an app no way to do it. Appended, so the
+    /// cases before it keep their numbers.
+    case stalePairing
 }
 
 extension BLETransportError: LocalizedError {
@@ -106,6 +112,7 @@ extension BLETransportError: LocalizedError {
         case let .payloadTooLong(bytes, limit):
             "The robot accepts \(limit) bytes per message and this one is \(bytes)."
         case .timedOut: "The robot did not answer in time."
+        case .stalePairing: "This phone keeps an old pairing that the robot no longer has."
         }
     }
 }

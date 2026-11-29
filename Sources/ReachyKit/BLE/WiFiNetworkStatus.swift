@@ -29,6 +29,16 @@ public struct WiFiNetworkStatus: Equatable, Sendable {
         interfaces.first { $0.name == "wlan0" }?.address ?? interfaces.first?.address
     }
 
+    /// The address DHCP gave `wlan0` on a joined network, which is where the handoff aims.
+    ///
+    /// Nil in hotspot mode, and while `wlan0` waits for its lease. `address` cannot answer
+    /// this: it falls back to any interface, and the robot reads `CONNECTED` as soon as one
+    /// interface that is not the hotspot has an address (`get_network_status`).
+    public var lanAddress: String? {
+        guard mode == .connected else { return nil }
+        return interfaces.first { $0.name == "wlan0" }?.address
+    }
+
     public init?(parsing raw: String) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }

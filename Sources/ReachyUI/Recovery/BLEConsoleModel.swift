@@ -61,6 +61,12 @@ final class BLEConsoleModel {
         link.hardwareID
     }
 
+    /// The phone keeps a pairing that the robot no longer has. The screen shows how to
+    /// remove it in place of everything else, because nothing over Bluetooth works until then.
+    var pairingIsStale: Bool {
+        link.pairingIsStale
+    }
+
     var attemptsBeforeLockout: Int {
         link.pin.attemptsBeforeLockout
     }
@@ -77,6 +83,15 @@ final class BLEConsoleModel {
         if !link.startScan() {
             errorMessage = link.lastError
         }
+    }
+
+    /// The person removed the old pairing in Settings: drop what is left of the link and
+    /// scan again. The scan clears the link's `pairingIsStale`.
+    func scanAgain() {
+        journalTask?.cancel()
+        journalTask = nil
+        link.disconnect()
+        startScan()
     }
 
     func connect(to id: UUID) async {

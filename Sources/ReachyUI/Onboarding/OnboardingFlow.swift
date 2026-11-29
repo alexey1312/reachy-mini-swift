@@ -41,6 +41,15 @@ struct OnboardingFlow: View {
 
     @ViewBuilder
     private var step: some View {
+        if model.showsStalePairing {
+            OnboardingStalePairingStep(model: model)
+        } else {
+            currentStep
+        }
+    }
+
+    @ViewBuilder
+    private var currentStep: some View {
         switch model.step {
         case .welcome:
             OnboardingWelcomeStep(model: model)

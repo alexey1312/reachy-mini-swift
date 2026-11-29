@@ -26,12 +26,18 @@ import SwiftUI
     ))
 }
 
+// The scan waits for the radio rather than failing, so the list fills in once Bluetooth is on.
 #Preview("Recovery — Bluetooth off") {
     PreviewScene.bleConsole(.preview(stage: .scanning, link: .preview(availability: .poweredOff)))
 }
 
 #Preview("Recovery — no Bluetooth hardware") {
     PreviewScene.bleConsole(.preview(stage: .scanning, link: .preview(availability: .unsupported)))
+}
+
+// The phone keeps a pairing that the robot lost when it was reset. Only the person can remove it.
+#Preview("Recovery — stale pairing") {
+    PreviewScene.bleConsole(.preview(stage: .scanning, link: .preview(pairingIsStale: true)))
 }
 
 #Preview("Recovery — connect failed") {

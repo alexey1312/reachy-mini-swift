@@ -18,6 +18,14 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     var scanReply = "[]"
     /// Reports `CONNECTED` once this many status reads have happened.
     var connectsAfterReads = Int.max
+    /// Whether a join reading carries an address, the way the Bluetooth characteristic does.
+    var reportsAddress = false
+    /// Reports `wlan0`'s address once this many status reads have happened.
+    var addressAfterReads = Int.max
+
+    var statusReadCount: Int {
+        lock.withLock { statusReads }
+    }
 
     var issuedKeys: [WiFiProvisioningKey] {
         lock.withLock { issued }
@@ -60,5 +68,11 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
         return reads >= connectsAfterReads
             ? WiFiStatus(mode: .wlan, connected: "Home")
             : WiFiStatus(mode: .hotspot, connected: nil)
+    }
+
+    func joinReading() async throws -> WiFiJoinReading {
+        let status = try await wifiStatus()
+        let address = statusReadCount >= addressAfterReads ? "192.168.1.42" : nil
+        return WiFiJoinReading(status: status, address: address, reportsAddress: reportsAddress)
     }
 }

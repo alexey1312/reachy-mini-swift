@@ -73,15 +73,11 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
 
     public func startScan() throws {
         let availability = availability
-        switch availability {
-        case .unsupported, .unauthorized, .poweredOff:
+        guard !Self.refusesScan(in: availability) else {
             throw BLETransportError.unavailable(availability)
-        case .unknown, .ready:
-            // `.unknown` is what a freshly built manager reports for the moment it
-            // takes to answer, so scanning is remembered and started on `.poweredOn`
-            // rather than refused.
-            break
         }
+        // Anything else parks the scan rather than refusing it: `wantsScan` outlives every
+        // state change, and `centralManagerDidUpdateState` starts the scan on `.poweredOn`.
         queue.async { [self] in
             wantsScan = true
             scanIfPossible()
@@ -292,8 +288,10 @@ extension CoreBluetoothTransport {
         max(peripheral.maximumWriteValueLength(for: .withoutResponse), minimumWriteLength)
     }
 
-    /// Drops the link and fails everything waiting on it.
-    func teardown(reason: String?) {
+    /// Drops the link and fails everything waiting on it. `failure` is a cause the screens
+    /// act on, and everything waiting fails with it.
+    func teardown(reason: String?, failure: BLETransportError? = nil) {
+        let reason = failure?.errorDescription ?? reason
         characteristics = [:]
         connected = nil
         undiscoveredServices = 0
@@ -302,18 +300,20 @@ extension CoreBluetoothTransport {
             $0.attributeWriteLength = Self.minimumWriteLength
         }
 
-        pendingConnect?.resume(throwing: BLETransportError.connectionFailed(reason ?? "The robot disconnected."))
+        pendingConnect?.resume(
+            throwing: failure ?? BLETransportError.connectionFailed(reason ?? "The robot disconnected.")
+        )
         pendingConnect = nil
         for continuation in pendingWrites.values {
-            continuation.resume(throwing: BLETransportError.notConnected)
+            continuation.resume(throwing: failure ?? BLETransportError.notConnected)
         }
         pendingWrites = [:]
         for continuation in pendingReads.values {
-            continuation.resume(throwing: BLETransportError.notConnected)
+            continuation.resume(throwing: failure ?? BLETransportError.notConnected)
         }
         pendingReads = [:]
         for continuation in pendingNotifies.values {
-            continuation.resume(throwing: BLETransportError.notConnected)
+            continuation.resume(throwing: failure ?? BLETransportError.notConnected)
         }
         pendingNotifies = [:]
         // Ends the pump's wait, which then falls back to a read and reports the drop
@@ -323,7 +323,7 @@ extension CoreBluetoothTransport {
         }
         notificationListeners = [:]
 
-        emit(.disconnected(reason: reason))
+        emit(.disconnected(reason: reason, failure: failure))
     }
 
     /// Runs `start` on the queue, waits for a delegate callback to resume it, and runs
@@ -350,6 +350,16 @@ extension CoreBluetoothTransport {
 // MARK: - Pure rules
 
 extension CoreBluetoothTransport {
+    /// Whether a scan fails at once. Only a state that Control Centre cannot change does:
+    /// `.unknown` is the moment a fresh manager takes to answer, and a radio that is off
+    /// comes on with one switch, so both wait for `.poweredOn` instead.
+    static func refusesScan(in availability: BLEAvailability) -> Bool {
+        switch availability {
+        case .unsupported, .unauthorized: true
+        case .unknown, .poweredOff, .ready: false
+        }
+    }
+
     static func availability(for state: CBManagerState) -> BLEAvailability {
         switch state {
         case .poweredOn: .ready

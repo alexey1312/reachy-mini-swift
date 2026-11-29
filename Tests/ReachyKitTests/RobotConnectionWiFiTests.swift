@@ -52,6 +52,18 @@ struct RobotConnectionWiFiTests {
         #expect(StubURLProtocol.requests(for: session).first?.httpMethod == "POST")
     }
 
+    /// Settings offers this list to join, just as onboarding offers the Bluetooth one.
+    @Test("the robots' own hotspot is not offered over HTTP either")
+    func dropsTheRobotHotspot() async throws {
+        let session = makeSession([
+            "/wifi/scan_and_list": .init(statusCode: 200, json: #"["Home","reachy-mini-ap",""]"#),
+        ])
+
+        let networks = try await makeConnection(session).scanNetworks()
+
+        #expect(networks == ["Home"])
+    }
+
     /// The whole reason `connect_sealed` exists. Upstream's plaintext `POST /wifi/connect`
     /// puts the PSK in a query string, and this client never calls it.
     @Test("the sealed payload never appears in the URL")

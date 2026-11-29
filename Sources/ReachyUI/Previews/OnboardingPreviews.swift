@@ -33,6 +33,8 @@ import SwiftUI
     PreviewScene.onboarding(.preview(step: .scan, link: .preview(discovered: [.previewNear]), isBusy: true))
 }
 
+// The scan waits for the radio rather than failing, so this list fills in by itself once
+// Bluetooth is on. This is the waiting state, and it draws nothing more than the panel.
 #Preview("Onboarding — Bluetooth off") {
     PreviewScene.onboarding(.preview(step: .scan, link: .preview(availability: .poweredOff)))
 }
@@ -48,6 +50,12 @@ import SwiftUI
 
 #Preview("Onboarding — scan failed") {
     PreviewScene.onboarding(.preview(step: .scan, errorMessage: "Bluetooth is not ready."))
+}
+
+// A robot that was reset has lost its pairing, and the phone still keeps one. iOS gives an app
+// no way to remove it, so the screen can only say how. It replaces any step that needs Bluetooth.
+#Preview("Onboarding — stale pairing") {
+    PreviewScene.onboarding(.preview(step: .scan, link: .preview(pairingIsStale: true)))
 }
 
 // MARK: - PIN
@@ -113,6 +121,15 @@ import SwiftUI
         step: .network,
         link: .preview(networks: ["Home", "Cafe"]),
         manualSSID: "Studio 5GHz"
+    ))
+}
+
+// The robot joins a network it has saved with the password it keeps, so the field may stay empty.
+#Preview("Onboarding — saved network, no password") {
+    PreviewScene.onboarding(.preview(
+        step: .network,
+        link: .preview(networks: ["Home", "Cafe"], savedNetworks: ["Home"]),
+        selectedSSID: "Home"
     ))
 }
 

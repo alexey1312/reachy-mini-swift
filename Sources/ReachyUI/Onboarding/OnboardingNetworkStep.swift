@@ -41,6 +41,12 @@ struct OnboardingNetworkStep: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: Space.sm) {
+                    if model.robotHasSavedNetwork {
+                        Label(
+                            .reachy("The robot has this network saved, so the password can stay empty."),
+                            systemImage: "checkmark.circle"
+                        )
+                    }
                     Text(
                         .reachy(
                             // swiftlint:disable:next line_length
