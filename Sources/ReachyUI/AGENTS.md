@@ -1556,6 +1556,32 @@ so a layout that waits for an inset to clear it waits for ever.
   standalone `Direction of arrival —` set covers the badge itself. **None of it can be verified against
   `sim-daemon`** — that sends `doa: null` — so the mapping is a hardware check.
 
+## The stopped camera's caption
+
+`CameraStopCaption` decides what a stopped camera says, and `CameraViewport` draws it.
+A stopped camera is a phase that offers Try again: `.stalled` and `.mediaDidNotStart`.
+The other phases keep the status they had.
+
+- **An app on the robot can release the robot's media and use the camera itself.**
+  The daemon then stops its pipeline and reports `media_released`, and the camera stalls.
+  Try again sends `POST /api/media/acquire`, which takes the media back from that app (`ReachyMedia/AGENTS.md`).
+  So while the media is released and an app holds the robot, the caption names the app, and Try again asks first.
+  With the media released and no app running, the caption and Try again are the ones they always were:
+  nothing holds the camera, and the acquire is what starts it again.
+- **Over the relay the gave-up caption names the app that was running when the session ended.**
+  That is `RobotSession.runningApp`, which a failed reading leaves as it was.
+  That Try again does not ask, because the relay acquires nothing.
+- **The app's title is a line of its own, and no sentence holds it.**
+  So every sentence stays in the catalogue, and only the title is runtime text.
+  The dialog does not name the app, because the caption behind it does.
+- **The camera reads the robot session only while it is stopped.**
+  `ViewportContent` hands the session down from both hosts, and `CameraViewport` reads it in the stopped arm alone.
+  A host that read it would run its body again at every status poll.
+  The first run hands in no session, so its camera keeps the plain captions.
+- **The dialog captures as nothing**, so `CameraStopCaptionTests` holds its copy and the choice for each combination.
+  `Camera — app holds the media` and `Camera — gave up, an app ran` capture the two captions that name an app.
+  A caption with no app keeps the single `Text` it had, so no older `Camera —` reference is expected to move.
+
 ## Driving the Live Activity
 
 `Apps/RunningAppActivityPlan.swift` (+ `Reading`), `RunningAppActivityController.swift` and

@@ -4,7 +4,7 @@ import ReachyTeleop
 import SwiftUI
 
 // The video layer is a Metal-backed `RTCMTLVideoView` and captures as an empty rectangle, so the
-// phases that draw an overlay carry this screen's cover — `.stalled` three times, once per caption.
+// phases that draw an overlay carry this screen's cover — `.stalled` once per caption.
 // `.streaming` is here anyway, twice: its chrome is not the video and does render, and the
 // return-to-neutral button is conditional — a reference for the turned state alone could not tell
 // it apart from a permanent one. Expect a black frame with controls on it, which is exactly what
@@ -45,6 +45,29 @@ import SwiftUI
 #Preview("Camera — gave up") {
     PreviewScene.pane {
         CameraViewport(session: .preview(.stalled, recovery: .gaveUp))
+    }
+}
+
+// The same give-up, from a relay session whose last reading named a running app. The caption
+// names it on a line of its own.
+#Preview("Camera — gave up, an app ran") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled, recovery: .gaveUp),
+            robot: .preview(address: nil, link: .remote, runningApp: .previewConversation)
+        )
+    }
+}
+
+// On the LAN an app released the robot's media to use the camera itself. The caption names the
+// app, and Try again asks before it takes the camera back. The dialog captures as nothing, so
+// `CameraStopCaptionTests` holds its copy.
+#Preview("Camera — app holds the media") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled),
+            robot: .preview(status: .preview(mediaReleased: true), runningApp: .previewConversation)
+        )
     }
 }
 
