@@ -172,6 +172,51 @@ import SwiftUI
     ))
 }
 
+// MARK: - Update
+
+// After the join the robot can reach the internet, so it is asked for a newer release over Bluetooth.
+#Preview("Onboarding — update available") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .available(current: "1.14.0", latest: "1.15.1"), installed: "1.14.0")
+    ))
+}
+
+// A factory robot runs daemon 1.8.x, below this app's floor, so the update is not an offer.
+#Preview("Onboarding — update required") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .available(current: "1.8.3", latest: "1.15.1"), installed: "1.8.3")
+    ))
+}
+
+// The last installer line comes from `UPDATE_INFO`, cut by the robot to fit one notification.
+#Preview("Onboarding — update in progress") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(
+            state: .installing,
+            installed: "1.8.3",
+            lastLine: "Collecting reachy-mini[wireless-version]==1.15.1"
+        )
+    ))
+}
+
+// The version is the one the HTTP handshake read after the restart, not a Bluetooth reply.
+#Preview("Onboarding — update done") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .finished(version: "1.15.1"), installed: "1.8.3")
+    ))
+}
+
+#Preview("Onboarding — update failed") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .failed("The robot reported that the update failed."), installed: "1.8.3")
+    ))
+}
+
 // MARK: - Handoff
 
 #Preview("Onboarding — handoff") {

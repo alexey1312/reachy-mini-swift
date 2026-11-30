@@ -44,7 +44,7 @@ struct OnboardingJoinStep: View {
                 EmptyView()
             case .joined:
                 ReachyActionButton(.reachy("Continue"), fullWidth: true) {
-                    model.continueAfterJoin()
+                    Task { await model.continueAfterJoin() }
                 }
             case .gaveUp, .refused:
                 ReachyActionButton(.reachy("Try again"), fullWidth: true) {

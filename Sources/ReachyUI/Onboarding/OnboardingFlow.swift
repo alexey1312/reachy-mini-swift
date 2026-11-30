@@ -2,7 +2,7 @@ import ReachyDesign
 import ReachyKit
 import SwiftUI
 
-/// First-run setup over Bluetooth: Welcome → Scan → PIN → Name → Network → Joining → Handoff.
+/// First-run setup over Bluetooth: Welcome → Scan → PIN → Name → Network → Joining → Update → Handoff.
 ///
 /// A sheet rather than a navigation route, because it owns a radio link that has to come
 /// down however the user leaves — and because it is never something the app waits on.
@@ -63,6 +63,11 @@ struct OnboardingFlow: View {
             OnboardingNetworkStep(model: model)
         case .joining:
             OnboardingJoinStep(model: model)
+        case .update:
+            // Never on this step without one: `checkForUpdate()` builds it first.
+            if let update = model.update {
+                OnboardingUpdateStep(model: model, update: update)
+            }
         case .handoff:
             OnboardingHandoffStep(model: model, onFinish: onFinish)
         }

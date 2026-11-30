@@ -82,7 +82,9 @@ public final class BLELink {
     /// and sealing happens several screens after it was typed. It lives here rather than
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
-    private var verifiedPIN: String?
+    /// Readable in the module because a robot update outlasts the robot's 300 s session,
+    /// and `BLELink+Update.swift` opens it again with this code.
+    private(set) var verifiedPIN: String?
 
     public init(
         transport: any BLETransport = CoreBluetoothTransport(),

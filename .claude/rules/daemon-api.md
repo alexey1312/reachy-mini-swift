@@ -365,6 +365,16 @@ most questions in a glance.
   Every recovery script ends with `systemctl restart reachy-mini-daemon`, so the Bluetooth link survives all of them —
   including `SOFTWARE_RESET`, which erases `/venvs` while the service sits outside it. `PING` therefore proves the
   robot is there, never that a reset finished.
+- **An update is the exception: the new daemon restarts the Bluetooth service.**
+  At every start the daemon runs `check_and_update_bluetooth_service` (`utils/wireless_version/startup_check.py`).
+  It copies its own `bluetooth_service.py` and `commands/` to `/bluetooth` when they are different,
+  and restarts `reachy-mini-bluetooth`.
+  So the link drops after an update that changed that file, which every update from 1.8.x does.
+  The job register goes with the restart, so `UPDATE_INFO` reads `Daemon unreachable` and then `Unknown job`.
+  Only the version the HTTP handshake reads afterwards confirms an update
+  (`OnboardingUpdateModel`, `docs/research/ble-provisioning.md`).
+- The Bluetooth service of 1.8.2 and 1.8.3 is the same file as 1.9.0's, update commands and sealed Wi-Fi join included.
+  The service of 1.8.0 and 1.8.1 has neither, so a robot on those cannot be set up over Bluetooth.
 - On 1.9.0 the commands are exactly `PING`, `STATUS`, `JOURNAL_{START,READ,STOP}`, `PIN_*`,
   `UPDATE_{CHECK,START,INFO}`, `WIFI_{KEYEX,STATUS,SCAN,CONNECT_ENC,FORGET}`, `CMD_*`.
   Anything else falls through to `ECHO:`, and that echo is how a client tells an older robot apart.

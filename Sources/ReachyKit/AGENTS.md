@@ -52,6 +52,16 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   `WiFiStatusReply` reads a `WIFI_STATUS` reply that one notification cut short.
 - **`BLELink.note` drops the PIN mirror on `BLECommandError.notAuthenticated`**, the robot's sign that its 300 s ran out.
   A screen reads `pin.isAuthenticated()` after a failed command and asks for the code, not for a retry.
+- **The robot's own update over Bluetooth is `BLELink+Update.swift`, and it is the one exception to that rule.**
+  `UPDATE_CHECK`, `UPDATE_START` and `UPDATE_INFO` run for 10 to 20 minutes against a 300 s session,
+  so `sendRenewingSession` sends the code entered on this link once more and repeats the command.
+  Without a code on the link the refusal goes back to the caller, as above.
+  `PRE` is a separate spelling, not a suffix: a robot from before 1.10.0 echoes `UPDATE_CHECK PRE` whole,
+  and `checkForUpdate` then asks the stable question and says so in `BLEUpdateCheck.preRelease`.
+  `BLEUpdateJobReading.daemonGone` is `Daemon unreachable` or `Unknown job`, which is how a restart looks from here,
+  and it is never a success signal: the new daemon replaces and restarts the Bluetooth service, so the link drops,
+  and only the version the network reads afterwards says the update worked.
+  `docs/research/ble-provisioning.md` has the reply shapes.
 - **`Permissions/` answers "may we", never "can we", and the two are not the same question.**
   `BluetoothPermission` reads the _class_ property `CBCentralManager.authorization`, which builds no
   central and so raises no prompt — the only way to report Bluetooth on a screen that must not ask. It

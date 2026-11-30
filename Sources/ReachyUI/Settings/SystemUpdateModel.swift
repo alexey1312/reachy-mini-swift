@@ -125,7 +125,7 @@ final class SystemUpdateModel {
                     log.ingest(line)
                 case let .status(status):
                     if status == .failed {
-                        state = .failed(String(localized: .reachy("The robot reported that the update failed.")))
+                        state = .failed(Self.reportedFailure)
                         return
                     }
                 case let .rejected(reason):
@@ -195,7 +195,7 @@ final class SystemUpdateModel {
             guard let job = try? await session.updateInfo(jobID: jobID) else { return .restarted }
             switch job.status {
             case .failed:
-                state = .failed(String(localized: .reachy("The robot reported that the update failed.")))
+                state = .failed(Self.reportedFailure)
                 return .failed
             case .pending, .inProgress:
                 do {
@@ -223,15 +223,25 @@ final class SystemUpdateModel {
             return
         }
         guard version != previous else {
-            state = .failed(String(
-                localized: .reachy(
-                    // swiftlint:disable:next line_length
-                    "The update finished but the robot still reports \(version). A new enough release may not be published yet."
-                )
-            ))
+            state = .failed(Self.stillReports(version))
             return
         }
         state = .finished(version: version)
+    }
+
+    /// The two failures the onboarding update (`OnboardingUpdateModel`) reaches as well.
+    /// Here so that both surfaces say the same thing in the same words.
+    static var reportedFailure: String {
+        String(localized: .reachy("The robot reported that the update failed."))
+    }
+
+    static func stillReports(_ version: String) -> String {
+        String(
+            localized: .reachy(
+                // swiftlint:disable:next line_length
+                "The update finished but the robot still reports \(version). A new enough release may not be published yet."
+            )
+        )
     }
 
     /// Fires on every write to `state` and does something for exactly two of them.
