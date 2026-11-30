@@ -216,6 +216,7 @@ enum AppLifecycle {
         daemonStartTimeout: Duration = .seconds(90),
         idleResetTimeout: Duration = .seconds(12),
         appStopPollInterval: Duration = .milliseconds(10),
+        teleopHandOverGrace: Duration = .zero,
         overRelay: Bool = false
     ) async -> RobotSession {
         var config = RobotSession.Configuration()
@@ -226,6 +227,7 @@ enum AppLifecycle {
         config.appStopPollInterval = appStopPollInterval
         config.daemonStartTimeout = daemonStartTimeout
         config.idleResetTimeout = idleResetTimeout
+        config.teleopHandOverGrace = teleopHandOverGrace
         let session = RobotSession(configuration: config) { _ in client }
         if overRelay {
             // A transport handed over already built is what a relayed robot is.

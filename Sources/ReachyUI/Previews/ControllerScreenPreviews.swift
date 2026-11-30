@@ -60,3 +60,15 @@ import SwiftUI
 #Preview("Controller — motion access turned off") {
     PreviewScene.controller(.preview(), headTracking: .denied)
 }
+
+// The daemon ignores targets during a move, so every control waits under one line that says
+// why, and the game controller and the headphones wait with them.
+#Preview("Controller — a move is playing") {
+    PreviewScene.controller(.preview(moveActivity: .playing(.preview(move: "happy_dance"))))
+}
+
+// An app holds the robot. The screen asks as it opens, and that dialog captures as nothing, so
+// this is what sits under it and after a Cancel: inert controls, the app named, a way to ask again.
+#Preview("Controller — app running") {
+    PreviewScene.controller(.preview(runningApp: .preview(.running)))
+}

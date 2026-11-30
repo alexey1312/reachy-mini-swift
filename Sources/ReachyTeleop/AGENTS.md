@@ -20,6 +20,15 @@ everything here writes one target, and the daemon clamps it.
   A view that both ReachyUI and the TV app need is a sign that the view belongs in neither shape.
 - **`Double.clamped(to:)` is internal here and in ReachyUI**, one copy each, as ReachyKit keeps its own.
   A public extension on `Double` would reach every module that imports this one.
+- **`TeleopDriver` starts from the robot's pose and hands back a visit** (`start(_:session:)`, `stop()`).
+  It adopts `RobotSession.currentPose()` with nothing sent, reads it again through `readopt()` when a surface
+  may drive after a move, a wake or an app, and closes the visit on `stop()`, which parks the robot
+  once no other surface drives it and this visit moved the head (`hasDriven`).
+  `start(_:)` without a session is the preview's path, and it seeds the channel with the driver's own target.
+  The rules and the reasons are in "Who holds the head" in `Sources/ReachyUI/AGENTS.md`.
+- **`TeleopHoldCaption.swift` is the one caption here**: why a surface stands down,
+  for the Controller screen, the pad over the picture and the TV app alike.
+  ReachyUI's `PowerTransition.statusText` reads its power half, so the two cannot say it two ways.
 - **The Siri Remote is a pad and nothing more** (`GamepadTeleop`, tvOS only).
   Its touch surface reports absolute positions, so where the thumb rests is the deflection,
   and lifting it is the release that recentres the head, as on the phone's pad.

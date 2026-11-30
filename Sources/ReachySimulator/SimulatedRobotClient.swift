@@ -235,4 +235,15 @@ struct SimulatedTeleopChannel: TeleopChannel {
 
     /// The simulated robot takes each target as it comes, so there is no pacer to limit.
     func setLimiter(_: TargetSlewLimiter) async {}
+
+    /// Nor one to start from a pose: the robot walks from wherever it is.
+    func adopt(_: TeleopTarget) async {}
+}
+
+/// One reading of the pose, for a teleop surface to start from — the robot's own,
+/// which is the value the client already reports as one-shot state.
+extension SimulatedRobotClient: TeleopPoseReading {
+    public func teleopPose() async throws -> TeleopTarget? {
+        robot.pose
+    }
 }

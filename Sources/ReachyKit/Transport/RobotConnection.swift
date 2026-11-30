@@ -182,6 +182,30 @@ public actor RobotConnection {
         }
     }
 
+    /// One pose reading over REST, for a teleop surface to start from where the head is.
+    ///
+    /// **Not `fullState()`.** The daemon stamps every answer with
+    /// `datetime.now(timezone.utc)`, which carries microseconds, and the generated
+    /// client's ISO 8601 transcoder refuses fractional seconds — the trap
+    /// `probeBackendReady` names. So the body goes through `JSONCodec.daemon`, as the
+    /// state stream's frames do, into the frame the stream already decodes. On the
+    /// readiness session: a pose read gates nothing, and 3.5 s is the poll's budget.
+    public func stateFrame() async throws -> RobotStateFrame? {
+        guard let url = address.httpURL(path: "/api/state/full") else {
+            throw ReachyKitError.invalidAddress(address)
+        }
+        var request = URLRequest.toDaemon(url)
+        request.httpMethod = "GET"
+        let (data, response) = try await readinessSession.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw ReachyKitError.daemonRejected(statusCode: -1)
+        }
+        guard (200 ..< 300).contains(http.statusCode) else {
+            throw ReachyKitError.fromStatusCode(http.statusCode)
+        }
+        return try JSONCodec.daemon.decode(RobotStateFrame.self, from: data)
+    }
+
     /// The readiness gate. `daemonStatus().state == .running` flips before the
     /// backend finishes coming up; this route is guarded by the daemon's
     /// `get_backend`, which answers 503 until `backend.ready` is set — so a 200

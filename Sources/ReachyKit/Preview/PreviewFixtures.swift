@@ -115,8 +115,9 @@
 
         public func disconnect() async {}
 
-        /// A preview paces nothing.
+        /// A preview paces nothing and starts from no pose.
         public func setLimiter(_: TargetSlewLimiter) async {}
+        public func adopt(_: TeleopTarget) async {}
     }
 
     /// What a relay session actually is, as a preview fixture: the commands and the camera, and

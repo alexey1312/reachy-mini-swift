@@ -88,6 +88,40 @@ struct SetTargetClientTests {
         await client.disconnect()
     }
 
+    /// A pacer that starts at neutral walks a turned head back toward neutral on the
+    /// first deflection. Adopted, it is already where the robot is, so there is nothing
+    /// to send until a goal moves.
+    @Test("the first tick after adopt sends nothing")
+    func adoptSendsNothing() async throws {
+        let client = try SetTargetClient(address: RobotAddress(host: "127.0.0.1", port: 9))
+
+        await client.adopt(.init(roll: 0.1, yaw: 0.8, bodyYaw: 0.6, antennaLeft: 0.3, antennaRight: -0.3))
+
+        #expect(await client.advance() == nil)
+    }
+
+    /// From neutral the same tick would move the body by at most one step of the
+    /// limiter, nowhere near 1 rad; from the adopted pose it is a short walk to 1.1.
+    @Test("a goal after adopt is walked to from the adopted pose")
+    func walksFromTheAdoptedPose() async throws {
+        let limiter = TargetSlewLimiter()
+        let client = try SetTargetClient(
+            address: RobotAddress(host: "127.0.0.1", port: 9),
+            tickInterval: .milliseconds(33),
+            limiter: limiter
+        )
+        let pose = SetTargetClient.Target(bodyYaw: 1.0)
+        let goal = SetTargetClient.Target(bodyYaw: 1.1)
+
+        await client.adopt(pose)
+        await client.send(goal)
+        let frame = try #require(await client.advance())
+
+        #expect(frame == limiter.next(current: pose, goal: goal, dt: .milliseconds(33)))
+        #expect(frame.bodyYaw > 1.0)
+        #expect(frame.bodyYaw < 1.1)
+    }
+
     private func waitUntil(
         _ condition: @autoclosure () -> Bool,
         timeout: Duration = .seconds(10)

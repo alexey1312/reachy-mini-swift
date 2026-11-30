@@ -261,6 +261,8 @@ public final class RobotSession {
     /// Whether this session woke the robot for the app now running, and whether a
     /// restart is in flight. Lives in `RobotSession+AppLifecycle`.
     var appLifecycle = AppLifecycleState()
+    /// The teleop surfaces driving the robot now. Lives in `RobotSession+Teleop`.
+    var teleopVisits = TeleopVisits()
     /// The daemon answers `hf-auth/status` by running `whoami` against the Hub, so
     /// this is held for the connection too. Lives in `RobotSession+HFAuth`.
     var hfAccountCache: HFAuthStatus?

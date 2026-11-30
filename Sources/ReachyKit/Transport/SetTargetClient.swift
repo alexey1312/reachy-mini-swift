@@ -86,12 +86,25 @@ public actor SetTargetClient {
         goal = target
     }
 
+    public func adopt(_ pose: Target) {
+        goal = pose
+        emitted = pose
+    }
+
     private func tick() async {
-        guard let socket, emitted != goal else { return }
+        guard let socket, let frame = advance(),
+              let text = String(bytes: Self.encode(frame), encoding: .utf8) else { return }
+        try? await socket.send(.string(text))
+    }
+
+    /// One step of the pacer: the frame the next tick sends, or nil once the emitted
+    /// pose has reached the goal. Internal so a test can step it with no socket and
+    /// no clock, the way `RemoteTeleopChannel.tick()` is stepped.
+    func advance() -> Target? {
+        guard emitted != goal else { return nil }
         let next = limiter.next(current: emitted, goal: goal, dt: tickInterval)
         emitted = limiter.hasConverged(next, to: goal) ? goal : next
-        guard let text = String(bytes: Self.encode(emitted), encoding: .utf8) else { return }
-        try? await socket.send(.string(text))
+        return emitted
     }
 
     private func record(serverError text: String) {

@@ -29,6 +29,14 @@ public protocol TeleopChannel: Sendable {
     /// `RemoteTeleopChannelTests.limiterChangesThePace` caught it. A channel that paces
     /// nothing says so with an empty body of its own.
     func setLimiter(_ limiter: TargetSlewLimiter) async
+    /// Starts from where the robot is: `pose` becomes both the goal and the pose last
+    /// sent, so the next tick sends nothing, and the next goal is walked to from here.
+    ///
+    /// Without it a pacer starts at `TeleopTarget()`, and the first deflection walks the
+    /// head from neutral rather than from its real pose: a head left turned by a move
+    /// jumps to neutral at the first touch. No default implementation, for the reason
+    /// `setLimiter(_:)` has none.
+    func adopt(_ pose: TeleopTarget) async
 }
 
 /// A live-teleop target: head pose offsets from neutral in metres and radians,
