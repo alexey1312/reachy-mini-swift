@@ -1923,8 +1923,34 @@ Every change is followed by a read of the robot, and no change waits on this dev
 with `force`, which is the one thing `force` does; a new personality is applied as a plain switch.
 The one thing on this device is `PersonaDraftStore`: a new personality closed unsaved, one record,
 out of the iCloud mirror's key list.
-The disc beside each row is `MonogramDisc`, which `HFAvatar` now draws too.
-A generated avatar is not part of this; `personalities.avatar` is not called.
+The disc beside each row is `PersonaAvatarDisc`: the avatar this device keeps, or `MonogramDisc`, which `HFAvatar` draws too.
+`personalities.avatar` is not called, so the robot never gets an avatar.
+
+**Generate writes a new personality through Pollen's Space, and it sends no token** (`PersonaGenerationModel`).
+The Space reads no `Authorization` on any route and is public (revision 8b118c2, `GET /api/queue` answered without one),
+so the account's `write-repos manage-repos` token stays on this device.
+The sign-in it asks for is Pollen's own condition for the feature, not something the Space checks;
+removing it is one closure in `PersonaListScreen.generation()`.
+
+- **The sign-in is a sheet over the editor, never a push.**
+  A push fires the editor's `onDisappear`, which keeps the draft and abandons the generation as if the editor had closed.
+  The root's account sheet cannot be used either, because the editor is in a sheet already.
+- **The text and the avatar have two lives.** The text fills the draft in seconds; a failure leaves the draft alone.
+  The avatar takes about a minute, so its draw is an unstructured task that holds the model until the Space answers,
+  and it goes to whatever `saved(as:)` named by then — after the editor closed, too.
+  `abandon()` stops a late text from starting an avatar and lets a late avatar land for nobody.
+- **The client discards the Space's gallery copy as soon as the image is here** (`StickerSpaceClient.drawAvatar`),
+  so a superseded or abandoned avatar leaves the public gallery the same way a kept one does.
+- **The agreement is versioned** (`PersonaGenerationConsent.version`), like `AppModerationStore.noticeVersion`.
+  Bump it when the notice comes to say something materially new.
+- **The avatar is this device's, keyed by the robot and the personality** (`PersonaAvatarStore`, Application Support,
+  `JSONCodec.stored`, schema 1, not in the iCloud mirror).
+  The list reads it after each read of the robot, prunes the avatars of personalities the robot no longer has,
+  and removes one with its personality.
+- **The previews hand in a generation model parked in a state** (`PersonaGenerationModel.preview`),
+  and the avatar in them is drawn in code (`PersonaAvatarDisc.previewPNG`).
+  `PersonaEditorModel.preview` gives every new personality a signed-in, agreed section,
+  because that is what the app shows after the first use.
 
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never

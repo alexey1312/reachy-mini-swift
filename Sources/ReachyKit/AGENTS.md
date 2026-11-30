@@ -415,3 +415,18 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   and `SleepPositionTests` re-derives those targets through `StewartIK`, so they are a cache of a solve.
   The bands and the hysteresis are Pollen's mobile app's, the swap rule the desktop wizard's;
   both apps' figures are hardware guesses until a unit settles on them.
+- **`PersonaGeneration/` sends the reader's own text to an AI model, through Pollen's sticker Space** (`StickerSpaceClient`).
+  Pollen's `pollen-robotics/reachy-sticker-generator` writes a personality over an OpenAI-shaped
+  `POST /api/chat/completions` and draws an avatar as a job: `GET /api/queue`, `POST /api/generate` (202 and a job),
+  `GET /api/jobs/{id}` until `png_url`, read off the Space's own `backend/app.py` and `backend/llm.py`.
+  Pollen's mobile app still reads the generate answer as one with the image in it; the client takes both shapes.
+  - **No token goes there.** No route reads `Authorization`, and the Space is public; Pollen's app sends the user's
+    full token for a private Space that this one no longer is. The session is ephemeral, so no cookie goes either.
+  - **Every image lands in a public gallery dataset with its prompt.** The prompt is the model's few words about the
+    character's look, never the reader's idea, and the client spends the job's `delete_token` as soon as the image is
+    on this device, whether or not it could be read.
+  - **A URL the Space sends is followed only on the Space's own host**, and a job id only when it is a plain segment.
+  - The Space limits each IP to 40 text calls and 10 images in ten minutes and refuses work once 32 jobs wait.
+    429 and 5xx read as `.busy`; a throttled job reading is retried six times on a 3–30 s backoff,
+    and the wait between readings follows the Space's `retry_after_ms`, clamped to 1–15 s.
+  - The image is 2048 px and about 5 MB; `PersonaAvatarImage` shrinks it to 256 px with ImageIO before it is kept.

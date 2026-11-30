@@ -1,3 +1,4 @@
+import HuggingFaceAuth
 import ReachyDesign
 import ReachyKit
 import SwiftUI
@@ -6,6 +7,11 @@ import SwiftUI
 ///
 /// Save writes it to the robot with `personalities.save` and closes the screen. The
 /// list behind it reads the robot again, so what it shows is what the robot kept.
+///
+/// A new personality opens with Generate on top (`PersonaGenerationSection`). Its
+/// sign-in is a sheet over this screen, not a push: a push would fire `onDisappear`,
+/// which keeps the draft and abandons the generation as if the editor had closed.
+/// The root's account sheet cannot be used, because this screen is in a sheet already.
 struct PersonaEditorScreen: View {
     let app: RobotApp
     let session: RobotSession
@@ -13,7 +19,11 @@ struct PersonaEditorScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.reachyPreviewMode) private var isPreview
+    /// Optional for the reason `HFAccountToolbarButton` gives: a host with no account
+    /// injected offers no sign-in rather than trapping.
+    @Environment(HFAccount.self) private var account: HFAccount?
     @State private var model: PersonaEditorModel
+    @State private var showsSignIn = false
 
     init(app: RobotApp, session: RobotSession, model: PersonaEditorModel, list: PersonaListModel) {
         self.app = app
@@ -24,6 +34,14 @@ struct PersonaEditorScreen: View {
 
     var body: some View {
         Form {
+            if let generation = model.generation {
+                PersonaGenerationSection(
+                    model: generation,
+                    canSignIn: account != nil,
+                    signIn: { showsSignIn = true },
+                    generate: { Task { await model.generate() } }
+                )
+            }
             if model.isRestoredDraft {
                 draftSection
             }
@@ -80,6 +98,25 @@ struct PersonaEditorScreen: View {
         .onDisappear {
             guard !isPreview else { return }
             model.leave()
+        }
+        .onChange(of: model.generation?.isSignedIn) { _, isSignedIn in
+            // The sheet has done its work once the account reads as signed in.
+            if isSignedIn == true {
+                showsSignIn = false
+            }
+        }
+        .sheet(isPresented: $showsSignIn) {
+            if let account {
+                NavigationStack {
+                    HFSignInScreen(session: session, model: HFSignInModel(account: account))
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                ReachySheetDismissButton { showsSignIn = false }
+                            }
+                        }
+                }
+                .reachySheet()
+            }
         }
         .task {
             guard !isPreview else { return }

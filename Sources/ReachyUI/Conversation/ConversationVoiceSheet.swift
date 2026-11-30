@@ -68,9 +68,13 @@ struct ConversationVoiceSheet: View {
             Toggle(.reachy("Use it next time too"), isOn: $model.persists)
                 .disabled(model.isLocked)
             NavigationLink {
-                PersonaListScreen(app: app, session: session, model: PersonaListModel(didChange: {
-                    await model.refresh(app: app, session: session, onPersonalityChange: refreshLanguage)
-                }))
+                PersonaListScreen(
+                    app: app,
+                    session: session,
+                    model: PersonaListModel(avatarStore: .default, didChange: {
+                        await model.refresh(app: app, session: session, onPersonalityChange: refreshLanguage)
+                    })
+                )
             } label: {
                 Text(.reachy("Edit personalities"))
             }

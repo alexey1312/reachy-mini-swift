@@ -6,6 +6,10 @@ import ReachyKit
 /// The robot owns the list, so every change reads it again from the robot.
 /// No edit waits on this device for a robot that is away: a change that the robot
 /// did not take is reported, and the reader makes it again.
+///
+/// The one thing kept here is the avatars Pollen's Space drew, by personality
+/// (`PersonaAvatarStore`). They follow the list: read after it, removed with a
+/// delete, and pruned when the robot no longer has their personality.
 @MainActor
 @Observable
 final class PersonaListModel {
@@ -17,6 +21,8 @@ final class PersonaListModel {
     var isUnsupported = false
     var failure: String?
     var isBusy = false
+    /// The PNG of each personality this device has an avatar for, by its identifier.
+    private(set) var avatars: [String: Data] = [:]
 
     private enum Retry {
         case read
@@ -28,15 +34,22 @@ final class PersonaListModel {
     private let didChange: @MainActor () async -> Void
     let read: Read
     let delete: Delete
+    /// Nil by default, for the reason `RobotSession.catalogues` is: a file system has
+    /// no suites, so a real default would have every parallel test share one directory.
+    private let avatarStore: PersonaAvatarStore?
+    /// The robot the avatars belong to, from the last read.
+    private var robot: String?
 
     init(
         read: @escaping Read = { try await $0.conversationPersonas(for: $1) },
         delete: @escaping Delete = { try await $0.deleteConversationPersona(named: $2, for: $1) },
+        avatarStore: PersonaAvatarStore? = nil,
         didChange: @escaping @MainActor () async -> Void = {}
     ) {
         self.didChange = didChange
         self.read = read
         self.delete = delete
+        self.avatarStore = avatarStore
     }
 
     /// The ones a person wrote, which can be changed and deleted.
@@ -71,8 +84,10 @@ final class PersonaListModel {
     private func refresh(app: RobotApp, session: RobotSession) async {
         failedAction = .read
         do {
-            catalogue = try await read(session, app)
+            let fresh = try await read(session, app)
+            catalogue = fresh
             failure = nil
+            await loadAvatars(for: fresh, robot: session.connectedIdentity?.deduplicationKey)
         } catch ConversationFailure.methodNotFound {
             isUnsupported = true
         } catch {
@@ -91,6 +106,10 @@ final class PersonaListModel {
             failure = PersonaFailureCaption.message(for: error) ?? failure
             failedAction = .delete(persona)
             return
+        }
+        avatars[persona.name] = nil
+        if let robot {
+            await avatarStore?.remove(robot: robot, persona: persona.name)
         }
         await refresh(app: app, session: session)
         await didChange()
@@ -135,6 +154,26 @@ final class PersonaListModel {
             await didChange()
         }
     }
+
+    /// Keeps an avatar that Pollen's Space drew for a personality just saved.
+    /// Shown at once, and kept on this device when the robot is known.
+    func adoptAvatar(_ png: Data, named name: String) async {
+        avatars[name] = png
+        guard let avatarStore, let robot else { return }
+        await avatarStore.keep(png, robot: robot, persona: name)
+    }
+
+    /// Reads the avatars of the reader's own personalities, and forgets those of
+    /// personalities the robot no longer has.
+    private func loadAvatars(for catalogue: ConversationPersonaCatalogue, robot: String?) async {
+        self.robot = robot
+        guard let avatarStore, let robot else { return }
+        let names = catalogue.personas.filter(\.isUserMade).map(\.name)
+        await avatarStore.prune(robot: robot, keeping: Set(names))
+        let stored = await avatarStore.avatars(robot: robot, personas: names)
+        // An avatar adopted while the read was in flight is newer than the disk.
+        avatars = stored.merging(avatars.filter { names.contains($0.key) }) { _, adopted in adopted }
+    }
 }
 
 #if DEBUG
@@ -142,12 +181,14 @@ final class PersonaListModel {
         static func preview(
             _ catalogue: ConversationPersonaCatalogue? = .preview,
             isUnsupported: Bool = false,
-            failure: String? = nil
+            failure: String? = nil,
+            avatars: [String: Data] = [:]
         ) -> PersonaListModel {
             let model = PersonaListModel(read: { _, _ in .preview }, delete: { _, _, _ in })
             model.catalogue = catalogue
             model.isUnsupported = isUnsupported
             model.failure = failure
+            model.avatars = avatars
             return model
         }
     }

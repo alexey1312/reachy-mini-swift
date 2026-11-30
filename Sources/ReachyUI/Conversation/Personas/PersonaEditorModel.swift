@@ -32,6 +32,9 @@ final class PersonaEditorModel {
     var savedName: String?
     /// The draft came back from this device's store.
     private(set) var isRestoredDraft = false
+    /// Pollen's Space, for a new personality only: a change and a copy start from
+    /// text that exists, and generating would replace it.
+    let generation: PersonaGenerationModel?
 
     private var isReadingVoices = false
     private let original: ConversationPersonaDraft
@@ -41,10 +44,14 @@ final class PersonaEditorModel {
     private let readCurrent: ConversationVoiceModel.ReadPersonalities
     private let readVoices: ReadVoices
     private let drafts: PersonaDraftStore?
+    /// The names of the reader's own personalities, so a generated one takes a free name.
+    private let takenNames: Set<String>
 
     init(
         mode: Mode,
         currentName: String? = nil,
+        generation: PersonaGenerationModel? = nil,
+        takenNames: Set<String> = [],
         drafts: PersonaDraftStore? = PersonaDraftStore(),
         save: @escaping Save = { try await $0.saveConversationPersona($2, overwrite: $3, for: $1) },
         apply: @escaping Apply = { session, app, name, force in
@@ -56,6 +63,8 @@ final class PersonaEditorModel {
         readVoices: @escaping ReadVoices = { try await $0.conversationVoices(for: $1) }
     ) {
         self.mode = mode
+        self.generation = mode == .create ? generation : nil
+        self.takenNames = takenNames
         self.drafts = drafts
         self.save = save
         self.apply = apply
@@ -175,6 +184,7 @@ final class PersonaEditorModel {
         savedName = saved
         if mode == .create {
             drafts?.clear()
+            await generation?.saved(as: saved)
         }
         if appliesAfterSaving, offersApplying {
             do {
@@ -203,6 +213,19 @@ final class PersonaEditorModel {
     func leave() {
         guard mode == .create, savedName == nil else { return }
         drafts?.keep(draft)
+        generation?.abandon()
+    }
+
+    /// Asks Pollen's Space for a personality and puts it in the fields. A failure
+    /// leaves the fields as they were.
+    func generate() async {
+        guard let generation,
+              let generated = await generation.generate(voices: voices, taken: takenNames)
+        else { return }
+        draft = generated
+        failure = nil
+        // The page is the Space's now, not the one this device kept.
+        isRestoredDraft = false
     }
 
     /// Starts again from an empty page and forgets the kept draft.
@@ -220,11 +243,15 @@ final class PersonaEditorModel {
             draft: ConversationPersonaDraft? = nil,
             currentName: String? = nil,
             failure: String? = nil,
-            isRestoredDraft: Bool = false
+            isRestoredDraft: Bool = false,
+            generation: PersonaGenerationModel? = nil
         ) -> PersonaEditorModel {
             let model = PersonaEditorModel(
                 mode: mode,
                 currentName: currentName,
+                // A new personality offers Generate in the app, so its preview does too:
+                // signed in and agreed, which is the state a reader meets every time after the first.
+                generation: generation ?? .preview(),
                 drafts: nil,
                 save: { _, _, draft, _ in ConversationPersona.userPrefix + draft.name },
                 apply: { _, _, _, _ in },

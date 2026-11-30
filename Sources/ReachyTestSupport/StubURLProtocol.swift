@@ -30,6 +30,14 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             staysOpen = false
         }
 
+        /// Bytes that are not text, such as an image.
+        public init(statusCode: Int, data: Data) {
+            self.statusCode = statusCode
+            body = data
+            chunks = []
+            staysOpen = false
+        }
+
         /// A server-sent-event stream. Each line is delivered as its own chunk,
         /// newline included.
         public init(statusCode: Int, lines: [String], staysOpen: Bool = false) {
