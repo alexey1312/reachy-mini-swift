@@ -17430,35 +17430,6 @@
         }
       }
     },
-    "The robot took the network and is moving to it now. A password it cannot use puts it back on the one it was on, so nothing here is lost either way.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Roboter hat das Netzwerk angenommen und wechselt jetzt dorthin. Mit einem Passwort, das nicht funktioniert, kehrt er in das vorherige Netzwerk zurück — verloren geht dabei nichts."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El robot aceptó la red y está cambiando a ella. Si la contraseña no le sirve, vuelve a la red anterior, así que no se pierde nada."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le robot a accepté le réseau et y bascule maintenant. Si le mot de passe ne fonctionne pas, il revient au réseau précédent : rien n'est perdu."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Робот принял сеть и переходит в неё. Если пароль не подойдёт, он вернётся в прежнюю сеть — так что ничего не теряется."
-          }
-        }
-      }
-    },
     "The robot took too long to answer. Check the app list before trying again.": {
       "extractionState": "manual",
       "localizations": {
@@ -26271,6 +26242,470 @@
           "stringUnit": {
             "state": "translated",
             "value": "Робот уже сохранил эту сеть, поэтому пароль можно не вводить."
+          }
+        }
+      }
+    },
+    "Join the previous network again": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder mit dem vorherigen Netzwerk verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a unirse a la red anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejoindre à nouveau le réseau précédent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снова подключиться к прежней сети"
+          }
+        }
+      }
+    },
+    "Previous network": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Netzwerk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réseau précédent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежняя сеть"
+          }
+        }
+      }
+    },
+    "Read over Bluetooth, so this works while the robot is off your network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Bluetooth gelesen, das funktioniert also auch, wenn der Roboter nicht in deinem Netzwerk ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se lee por Bluetooth, así que funciona aunque el robot no esté en tu red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lu par Bluetooth, donc cela fonctionne même quand le robot n'est pas sur votre réseau."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читается по Bluetooth, поэтому работает, даже когда робот не в вашей сети."
+          }
+        }
+      }
+    },
+    "Saved networks": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Netzwerke"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redes guardadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réseaux enregistrés"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые сети"
+          }
+        }
+      }
+    },
+    "Scan for networks": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Netzwerken suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar redes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des réseaux"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Искать сети"
+          }
+        }
+      }
+    },
+    "The Bluetooth link stays up while the robot changes networks. The journal shows what it does.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bluetooth-Verbindung bleibt bestehen, während der Roboter das Netzwerk wechselt. Das Journal zeigt, was er tut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión Bluetooth se mantiene mientras el robot cambia de red. El registro muestra lo que hace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La liaison Bluetooth reste active pendant que le robot change de réseau. Le journal montre ce qu'il fait."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь по Bluetooth сохраняется, пока робот меняет сеть. Журнал показывает, что он делает."
+          }
+        }
+      }
+    },
+    "The robot did not say which networks it has saved. You can still type a network name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat nicht gesagt, welche Netzwerke er gespeichert hat. Du kannst trotzdem einen Netzwerknamen eingeben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot no dijo qué redes tiene guardadas. Aun así puedes escribir el nombre de una red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot n'a pas indiqué les réseaux qu'il a enregistrés. Vous pouvez quand même saisir un nom de réseau."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот не сообщил, какие сети у него сохранены. Имя сети всё равно можно ввести вручную."
+          }
+        }
+      }
+    },
+    "The robot ended its session. Enter the code again, then send the network again. What you chose stays here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat seine Sitzung beendet. Gib den Code erneut ein und sende dann das Netzwerk noch einmal. Deine Auswahl bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot cerró su sesión. Introduce el código de nuevo y luego vuelve a enviar la red. Lo que elegiste se mantiene aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a fermé sa session. Saisissez à nouveau le code, puis renvoyez le réseau. Votre choix reste ici."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот завершил сеанс. Введите код ещё раз, затем снова отправьте сеть. Выбранное вами сохранится."
+          }
+        }
+      }
+    },
+    "The robot has no saved networks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat keine gespeicherten Netzwerke."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot no tiene redes guardadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot n'a aucun réseau enregistré."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У робота нет сохранённых сетей."
+          }
+        }
+      }
+    },
+    "The robot joins a saved network again with the password it keeps. A network it fails to join is removed from this list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter verbindet sich mit einem gespeicherten Netzwerk erneut mit dem Passwort, das er aufbewahrt. Ein Netzwerk, mit dem die Verbindung scheitert, wird aus dieser Liste entfernt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot vuelve a unirse a una red guardada con la contraseña que conserva. Una red a la que no logra unirse se quita de esta lista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot rejoint un réseau enregistré avec le mot de passe qu'il conserve. Un réseau qu'il ne parvient pas à rejoindre est retiré de cette liste."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "К сохранённой сети робот подключается снова с паролем, который он хранит. Сеть, к которой подключиться не удалось, удаляется из этого списка."
+          }
+        }
+      }
+    },
+    "The robot leaves the network it is on now. If it cannot join the new one, it removes it and goes back to its own hotspot, and this screen offers the way back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter verlässt das Netzwerk, in dem er gerade ist. Kann er dem neuen nicht beitreten, entfernt er es und kehrt zu seinem eigenen Hotspot zurück, und dieser Bildschirm bietet den Weg zurück an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot deja la red en la que está ahora. Si no puede unirse a la nueva, la quita y vuelve a su propio punto de acceso, y esta pantalla ofrece el camino de vuelta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot quitte le réseau sur lequel il se trouve. S'il ne parvient pas à rejoindre le nouveau, il le retire et revient à son propre point d'accès, et cet écran propose le chemin du retour."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот покидает сеть, в которой находится сейчас. Если к новой сети подключиться не удастся, он удалит её и вернётся к собственной точке доступа, а этот экран предложит путь назад."
+          }
+        }
+      }
+    },
+    "The robot list finds it on this network by its hardware ID, whatever its address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Roboterliste findet ihn in diesem Netzwerk an seiner Hardware-ID, egal welche Adresse er hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de robots lo encuentra en esta red por su ID de hardware, sea cual sea su dirección."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La liste des robots le retrouve sur ce réseau grâce à son identifiant matériel, quelle que soit son adresse."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список роботов найдёт его в этой сети по аппаратному идентификатору, каким бы ни был его адрес."
+          }
+        }
+      }
+    },
+    "The robot removed this network and put its own reachy-mini-ap network back up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat dieses Netzwerk entfernt und sein eigenes reachy-mini-ap-Netzwerk wieder aufgebaut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot quitó esta red y volvió a levantar su propia red reachy-mini-ap."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a retiré ce réseau et rétabli son propre réseau reachy-mini-ap."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот удалил эту сеть и снова поднял собственную сеть reachy-mini-ap."
+          }
+        }
+      }
+    },
+    "The robot still has the previous network saved, so it needs no password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat das vorherige Netzwerk noch gespeichert, er braucht also kein Passwort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot aún tiene guardada la red anterior, así que no necesita contraseña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a toujours le réseau précédent enregistré, il n'a donc pas besoin de mot de passe."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежняя сеть у робота всё ещё сохранена, поэтому пароль не нужен."
+          }
+        }
+      }
+    },
+    "What the robot reported": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was der Roboter gemeldet hat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que informó el robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que le robot a signalé"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что сообщил робот"
+          }
+        }
+      }
+    },
+    "The robot took the network and is moving to it now. If it cannot use the password, it starts its own reachy-mini-ap network, and you can move it back over Bluetooth.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat das Netzwerk übernommen und wechselt jetzt dorthin. Kann er das Passwort nicht verwenden, startet er sein eigenes Netzwerk reachy-mini-ap, und du kannst ihn über Bluetooth zurückholen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot aceptó la red y se está cambiando a ella. Si no puede usar la contraseña, crea su propia red reachy-mini-ap, y puedes devolverlo por Bluetooth."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a pris le réseau et s’y connecte maintenant. S’il ne peut pas utiliser le mot de passe, il lance son propre réseau reachy-mini-ap, et tu peux le ramener par Bluetooth."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот принял сеть и сейчас переходит в неё. Если пароль не подойдёт, он запустит свою сеть reachy-mini-ap, и его можно будет вернуть через Bluetooth."
           }
         }
       }

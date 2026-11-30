@@ -1917,3 +1917,39 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## Changing the network over Bluetooth
+
+`Recovery/BLEWiFiModel.swift` and `Recovery/BLEWiFiScreen.swift`.
+The recovery console moves a robot that is already set up to another Wi-Fi network,
+for a robot whose network changed and which the LAN therefore cannot reach.
+The join is onboarding's `BLELink.join`, and no second path.
+`docs/research/ble-provisioning.md` has what the robot does and what only a robot can check.
+
+- **The console owns the model** (`BLEConsoleModel.wifi`), and the change screen is pushed inside the commands sheet.
+  A model built in a destination closure is replaced on every update of the view the closure hangs off.
+  So leaving the screen while the robot joins loses nothing, and coming back shows how the join ended.
+- **The screen is a `navigationDestination(isPresented:)` on the sheet's form, not a link in the Network section.**
+  The section is shown only while the console is unlocked, because the saved networks need the PIN session.
+  When the robot ends the session, the section goes, and a link inside it would pop the screen
+  on which the reader enters the code again.
+- **The status is read once per PIN session** (`loadStatusIfNeeded`).
+  The sheet's `.task(id: stage)` runs again when the pushed screen pops,
+  and a second read would replace the joined address with the characteristic's, which can lag by 10 s.
+  A script clears the flag, because a script can change the network.
+- **A session the robot ended asks for the code, never for a new password.**
+  `BLELink.note` drops the local PIN mirror on `ERROR: Not connected`,
+  the model calls `onSessionEnded`, and the console goes back to the locked stage.
+  The change screen then shows the code field above the network the reader chose, and keeps the password.
+  Before each command the model checks the mirror, so it does not send what the robot would refuse.
+- **`Phase.failed` and `Phase.refused` are two outcomes, and only the first offers the way back.**
+  `failed` means the robot tried the network and is on its own hotspot now, with the network removed.
+  `refused` means the robot never tried, so it is still on the network it was on.
+- **The mode's words are `WiFiModeCaption`**, shared with `WiFiSettingsModel.modeText`,
+  so the console and Settings say the same mode the same way.
+- **`NetworkCredentialsFields.hasScanned`** names the button "Scan for networks" until the first scan.
+  It defaults to true, so the onboarding and Settings references did not move.
+- **The previews are in `RecoveryPreviews.swift`**, under "Wi-Fi over Bluetooth":
+  the status, the status after a failed join, the change screen with a saved network and with a typed name,
+  the code needed again, joining, joined, the failure with the way back, and a refusal.
+  `Recovery commands — unlocked` moves with them, because the Network section is in the unlocked sheet now.

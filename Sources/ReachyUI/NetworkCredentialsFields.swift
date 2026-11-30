@@ -22,6 +22,9 @@ struct NetworkCredentialsFields: View {
     /// The last scan's failure, where the host has one to show here rather than in
     /// a row of its own.
     var scanFailure: String?
+    /// False where the host scans only when asked, so the button starts the first scan
+    /// rather than repeating one. The recovery console works that way.
+    var hasScanned = true
     let scanAgain: () -> Void
 
     var body: some View {
@@ -41,7 +44,10 @@ struct NetworkCredentialsFields: View {
         SecureField(.reachy("Wi-Fi password"), text: $password)
             .textContentType(.password)
         Button(action: scanAgain) {
-            Label(.reachy("Scan again"), systemImage: "arrow.clockwise")
+            Label(
+                hasScanned ? .reachy("Scan again") : .reachy("Scan for networks"),
+                systemImage: "arrow.clockwise"
+            )
         }
         .disabled(isScanning)
         if let scanFailure {

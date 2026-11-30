@@ -33,20 +33,44 @@ public struct BLEProvisioningTransport: WiFiProvisioningTransport {
         try await networkStatus().status
     }
 
-    /// The status and the address from one read of the characteristic, so the two always
-    /// describe the same moment.
+    /// One poll of a join: the robot's own account where its daemon gives one, and the
+    /// address off the characteristic.
+    ///
+    /// `WIFI_STATUS` names the network, reads `busy` while `nmcli` works, and carries the
+    /// reason when the join fails. The characteristic says only that the robot is on some
+    /// network — the one it is leaving reads the same — so without the first, the second
+    /// is all there is, and the wait goes on the mode alone as before.
     public func joinReading() async throws -> WiFiJoinReading {
         let reading = try await networkStatus()
-        return WiFiJoinReading(status: reading.status, address: reading.lanAddress, reportsAddress: true)
+        guard let reported = try? await reportedStatus() else {
+            return WiFiJoinReading(status: reading.status, address: reading.lanAddress, reportsAddress: true)
+        }
+        return WiFiJoinReading(
+            status: reported,
+            address: reading.lanAddress,
+            reportsAddress: true,
+            namesNetwork: true
+        )
     }
 
-    /// `WIFI_STATUS`, sent as a command rather than read off the characteristic, for the
-    /// one thing only it carries: the networks the robot has saved. The robot lists them
-    /// only inside a PIN session, so outside one this answers nil — as it does when the
-    /// reply was too long for one notification and arrived cut.
+    /// `WIFI_STATUS`, sent as a command rather than read off the characteristic: the
+    /// robot's own account of its Wi-Fi, with the network by name, the networks it has
+    /// saved (inside a PIN session only) and the reason its last join failed.
+    ///
+    /// Nil when the daemon behind the Bluetooth service did not answer — the reply then
+    /// has no mode — and when the reply could not be read at all. A reply too long for
+    /// one notification arrives cut, and keeps what came before the cut
+    /// (`WiFiStatusReply`).
+    public func reportedStatus() async throws -> WiFiStatus? {
+        let reply = try await pump.send(.wifiStatus).value()
+        guard let status = WiFiStatusReply.status(in: reply), status.mode != nil else { return nil }
+        return status
+    }
+
+    /// The networks the robot has saved. Nil outside a PIN session, where the robot leaves
+    /// the list out, and when the reply arrived cut before the list ended.
     public func savedNetworks() async throws -> [String]? {
-        let json = try await pump.send(.wifiStatus).value()
-        return try? JSONCodec.daemon.decode(WiFiStatus.self, from: Data(json.utf8)).known
+        try await reportedStatus()?.known
     }
 
     /// The characteristic's own reading, which carries the live address that

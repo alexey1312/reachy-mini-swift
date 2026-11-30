@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import ReachyKit
 
-/// Drives the recovery console: link to a robot over Bluetooth, tail its journal, and run
-/// the scripts that put it back on a network.
+/// Drives the recovery console: link to a robot over Bluetooth, tail its journal, run the
+/// scripts that put it back on a network, and move it to another network (`wifi`).
 ///
 /// It scans and unlocks on its own rather than borrowing a `RobotSession`, because the
 /// robot it exists for is by definition one no `RobotSession` can reach.
@@ -34,6 +34,9 @@ final class BLEConsoleModel {
     /// a frozen tail otherwise reads as a quiet robot.
     private(set) var journalFailure: String?
     let log = LogConsoleModel()
+    /// The Wi-Fi half. Here rather than built by its screen, which is pushed inside the
+    /// commands sheet: a model built in a destination closure is replaced on every update.
+    let wifi: BLEWiFiModel
 
     var pinInput = ""
 
@@ -44,7 +47,10 @@ final class BLEConsoleModel {
     private var suspended = false
 
     init(link: (@MainActor () -> BLELink)? = nil) {
-        self.link = link?() ?? BLELink()
+        let link = link?() ?? BLELink()
+        self.link = link
+        wifi = BLEWiFiModel(link: link)
+        wifi.onSessionEnded = { [weak self] in self?.sessionEnded() }
     }
 
     // MARK: - Derived state
@@ -105,6 +111,7 @@ final class BLEConsoleModel {
             return
         }
         link.stopScan()
+        wifi.forgetStatus()
         stage = .locked
         // Both of these read without a code. The journal because a robot too broken to
         // unlock is exactly the one whose log is worth reading, and the script list
@@ -137,7 +144,17 @@ final class BLEConsoleModel {
         defer { suspended = false }
         log.ingest("--- dispatched \(script.name) ---")
         await link.run(script)
+        wifi.forgetStatus()
         stage = .locked
+    }
+
+    /// The robot has no PIN session for this link any more: its 300 s ran out, or it
+    /// refused a Wi-Fi command for want of one. The console asks for the code again, and
+    /// the Wi-Fi screen keeps what the reader chose.
+    func sessionEnded() {
+        guard stage == .unlocked else { return }
+        stage = .locked
+        errorMessage = nil
     }
 
     /// Re-sends the code immediately before dispatching, so a session opened five minutes
@@ -158,6 +175,7 @@ final class BLEConsoleModel {
         journalTask?.cancel()
         journalTask = nil
         pinInput = ""
+        wifi.stop()
         Task { [link] in await link.stopJournal() }
         link.stop()
     }
@@ -227,7 +245,8 @@ final class BLEConsoleModel {
             ),
             errorMessage: String? = nil,
             journalFailure: String? = nil,
-            log lines: [String] = []
+            log lines: [String] = [],
+            wifi: @MainActor (BLEWiFiModel) -> Void = { _ in }
         ) -> BLEConsoleModel {
             let model = BLEConsoleModel(link: { link })
             model.stage = stage
@@ -237,6 +256,7 @@ final class BLEConsoleModel {
             for line in lines {
                 model.log.ingest(line)
             }
+            wifi(model.wifi)
             return model
         }
     }

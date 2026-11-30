@@ -24,9 +24,10 @@ public enum WiFiJoinOutcome: Equatable, Sendable {
     /// network without one at the end of the budget. Either way it is a join: Bonjour and
     /// the hardware id can find the robot without an address.
     case joined(WiFiStatus, address: String?)
-    /// The budget ran out before the robot reported itself connected. `last` is what it
-    /// reported at the end — back on its own access point means `nmcli` used up its
-    /// three attempts, which is a wrong password far more often than anything else.
+    /// The robot reported a failure, or the budget ran out before it reported itself
+    /// connected. `last` is what it reported at the end — back on its own access point
+    /// means `nmcli` used up its three attempts, which is a wrong password far more often
+    /// than anything else. Its `error` is the robot's own reason, when a reading carried one.
     case gaveUp(last: WiFiStatus?)
 }
 
@@ -51,39 +52,36 @@ public enum WiFiProvisioning {
         }
     }
 
-    /// Polls until the robot reports itself on the network with an address there, or the
-    /// budget runs out.
+    /// Polls until the robot reports itself on the network with an address there, until it
+    /// reports a failure, or until the budget runs out.
     ///
     /// The default budget covers the robot's own: `nmcli` makes three attempts, each
     /// settling for 2 s and pausing 3 s afterwards. The address normally comes with the
     /// mode, because the robot reads `CONNECTED` only once an interface has one; the wait
     /// is for a robot where some other interface had an address before `wlan0` did.
+    ///
+    /// `target` is for a robot that may already be on a network. A reading that names the
+    /// network must name this one, and the address the robot had before counts only
+    /// after the status characteristic has had time to refresh.
     public static func awaitJoin(
+        of target: WiFiJoinTarget? = nil,
         using transport: any WiFiProvisioningTransport,
         timeout: Duration = .seconds(60),
         pollInterval: Duration = .seconds(2)
     ) async throws -> WiFiJoinOutcome {
         let deadline = ContinuousClock.now.advanced(by: timeout)
-        var last: WiFiJoinReading?
+        var progress = WiFiJoinProgress(target: target)
         while true {
             // A read can fail while the interface is being reconfigured, which is the
             // normal middle of a join rather than a reason to stop. So is `.busy`, and
             // so is a mode this build has never heard of.
-            if let reading = try? await transport.joinReading() {
-                last = reading
-                // Not `hasJoined(ssid:)`: over Bluetooth the robot reports only that it
-                // is on a network, never which one, so the SSID cannot be part of the
-                // shared condition.
-                if reading.isComplete {
-                    return .joined(reading.status, address: reading.address)
-                }
+            if let reading = try? await transport.joinReading(),
+               let outcome = progress.record(reading, at: .now)
+            {
+                return outcome
             }
             guard ContinuousClock.now < deadline else {
-                // On the network with no address yet is still a join, not a failure.
-                if let last, last.status.mode == .wlan {
-                    return .joined(last.status, address: last.address)
-                }
-                return .gaveUp(last: last?.status)
+                return progress.outcomeAtDeadline(at: .now)
             }
             try await Task.sleep(for: pollInterval)
         }

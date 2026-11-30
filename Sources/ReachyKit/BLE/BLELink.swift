@@ -28,6 +28,9 @@ public final class BLELink {
         /// wrong password still gives up after one minute.
         public var joinTimeout: Duration = .seconds(60)
         public var joinPollInterval: Duration = .seconds(2)
+        /// How long the status characteristic can lag the robot: it refreshes every 10 s.
+        /// A robot that changes networks can report its old address for that long.
+        public var statusRefresh: Duration = .seconds(10)
 
         public init() {}
     }
@@ -38,17 +41,19 @@ public final class BLELink {
     public internal(set) var pin = BLEPinSession()
     /// The join key between this robot and the one that will appear on the LAN.
     public private(set) var hardwareID: String?
-    public private(set) var networkStatus: WiFiStatus?
+    /// The robot's own account from `WIFI_STATUS` once one was read, with the network by
+    /// name; the status characteristic's reading before that, which names none.
+    public internal(set) var networkStatus: WiFiStatus?
     /// Where the robot is reachable, which only the Bluetooth characteristic reports —
     /// `GET /wifi/status` carries no address. Worth having: after a join it points
     /// straight at the robot, with no LAN sweep in between.
-    public private(set) var robotAddress: String?
+    public internal(set) var robotAddress: String?
     /// Always incomplete — the robot caps its reply at 180 bytes — so a screen offering
     /// this list must also offer manual entry.
     public private(set) var networks: [String] = []
     /// The networks the robot has saved, which it joins again with the password it keeps.
     /// Nil until read inside the PIN session, and after a read that failed.
-    public private(set) var savedNetworks: [String]?
+    public internal(set) var savedNetworks: [String]?
     /// The phone keeps a pairing that the robot no longer has, so nothing over Bluetooth
     /// works until the person removes it in Settings. The next scan or connect clears it.
     public private(set) var pairingIsStale = false
@@ -70,7 +75,7 @@ public final class BLELink {
     // neighbouring file, and both halves must share the one pump.
     let transport: any BLETransport
     let pump: BLECommandPump
-    private let provisioning: BLEProvisioningTransport
+    let provisioning: BLEProvisioningTransport
     private let configuration: Configuration
     private var eventTask: Task<Void, Never>?
     /// Held because the PIN is the HKDF salt: the password cannot be sealed without it,
@@ -212,15 +217,32 @@ public final class BLELink {
     /// Seals the password, hands it over, and waits for the robot to report itself on
     /// the network. Throwing here means the robot refused the payload; a robot that
     /// simply never joined comes back as `.gaveUp`.
+    ///
+    /// The same join serves a robot that is already on a network and moves to another.
+    /// For that robot the wait checks the network by name, and it does not believe the
+    /// address the robot had before until the status characteristic has refreshed.
     public func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
         guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
-        try await WiFiProvisioning.join(
-            ssid: ssid,
-            password: password,
-            pin: verifiedPIN,
-            using: provisioning
-        )
+        // Read before the robot moves: this is the address a stale characteristic shows.
+        let before = try? await provisioning.networkStatus()
+        do {
+            try await WiFiProvisioning.join(
+                ssid: ssid,
+                password: password,
+                pin: verifiedPIN,
+                using: provisioning
+            )
+        } catch BLECommandError.notAuthenticated {
+            // The robot's 300 s ran out. The code opens a new session.
+            pin.invalidate()
+            throw BLECommandError.notAuthenticated
+        }
         let outcome = try await WiFiProvisioning.awaitJoin(
+            of: WiFiJoinTarget(
+                ssid: ssid,
+                previousAddress: before?.lanAddress,
+                statusRefresh: configuration.statusRefresh
+            ),
             using: provisioning,
             timeout: configuration.joinTimeout,
             pollInterval: configuration.joinPollInterval
@@ -233,6 +255,11 @@ public final class BLELink {
             robotAddress = address
         case let .gaveUp(last):
             networkStatus = last ?? networkStatus
+        }
+        // A join saves the network, and a failed one removes it, so the robot's own list
+        // replaces the old one when the last reading carried it.
+        if let known = networkStatus?.known {
+            savedNetworks = known
         }
         return outcome
     }
@@ -261,6 +288,11 @@ public final class BLELink {
         lastError = Self.message(for: error)
         if (error as? BLETransportError) == .stalePairing {
             pairingIsStale = true
+        }
+        // The robot has no session for this link any more: its 300 s ran out. The local
+        // mirror follows it, so a screen asks for the code instead of sending again.
+        if (error as? BLECommandError) == .notAuthenticated {
+            pin.invalidate()
         }
     }
 }

@@ -37,6 +37,17 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     var networkStatusesAfterJoin: [String] = []
     /// The networks `WIFI_STATUS` lists. Nil echoes the command back, so the read fails.
     var savedNetworks: [String]?
+    /// What `WIFI_STATUS` reports beside the list: the mode, the network by name and the
+    /// reason the last join failed. A join changes all three, the way the robot's do.
+    var reportedMode = "hotspot"
+    var reportedNetwork: String?
+    var reportedError: String?
+    /// Networks a sealed password fails on, with the reason the robot reports. The robot
+    /// removes such a network and raises its own hotspot again.
+    var unjoinable: [String: String] = [:]
+    /// The robot's 300 s ran out: the Wi-Fi commands that need the session refuse until a
+    /// correct PIN opens a new one.
+    var sessionEnded = false
     /// What `connect` throws, the way CoreBluetooth fails a link with a stale pairing.
     var connectError: (any Error)?
     /// Handed out one per `JOURNAL_READ`, then empty — which is what a quiet robot reads
@@ -177,7 +188,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             return "PONG"
         }
         if let code = command.dropPrefixIfPresent("PIN_") {
-            return code == pin ? "OK: Authenticated" : "ERROR: Incorrect PIN"
+            guard code == pin else { return "ERROR: Incorrect PIN" }
+            sessionEnded = false
+            return "OK: Authenticated"
+        }
+        if sessionEnded, command == "WIFI_SCAN" || command.hasPrefix("WIFI_CONNECT_ENC ") {
+            return "ERROR: Not connected. Please authenticate first."
         }
         if command == "WIFI_KEYEX" {
             let key = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
@@ -187,8 +203,7 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             return scanReply
         }
         if command == "WIFI_STATUS", let savedNetworks {
-            let list = savedNetworks.map { "\"\($0)\"" }.joined(separator: ",")
-            return #"{"mode":"hotspot","connected":null,"known":[\#(list)],"error":null}"#
+            return reportedStatus(known: savedNetworks)
         }
         if namesItself, let name = command.dropPrefixIfPresent("SET_NAME ") {
             return "OK: Named \(name)"
@@ -196,14 +211,52 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         if let journal = journalReply(to: command) {
             return journal
         }
-        if command.hasPrefix("WIFI_CONNECT_ENC ") {
-            if let joined = networkStatusAfterJoin {
-                values[.networkStatus] = joined
-            }
-            queuedStatuses = networkStatusesAfterJoin
+        if let json = command.dropPrefixIfPresent("WIFI_CONNECT_ENC ") {
+            applyJoin(of: Self.sealedSSID(in: json))
             return "OK: Connecting"
         }
         return "ECHO: \(command)"
+    }
+
+    /// Called under `lock`. The robot's side of a join: on the network and saved, or back
+    /// on its hotspot with the network removed and a reason.
+    private func applyJoin(of ssid: String?) {
+        if let ssid, let reason = unjoinable[ssid] {
+            reportedMode = "hotspot"
+            reportedNetwork = "Hotspot"
+            reportedError = reason
+            savedNetworks?.removeAll { $0 == ssid }
+            values[.networkStatus] = "HOTSPOT [wlan0] 10.42.0.1"
+            return
+        }
+        reportedMode = "wlan"
+        reportedNetwork = ssid
+        reportedError = nil
+        if let ssid, savedNetworks?.contains(ssid) == false {
+            savedNetworks?.append(ssid)
+        }
+        if let joined = networkStatusAfterJoin {
+            values[.networkStatus] = joined
+        }
+        queuedStatuses = networkStatusesAfterJoin
+    }
+
+    /// Called under `lock`.
+    private func reportedStatus(known: [String]) -> String {
+        let status: [String: Any] = [
+            "mode": reportedMode,
+            "connected": reportedNetwork ?? NSNull(),
+            "known": known,
+            "error": reportedError ?? NSNull(),
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: status)) ?? Data()
+        return String(bytes: data, encoding: .utf8) ?? ""
+    }
+
+    /// The SSID travels in the clear beside the sealed password, as AAD.
+    private static func sealedSSID(in json: String) -> String? {
+        let object = try? JSONSerialization.jsonObject(with: Data(json.utf8))
+        return (object as? [String: Any])?["ssid"] as? String
     }
 }
 

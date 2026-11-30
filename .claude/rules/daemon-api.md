@@ -395,6 +395,13 @@ most questions in a glance.
 - `CMD_*` clears the robot's own auth flag in a `finally`, so the PIN is needed again after every script — whether it
   succeeded or not. Its handler also returns `None` on success, so the reply encoder crashes and the GATT write
   reports an error for a script that ran perfectly.
+  **That flag is `self.connected`, and only `CMD_*` reads it** (read in 1.15.1).
+  The Wi-Fi, update and name commands check `_is_authed`, the 300 s session below, and a script leaves it running.
+  The recovery console asks for the PIN after a script anyway, because the next script needs it.
+- `WIFI_STATUS` answers `{"mode", "connected", "known", "error"}` in that order, `known` only inside the session.
+  `mode` and `connected` come from `GET /wifi/status`, `error` from `GET /wifi/error`.
+  A daemon the Bluetooth service cannot reach gives `mode: null` and an `error` such as `daemon_unreachable`,
+  which is no account of the Wi-Fi at all: `BLEProvisioningTransport.reportedStatus` answers nil for it.
 - The PIN opens a session of `SESSION_TTL_S = 300` s for everything that answers `ERROR: Not connected. Please
   authenticate first.` without one.
   **Daemon `main` binds that session to the Bluetooth connection that entered the PIN** (GHSA-993g-hgjh-whmf, merged

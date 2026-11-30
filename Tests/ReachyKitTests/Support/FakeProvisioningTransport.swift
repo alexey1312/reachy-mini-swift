@@ -22,6 +22,9 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     var reportsAddress = false
     /// Reports `wlan0`'s address once this many status reads have happened.
     var addressAfterReads = Int.max
+    /// Join readings handed out one per poll, in place of the counters above. The last one
+    /// stays, the way the robot's value stays between refreshes.
+    var scriptedReadings: [WiFiJoinReading] = []
 
     var statusReadCount: Int {
         lock.withLock { statusReads }
@@ -71,6 +74,17 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     }
 
     func joinReading() async throws -> WiFiJoinReading {
+        let scripted = lock.withLock { () -> WiFiJoinReading? in
+            guard let first = scriptedReadings.first else { return nil }
+            statusReads += 1
+            if scriptedReadings.count > 1 {
+                scriptedReadings.removeFirst()
+            }
+            return first
+        }
+        if let scripted {
+            return scripted
+        }
         let status = try await wifiStatus()
         let address = statusReadCount >= addressAfterReads ? "192.168.1.42" : nil
         return WiFiJoinReading(status: status, address: address, reportsAddress: reportsAddress)

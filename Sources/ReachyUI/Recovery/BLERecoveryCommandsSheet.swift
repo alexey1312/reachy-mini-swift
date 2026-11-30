@@ -11,6 +11,8 @@ struct BLERecoveryCommandsSheet: View {
     let model: BLEConsoleModel
 
     @State private var confirming: BLERecoveryScript?
+    @State private var changingNetwork = false
+    @Environment(\.reachyPreviewMode) private var previewMode
 
     var body: some View {
         Form {
@@ -19,12 +21,25 @@ struct BLERecoveryCommandsSheet: View {
             // the user no way to judge whether it is worth fetching the robot's base.
             if isLocked {
                 unlock
+            } else {
+                // Only unlocked: the saved networks are in the robot's reply only inside
+                // the PIN session.
+                BLEWiFiStatusSection(model: model.wifi) { changingNetwork = true }
             }
             commands
                 .disabled(isLocked)
         }
         .formStyle(.grouped)
         .navigationTitle(.reachy("Commands"))
+        // On the form, not on a row: a session that ends removes the Wi-Fi section, and a
+        // link inside it would pop the screen the reader is entering the code on.
+        .navigationDestination(isPresented: $changingNetwork) {
+            BLEWiFiScreen(console: model)
+        }
+        .task(id: model.stage) {
+            guard !previewMode, model.stage == .unlocked else { return }
+            await model.wifi.loadStatusIfNeeded()
+        }
         .confirmationDialog(
             confirming.map(BLERecoveryScriptCaption.title(for:)) ?? "",
             isPresented: Binding(get: { confirming != nil }, set: {
@@ -48,22 +63,7 @@ struct BLERecoveryCommandsSheet: View {
 
     private var unlock: some View {
         Section {
-            TextField(
-                .reachy("Five-character code"),
-                text: Binding(get: { model.pinInput }, set: { model.pinInput = $0 })
-            )
-            .font(Typography.console)
-            .autocorrectionDisabled()
-            #if os(iOS) || os(visionOS)
-                .keyboardType(.asciiCapable)
-                .textInputAutocapitalization(.never)
-            #endif
-                .onSubmit(submit)
-            ReachyActionButton(.reachy("Unlock the robot"), fullWidth: true, action: submit)
-                .disabled(!model.canSubmitPIN)
-            if let error = model.errorMessage {
-                Text(error).font(Typography.detail).foregroundStyle(Tone.danger.style)
-            }
+            BLEPINRows(model: model)
         } header: {
             Text(.reachy("Code"))
         } footer: {
@@ -74,11 +74,6 @@ struct BLERecoveryCommandsSheet: View {
                 )
             )
         }
-    }
-
-    private func submit() {
-        guard model.canSubmitPIN else { return }
-        Task { await model.submitPIN() }
     }
 
     @ViewBuilder
@@ -124,6 +119,36 @@ struct BLERecoveryCommandsSheet: View {
                 }
             }
         }
+    }
+}
+
+/// The code field, the button that sends it, and the robot's answer. The commands sheet
+/// and the Wi-Fi screen both ask for the code, and each puts its own words around it.
+struct BLEPINRows: View {
+    let model: BLEConsoleModel
+
+    var body: some View {
+        TextField(
+            .reachy("Five-character code"),
+            text: Binding(get: { model.pinInput }, set: { model.pinInput = $0 })
+        )
+        .font(Typography.console)
+        .autocorrectionDisabled()
+        #if os(iOS) || os(visionOS)
+            .keyboardType(.asciiCapable)
+            .textInputAutocapitalization(.never)
+        #endif
+            .onSubmit(submit)
+        ReachyActionButton(.reachy("Unlock the robot"), fullWidth: true, action: submit)
+            .disabled(!model.canSubmitPIN)
+        if let error = model.errorMessage {
+            Text(error).font(Typography.detail).foregroundStyle(Tone.danger.style)
+        }
+    }
+
+    private func submit() {
+        guard model.canSubmitPIN else { return }
+        Task { await model.submitPIN() }
     }
 }
 

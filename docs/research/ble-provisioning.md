@@ -149,6 +149,70 @@ Four more changes, written against the stubs and the daemon source only.
       Choose one it has not saved: "Send to the robot" stays disabled until a password is typed.
 - [ ] How long the `WIFI_STATUS` reply is with five saved networks, against the negotiated MTU.
 
+## Changing the network from the recovery console
+
+The recovery console moves a robot that is already set up to another network.
+It is for a robot whose network changed, so the LAN cannot reach it.
+After the PIN, the commands sheet shows a Network section:
+the mode, the network by name, the address, the saved networks, and "Change network".
+The change uses the onboarding join (`BLELink.join`), and no second path.
+Written against the stubs and the daemon 1.15.1 source only.
+
+- **`WIFI_STATUS` is the robot's own account, and the join now reads it on every poll.**
+  It names the network (`connected`), reads `busy` while `nmcli` works, and carries the reason from `/wifi/error`.
+  The status characteristic names no network, and it refreshes only every 10 s.
+  So on a robot that is on network A, it reads `CONNECTED` with A's address after the join to B has started.
+  Before this change, the join ended on the first poll with A's address.
+  Now a reading that names the network must name B,
+  and A's address counts only one refresh (10 s) after the robot first named B.
+  Two networks on one router can give the robot the same address, and that is why the address is not refused for ever.
+  A reading with no name, from a daemon that did not answer, falls back to the mode alone, as before.
+- **A failed join ends the wait at once.**
+  The robot reads `busy` while it tries, and then its hotspot.
+  A named reading that is not `busy` and not `wlan` ends the join when it carries an error,
+  or when the robot read `busy` earlier in the same join.
+  Before this change, a wrong password waited out the 60 s budget.
+  Onboarding joins through the same wait, so a wrong password during setup also ends early,
+  and a robot that was already on a network before setup is no longer read as joined at once.
+- **A failed join does not put the robot back on the network it was on.**
+  `connect_sealed` removes the connection it could not bring up and raises `Hotspot` (`wifi_config.py`).
+  The network the robot left is still saved, so "Join the previous network again" sends it with an empty password.
+  A failed return removes that network too, and the screen then offers no second return.
+- **A cut `WIFI_STATUS` reply keeps the fields before the cut** (`WiFiStatusReply`).
+  The robot writes `mode`, `connected`, `known` and `error` in that order (`_wifi_status`).
+  So a cut reply keeps the mode and the network, drops the saved list, and keeps the start of the reason with "…".
+  A cut in the middle of a multibyte character still fails the whole reply,
+  because `BLEResponseParser` reads the notification as strict UTF-8.
+- **In hotspot mode `connected` is `Hotspot`**, the hotspot's own connection.
+  `known` leaves it out.
+  The console shows no network and no address in that mode.
+- **A script does not end the Wi-Fi session, and the console asks for the PIN after a script all the same.**
+  `CMD_*` clears `self.connected`, a flag that only `CMD_*` reads.
+  The Wi-Fi, update and name commands check `_is_authed`: the 300 s session, bound to the device that entered the PIN.
+  The console drops to the locked stage after a script because the next script needs the PIN,
+  and the Network section waits for the PIN too.
+  It asks once too often, never once too few.
+- **The PIN is asked for again when the robot ends the session.**
+  After 300 s the robot answers `ERROR: Not connected. Please authenticate first.` to `WIFI_SCAN` and `WIFI_CONNECT_ENC`.
+  `BLELink.note` then drops the local PIN mirror, the console goes back to the locked stage,
+  and the Change network screen shows the code field above the network the reader chose.
+  `WIFI_STATUS` never refuses, but outside the session it leaves the saved list out,
+  so the console does not read it without the mirror.
+- **The scan runs only when the reader asks.**
+  The saved networks come first in the list, then what a scan found.
+  The network the robot is on is left out, because joining it again changes nothing.
+
+- [ ] A robot on network A, changed to network B over Bluetooth: the screen waits until the robot names B,
+      and shows B's address. Note how long the join takes and how long the address lags.
+- [ ] The same with two SSIDs on one router: the address stays the same, and arrives about 10 s after the join.
+- [ ] A wrong password for B: the screen says the robot could not join well before the 60 s budget,
+      and shows the robot's reason. Record the time, the reason text and the length of the reply.
+- [ ] "Join the previous network again" after that failure: the robot is back on A with no password typed.
+- [ ] `known` after the failure: B is gone from the saved networks.
+- [ ] Wait 300 s after the PIN, then scan: the code field appears, and a scan after the code works.
+- [ ] Run `CMD_HOTSPOT`, enter the code, and open the Network section: the mode reads "Its own hotspot".
+- [ ] The Bluetooth link stays up through a change of network. The journal shows the `nmcli` lines meanwhile.
+
 ## Recovery scripts
 
 Run them in this order. The first three are the way back; the last one is the one you cannot undo.
