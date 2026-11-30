@@ -5,9 +5,11 @@ import SwiftUI
 /// Not `private`: Prefire copies each preview body into a generated file.
 @MainActor
 extension PreviewScene {
-    static func emotionWheel(_ session: RobotSession = .preview(), model: EmotionWheelModel = .preview()) -> some View {
+    /// Optional arguments rather than `= .preview()`: a defaulted argument whose value is
+    /// `@MainActor` compiles in SwiftPM and not in the `Apps/` targets.
+    static func emotionWheel(_ session: RobotSession? = nil, model: EmotionWheelModel? = nil) -> some View {
         NavigationHost {
-            EmotionWheelScreen(session: session, model: model)
+            EmotionWheelScreen(session: session ?? .preview(), model: model ?? .preview())
         }
         .preview()
     }
