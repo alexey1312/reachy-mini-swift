@@ -23,6 +23,10 @@ public final class CameraSession {
     public internal(set) var phase: Phase = .connecting
     public private(set) var videoTrack: RTCVideoTrack?
     public internal(set) var isMicEnabled = false
+    /// Whether this device plays what the robot's microphone sends. A mute changes that
+    /// track alone: the stream, a call and this device's microphone stay as they are
+    /// (`CameraSession+RobotAudio.swift`).
+    public internal(set) var isRobotAudioMuted = false
 
     /// Gain applied to this device's microphone before the robot hears it, where 1 is
     /// unchanged. libwebrtc takes 0…10 and clamps outside that.
@@ -93,6 +97,8 @@ public final class CameraSession {
     /// Held so ``micVolume`` can move after the track is attached. The peer owns the
     /// track; nothing else keeps the source alive.
     private var micSource: RTCAudioSource?
+    /// The robot's microphone as this device plays it. Each peer brings a new one.
+    @ObservationIgnored var robotAudio: (any RobotAudioOutput)?
     /// `@ObservationIgnored` because `deinit` reads it: the macro would turn a
     /// tracked property into a MainActor-isolated accessor, which a nonisolated
     /// `deinit` may not call — a stored property it may.
@@ -290,6 +296,7 @@ public final class CameraSession {
             try await peer.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: offerSDP))
             guard peer === peerConnection else { return }
             attachMicTrack(to: peer)
+            adoptRobotAudio(Self.robotAudio(of: peer))
             let answer = try await peer.answer(for: Self.noConstraints)
             try await peer.setLocalDescription(answer)
             guard peer === peerConnection else { return }
@@ -375,6 +382,7 @@ public final class CameraSession {
         delegateAdapter = nil
         micTrack = nil
         micSource = nil
+        robotAudio = nil
         videoTrack = nil
         answerSent = false
         pendingLocalCandidates = []

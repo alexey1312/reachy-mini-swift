@@ -41,7 +41,7 @@ struct TelepresenceSheet: View {
                 AudioSettingsSection(session: session, model: audio)
             }
             if let viewport {
-                voiceSection(viewport)
+                callSection(viewport)
             }
             if session.canControlPresence {
                 behaviourSection
@@ -56,16 +56,18 @@ struct TelepresenceSheet: View {
         }
     }
 
-    /// How loud this device's voice is when the robot plays it.
+    /// The two directions of the call's sound: what this device plays from the robot, and
+    /// how loud this device's voice is when the robot plays it.
     ///
-    /// It belongs beside the robot's own levels and is not one of them: the robot's
+    /// The voice belongs beside the robot's own levels and is not one of them: the robot's
     /// speaker slider moves everything the robot plays, and this moves one source.
     /// It is here because the robot has no headroom left — the daemon adds no gain
     /// and its mixer is already at the top, so a call that drowns out the robot's own
     /// sounds can only be brought down, never matched.
-    private func voiceSection(_ viewport: ViewportModel) -> some View {
+    private func callSection(_ viewport: ViewportModel) -> some View {
         @Bindable var viewport = viewport
         return Section {
+            robotSound(viewport)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack {
                     Label(.reachy("Your voice"), systemImage: "person.wave.2")
@@ -82,6 +84,29 @@ struct TelepresenceSheet: View {
             }
         } header: {
             Text(.reachy("Call"))
+        }
+    }
+
+    /// The same mute as the speaker button in the viewport's chrome, through the same
+    /// model, so the two cannot disagree. On means that this device plays the robot's
+    /// sound: a switch names the state it turns on, and the sound is what a reader
+    /// expects by default.
+    private func robotSound(_ viewport: ViewportModel) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Toggle(isOn: Binding(
+                get: { !viewport.isRobotAudioMuted },
+                set: { viewport.isRobotAudioMuted = !$0 }
+            )) {
+                Label(.reachy("Sound from the robot"), systemImage: "speaker.wave.2")
+            }
+            Text(
+                .reachy(
+                    // swiftlint:disable:next line_length
+                    "This device plays what the robot hears. When this is off, the sound stops on this device only. The robot still hears, and your microphone does not change."
+                )
+            )
+            .font(Typography.statusCompact)
+            .foregroundStyle(.tertiary)
         }
     }
 

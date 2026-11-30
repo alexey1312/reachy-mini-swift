@@ -294,6 +294,25 @@ is applied in `attachMicTrack` as well as in the setter, because a renegotiation
 `RTCAudioSource` and the old one's gain goes with it. Measurements, and why the two sources differ
 by 10–17 dB in the first place, are in `docs/research/audio.md`.
 
+**The reader can mute the robot's sound on this device, and that mute is a track, not the audio session.**
+`setRobotAudioMuted(_:)` sets `isEnabled` on the remote audio track (`CameraSession+RobotAudio.swift`).
+libwebrtc then sets the output volume of that receiver to zero,
+and back to its old volume when the track is enabled again (`AudioRtpReceiver::OnChanged`).
+Nothing goes to the robot: the robot still hears, a call continues, and the microphone track keeps its state.
+`MediaAudioSession` does not change, and the call framing does not know about the mute.
+
+- **The flag belongs to the session, and the track belongs to the peer.**
+  A renegotiation builds a new peer, and its offer brings a new remote track.
+  `accept` reads that track from the receiver of the audio transceiver right after `setRemoteDescription`,
+  and applies the flag to it before the first packet arrives.
+  That is the same reason `attachMicTrack` applies `micVolume` again.
+- **Both builds of WebRTC declare `isEnabled` on `RTCMediaStreamTrack`.**
+  This was read in the headers of stasel 156.0.0 and of LiveKit 150.7871.4, the `xros-arm64` slice included.
+  So the fallback, a volume of zero on the remote source, is not used.
+- `CameraSessionRobotAudioTests` holds the flag through the `RobotAudioOutput` seam,
+  and reads the track off a real receive-only audio transceiver.
+  A receive-only transceiver sends nothing, so no capture device starts.
+
 Known edge, accepted: if the system never delivers `didDeactivate` after a call (not observed,
 but the contract does not promise ordering), the owner stays `.call` and a later
 `cameraSessionStopped()` declines to release — the symptom would be ducked audio in other apps
@@ -316,10 +335,15 @@ after a call, and this entry is where to start.
   log for `stuck mid-negotiation` before blaming the client.
 - On the LAN, with the Live tab open, take the robot off Wi-Fi for longer than 30 s and bring it back:
   "Camera unavailable" turns into a picture again within about a minute, with nobody tapping Try again.
+- Mute the robot's sound with the speaker button: this device goes silent, and the robot still answers a voice.
+  Unmute: the sound comes back at once, with no reconnect.
+  Mute during a call: the call continues, and the person at the robot still hears you.
+  Mute, then make the camera reconnect (the Wi-Fi check above): the sound stays muted after the reconnect.
 
 Untested by design, and the reason in one line each: `RobotCallController`'s adapter needs
 callservicesd; `WebRTCDataChannel` and the audio side of `CameraSession` need a live robot on the
 other end. What can be held is held: `CallLifecycleTests` (the decision table),
 `CameraSessionNegotiationTests` (the negotiation, against a peer connection in the same process),
 `CameraSessionCandidateTests` (the one pure static), `CallProjectLockstepTests` (the Info.plist and
-metadata declarations the framing leans on).
+metadata declarations the framing leans on), `CameraSessionRobotAudioTests` (the mute of the robot's
+sound, through a seam).

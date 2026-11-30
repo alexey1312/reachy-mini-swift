@@ -1556,6 +1556,37 @@ so a layout that waits for an inset to clear it waits for ever.
   standalone `Direction of arrival —` set covers the badge itself. **None of it can be verified against
   `sim-daemon`** — that sends `doa: null` — so the mapping is a hardware check.
 
+## The robot's sound, muted on this device
+
+`CameraRobotAudioButton` in the viewport's chrome, and the **Sound from the robot** switch in `TelepresenceSheet`.
+`ReachyMedia/AGENTS.md` has the mechanism: a disabled remote track, and nothing else.
+
+- **Both controls write `ViewportModel.isRobotAudioMuted`, never the session.**
+  The model gives the flag to every camera session that it starts or adopts, the way it gives `callMicVolume`.
+  So a suspend, a switch to the 3D model and a borrowed relay camera all keep the mute.
+  The switch and the button read the same model, so they cannot disagree.
+- **The flag is in memory only, unlike `callMicVolume`.**
+  A mute kept across launches would open the next camera silent, and that reads as a broken robot.
+- **This is not the dock's "Mute the robot".**
+  That button stops the robot's microphone, so an app on the robot hears nothing.
+  This one stops this device playing the robot's sound, and the robot still hears.
+  The keys differ for that reason (`Mute sound from the robot`), and a translation of one must not use the words of the other.
+- **The button stays enabled while the stream is down**, unlike the microphone beside it.
+  A mute before the robot's sound starts is the useful case, and the flag waits for the track.
+- **The chrome row has one more 36 pt control, and the narrow hosts pay for it.**
+  On an iPhone in portrait with a call up, the row is the switcher and four buttons, so the switcher gets about 180 pt.
+  The iPad column is narrower: at its first width of 280 pt, the switcher, the microphone, the speaker,
+  Presence and Close leave the switcher about 58 pt.
+  This is arithmetic, not a measurement.
+  Read `Viewport — on a call` and the iPad pair of `Root — relay live tab` for a truncated or crushed switcher.
+  If one is there, the fallback is the sheet's switch alone in that host.
+- **Two previews show the mute**: `Viewport — robot muted` and `Telepresence — robot muted`.
+  Every other capture shows the sound on.
+  The button moves each reference that draws the camera's chrome:
+  the `Viewport —` captures with a camera session, and the root captures whose viewport shows the relay's camera.
+  The switch moves `Telepresence — your voice` and `— voice turned down`,
+  and no `Presence —` capture, because those have no viewport.
+
 ## Driving the Live Activity
 
 `Apps/RunningAppActivityPlan.swift` (+ `Reading`), `RunningAppActivityController.swift` and

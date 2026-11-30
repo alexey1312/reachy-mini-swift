@@ -107,6 +107,16 @@ final class ViewportModel {
         }
     }
 
+    /// Whether this device plays what the robot's microphone sends. Every camera session
+    /// this model starts or adopts takes the flag, so it outlives a suspend and a switch
+    /// to the 3D model.
+    ///
+    /// **In memory only, unlike `callMicVolume`.** A mute that outlived the app would
+    /// open the next session silent, and that reads as a robot whose microphone broke.
+    var isRobotAudioMuted = false {
+        didSet { cameraSession?.setRobotAudioMuted(isRobotAudioMuted) }
+    }
+
     static let micVolumeKey = "callMicVolume"
     /// Below 0.1 a voice is gone rather than quiet, and above 2 the encoder clips
     /// before the robot gets louder. libwebrtc itself accepts 0…10.
@@ -239,6 +249,7 @@ final class ViewportModel {
             cameraSession = session
             // Adopted, so nothing here built the track — the gain still has to reach it.
             session.micVolume = callMicVolume
+            session.setRobotAudioMuted(isRobotAudioMuted)
             ownsCamera = false
         }
     }
@@ -301,6 +312,7 @@ final class ViewportModel {
         cameraSession = session
         ownsCamera = true
         session.micVolume = callMicVolume
+        session.setRobotAudioMuted(isRobotAudioMuted)
         session.start()
     }
 
@@ -354,13 +366,16 @@ extension ViewportModel.Source: Equatable {
             // Always assigned, never left to the stored default: the real one reads
             // `UserDefaults`, so a preview that took whatever a previous one wrote
             // would render a different slider on each run.
-            callMicVolume: Double = 1
+            callMicVolume: Double = 1,
+            isRobotAudioMuted: Bool = false
         ) -> ViewportModel {
             let model = ViewportModel()
             model.callMicVolume = callMicVolume
             model.content = content
             model.sceneModel = sceneModel
             model.cameraSession = cameraSession
+            // After the session, so the session takes the flag as it would from `startCamera`.
+            model.isRobotAudioMuted = isRobotAudioMuted
             model.setupError = setupError
             model.source = source ?? address.map(Source.lan)
             model.hearing = hearing
