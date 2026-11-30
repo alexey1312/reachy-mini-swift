@@ -262,6 +262,8 @@ Every reply shape below was read off the v1.13.0 source and, where noted, off th
   and `client_redial`, and `SignalingHangUp` sends the first and the last.
 - The robot also ends sessions with `robot_stopping` as the daemon stops (bounded at 2 s),
   and negotiation failures (`ice_negotiation_timeout`, `peer_connection_failed`) now reach a relayed client.
+  `CameraSession` reads `robot_stopping` as a lull, not an ending, and probes until the daemon is back
+  (`RemoteSessionEnd.isRobotStopping`, `Sources/ReachyMedia/AGENTS.md`).
 - **The robot registers with central again after two failed heartbeats**, and its peer id changes when it does.
   Its producer `meta` carries `hardware_id` (when the audio board is there),
   `session_liveness: "peer"` and `session_active`.

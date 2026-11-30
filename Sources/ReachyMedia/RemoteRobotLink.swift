@@ -68,6 +68,18 @@ public final class RemoteRobotLink {
         camera.stop()
     }
 
+    /// Back in the foreground: one `get_version` over the data channel, and a redial when
+    /// the robot stays silent for the reply budget (`CameraSession.confirmLink(asking:)`).
+    public func confirmLink() async {
+        await camera.confirmLink { [client] in await client.answersOverDataChannel() }
+    }
+
+    /// The app is about to end: the `client_stop` hang-up, sent before it does, within a
+    /// short bound (`CameraSession.hangUpBeforeTermination(within:)`).
+    public func hangUpBeforeTermination() {
+        camera.hangUpBeforeTermination()
+    }
+
     /// Waits for the data channel to open, and says whether it did in time.
     ///
     /// A command sent before then is not refused — it waits out the channel's opening

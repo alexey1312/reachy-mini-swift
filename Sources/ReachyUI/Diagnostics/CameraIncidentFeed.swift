@@ -32,6 +32,10 @@ struct CameraIncidentFeed {
 
     /// The stream dropped, stalled or failed since it last flowed.
     private(set) var isInterrupted = false
+    /// The camera was `.stalled` since it last flowed. A probe that stalls too is the
+    /// same outage and records nothing new; without this, a relay stall would write one
+    /// incident per probe and a long LAN outage one a minute, past the journal's fifty.
+    private(set) var hasStalled = false
 
     /// The same as the phase form, for a change that may be a different camera.
     ///
@@ -56,11 +60,15 @@ struct CameraIncidentFeed {
         guard old != new else { return nil }
         guard let new else {
             isInterrupted = false
+            hasStalled = false
             return nil
         }
         switch new {
         case .streaming:
-            defer { isInterrupted = false }
+            defer {
+                isInterrupted = false
+                hasStalled = false
+            }
             return isInterrupted ? ConnectionIncident.Report(.cameraRecovered) : nil
         case .connecting, .waitingForProducer:
             // From anything but a stream this is a step inside an attempt, or a
@@ -70,6 +78,8 @@ struct CameraIncidentFeed {
             return ConnectionIncident.Report(.cameraRedial)
         case .stalled:
             isInterrupted = true
+            guard !hasStalled else { return nil }
+            hasStalled = true
             return ConnectionIncident.Report(.cameraStalled)
         case .mediaDidNotStart:
             isInterrupted = true
