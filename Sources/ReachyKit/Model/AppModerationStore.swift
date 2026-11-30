@@ -14,11 +14,26 @@ import Foundation
 /// next robot too. **Not synced** either: the list never leaves the device, which
 /// the privacy policy's "your preferences" already covers.
 public struct AppModerationStore {
-    /// The notice a reader has to have agreed to. Bump it when the notice comes to
-    /// say something materially new — web apps receiving a Hugging Face token is
-    /// the change already expected (ADR 0006) — so that an agreement to the older
-    /// text asks again. A copy edit does not bump it.
-    public static let noticeVersion = 1
+    /// The notices a reader agrees to, oldest first, and their versions.
+    ///
+    /// **Each notice says everything the notices before it say**, so an agreement
+    /// to a later one covers an earlier one, and the store keeps one number: the
+    /// latest version agreed to. Add a case when a notice comes to say something
+    /// materially new, so that an agreement to the older text asks again. A copy
+    /// edit adds nothing.
+    public enum Notice: Int, Sendable, CaseIterable, Comparable {
+        /// Discover's notice: apps by strangers, which run on the robot.
+        case communityApps = 1
+        /// The notice in front of the web apps (ADR 0006, decision 4). It says what
+        /// `communityApps` says, and that a web app also receives a Hugging Face
+        /// sign-in. Only the web apps' list asks for it, so a build that lists no
+        /// web apps asks nobody to agree again.
+        case webApps = 2
+
+        public static func < (lhs: Self, rhs: Self) -> Bool {
+            lhs.rawValue < rhs.rawValue
+        }
+    }
 
     static let hiddenAuthorsKey = "ReachyKit.hiddenAppAuthors"
     static let noticeKey = "ReachyKit.communityAppsNoticeVersion"
@@ -49,13 +64,23 @@ public struct AppModerationStore {
         defaults.set(authors.isEmpty ? nil : authors, forKey: Self.hiddenAuthorsKey)
     }
 
-    /// Whether the agreement on record is to the notice as it reads today. A
-    /// reader who never agreed reads as version 0, which is older than any notice.
-    public var hasAcceptedNotice: Bool {
-        defaults.integer(forKey: Self.noticeKey) >= Self.noticeVersion
+    /// Whether the agreement on record covers `notice`. A reader who never agreed
+    /// reads as version 0, which is older than any notice.
+    public func hasAccepted(_ notice: Notice) -> Bool {
+        defaults.integer(forKey: Self.noticeKey) >= notice.rawValue
     }
 
-    public func acceptNotice() {
-        defaults.set(Self.noticeVersion, forKey: Self.noticeKey)
+    /// The latest notice the reader agreed to, or `nil` when they agreed to none.
+    /// A version written by a newer build reads as the latest notice this build
+    /// knows.
+    public var acceptedNotice: Notice? {
+        Notice.allCases.last(where: hasAccepted)
+    }
+
+    /// Never lowers the record. An agreement to Discover's notice after the web
+    /// apps' one must not make the web apps ask again.
+    public func accept(_ notice: Notice) {
+        guard !hasAccepted(notice) else { return }
+        defaults.set(notice.rawValue, forKey: Self.noticeKey)
     }
 }

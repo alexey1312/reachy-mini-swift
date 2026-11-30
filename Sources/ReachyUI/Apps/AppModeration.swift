@@ -26,25 +26,46 @@ final class AppModeration {
     /// reason. Reading the store in a view would leave the list stale until
     /// something else redrew it.
     private(set) var hiddenAuthors: [String]
-    private(set) var hasAcceptedNotice: Bool
+    /// The latest notice the reader agreed to (`AppModerationStore.Notice`).
+    private(set) var acceptedNotice: AppModerationStore.Notice?
 
     private let store: AppModerationStore
 
     init(store: AppModerationStore = AppModerationStore()) {
         self.store = store
         hiddenAuthors = store.hiddenAuthors
-        hasAcceptedNotice = store.hasAcceptedNotice
+        acceptedNotice = store.acceptedNotice
+    }
+
+    /// Discover's agreement. A reader who agreed in front of the web apps agreed to
+    /// this too, because that notice says everything Discover's says.
+    var hasAcceptedNotice: Bool {
+        hasAccepted(.communityApps)
     }
 
     func acceptNotice() {
-        store.acceptNotice()
-        hasAcceptedNotice = store.hasAcceptedNotice
+        accept(.communityApps)
+    }
+
+    func hasAccepted(_ notice: AppModerationStore.Notice) -> Bool {
+        acceptedNotice.map { $0 >= notice } ?? false
+    }
+
+    func accept(_ notice: AppModerationStore.Notice) {
+        store.accept(notice)
+        acceptedNotice = store.acceptedNotice
     }
 
     /// A card whose author the reader hid. An app the Hub gives no author is never
     /// one — there is nobody to have hidden.
     func isHidden(_ app: RobotApp) -> Bool {
-        guard let author = app.author else { return false }
+        isHidden(author: app.author)
+    }
+
+    /// The one test for both catalogues: an author is a Hub user name, and a web
+    /// app's author is the same person as their Python apps' author.
+    func isHidden(author: String?) -> Bool {
+        guard let author, !author.isEmpty else { return false }
         return hiddenAuthors.contains(author)
     }
 
@@ -58,6 +79,12 @@ final class AppModeration {
 
     func hideAuthor(of app: RobotApp) {
         guard canHideAuthor(of: app), let author = app.author else { return }
+        hide(author: author)
+    }
+
+    /// Hides every app by `author` in both catalogues. The surfaces call the
+    /// per-catalogue forms, which decide whether hiding is offered at all.
+    func hide(author: String) {
         store.hide(author)
         hiddenAuthors = store.hiddenAuthors
     }
@@ -73,9 +100,12 @@ final class AppModeration {
         /// Parked in one state, and never written through: a preview must not read
         /// the simulator's own choices — a reader who hid somebody there would move a
         /// reference — and must not write to them either.
+        ///
+        /// `noticeAccepted` agrees to every notice there is, the web apps' included,
+        /// so no list in a preview shows a notice unless it asks for one.
         static func preview(noticeAccepted: Bool = true, hiddenAuthors: [String] = []) -> AppModeration {
             let moderation = AppModeration()
-            moderation.hasAcceptedNotice = noticeAccepted
+            moderation.acceptedNotice = noticeAccepted ? AppModerationStore.Notice.allCases.last : nil
             moderation.hiddenAuthors = hiddenAuthors
             return moderation
         }

@@ -10,10 +10,11 @@ import SwiftUI
     /// putting it to sleep when asked (`JSAppHostModel.leave()`), which takes a few
     /// seconds the reader is shown rather than skipped.
     ///
-    /// Part of the #159 prototype, behind `DEBUG`: it ships to nobody, and none of its
-    /// states has a reference — the page is the whole of `.live`, and a web view
-    /// renders nothing headless (`AppSettingsScreen` records the same limit). ADR 0006
-    /// says what a shipping version owes rule 8.
+    /// Part of the #159 prototype, behind `DEBUG`: it ships to nobody. Every phase
+    /// around the page has a preview (`JSAppHostPreviews`), handed a parked
+    /// `JSAppHostModel.preview(_:)`. `.live` has none and cannot have one: the page is
+    /// the whole of it, and a web view renders nothing headless (`AppSettingsScreen`
+    /// records the same limit). `.left` lasts until the cover goes, one frame.
     struct JSAppHostScreen: View {
         @State private var model: JSAppHostModel
         private let onClosed: () -> Void

@@ -44,6 +44,12 @@ import SwiftUI
     ///
     /// The reconnect goes through the connect gate, visibly, and that is the measured
     /// cost ADR 0006 asks about: the prototype shows it rather than hides it.
+    ///
+    /// **A Python app that holds the robot is stopped first, and only if the reader
+    /// agrees** (`JSAppOpenPlan`). The page and the app would otherwise both drive
+    /// the robot. The stop is the session's own, and the page opens only once the
+    /// daemon stops naming the app; a refusal or a wait that runs out keeps the
+    /// page shut and says why.
     struct RootJSAppHost: ViewModifier {
         let session: RobotSession
         let hfAccount: HFAccount
@@ -59,6 +65,18 @@ import SwiftUI
         /// The relayed robot to dial again once the app has let go, by hardware id —
         /// its central peer id may well have changed by then.
         @State private var returnTo: String?
+        /// The open waiting for the reader's answer, while a Python app holds the
+        /// robot.
+        @State private var question: Question?
+        /// Why an open the reader agreed to did not happen.
+        @State private var failure: String?
+
+        struct Question: Identifiable {
+            let id = UUID()
+            let app: JSApp
+            let url: URL
+            let prompt: JSAppOpenPrompt
+        }
 
         /// How long central may take to stop reporting the robot busy after a session
         /// ends, each way.
@@ -67,6 +85,28 @@ import SwiftUI
         func body(content: Content) -> some View {
             content
                 .environment(\.reachyOpenJSApp, JSAppOpener { app, url in open(app, url: url) })
+                .confirmationDialog(
+                    Text(verbatim: question?.prompt.title ?? ""),
+                    isPresented: isAsking,
+                    titleVisibility: .visible,
+                    presenting: question
+                ) { question in
+                    Button(question.prompt.confirm, role: .destructive) {
+                        handOver(question.app, url: question.url, stoppingApp: true)
+                    }
+                    Button(.reachy("Cancel"), role: .cancel) {}
+                } message: { question in
+                    Text(verbatim: question.prompt.message)
+                }
+                .alert(
+                    Text(verbatim: JSAppOpenPrompt.failureTitle),
+                    isPresented: showsFailure,
+                    presenting: failure
+                ) { _ in
+                    Button(.reachy("Close"), role: .cancel) {}
+                } message: { reason in
+                    Text(verbatim: reason)
+                }
             #if os(iOS) || os(visionOS)
                 .fullScreenCover(item: $hosted) { model in
                     JSAppHostScreen(model: model) { closed() }
@@ -79,11 +119,57 @@ import SwiftUI
             #endif
         }
 
+        /// The dialog's and the alert's presentation, written back as `nil` when
+        /// the system dismisses either.
+        private var isAsking: Binding<Bool> {
+            Binding { question != nil } set: { isPresented in
+                if !isPresented {
+                    question = nil
+                }
+            }
+        }
+
+        private var showsFailure: Binding<Bool> {
+            Binding { failure != nil } set: { isPresented in
+                if !isPresented {
+                    failure = nil
+                }
+            }
+        }
+
         private func open(_ app: JSApp, url: URL) {
+            guard hosted == nil, !isOpening, question == nil else { return }
+            switch JSAppOpenPlan(runningApp: session.runningApp) {
+            case .open:
+                handOver(app, url: url, stoppingApp: false)
+            case .waitForRelease:
+                handOver(app, url: url, stoppingApp: true)
+            case let .ask(running):
+                question = Question(app: app, url: url, prompt: JSAppOpenPrompt(running: running))
+            }
+        }
+
+        /// The open itself: the app on the robot first when there is one, then the
+        /// relay session, then the page.
+        ///
+        /// The app is stopped while this app's own session is still up, because over
+        /// the relay that session is the only way to reach the robot's app manager.
+        private func handOver(_ app: JSApp, url: URL, stoppingApp: Bool) {
             guard hosted == nil, !isOpening else { return }
             isOpening = true
             Task {
                 defer { isOpening = false }
+                if stoppingApp {
+                    switch await JSAppOpenPlan.release({ try await session.stopRunningAppAndWait() }) {
+                    case .released:
+                        break
+                    case let .failed(reason):
+                        failure = reason
+                        return
+                    case .cancelled:
+                        return
+                    }
+                }
                 if session.isRemote, let hardwareID = session.connectedIdentity?.hardwareID {
                     returnTo = hardwareID
                     releaseRelay()

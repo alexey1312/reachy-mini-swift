@@ -31,6 +31,9 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     private let stoppingReads: Int
     private var remainingStoppingReads = 0
     private let startFailure: (any Error)?
+    /// What `stop-current-app` answers instead of a 200, for the caller that has to
+    /// report a refusal itself.
+    private let stopFailure: (any Error)?
     /// How long `gotoNeutral` takes to answer. The parking must not be awaited by
     /// whoever asked for the stop, and only a slow one can prove that.
     private let neutralDelay: Duration
@@ -51,6 +54,7 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
         motorMode: Components.Schemas.MotorControlMode = .enabled,
         stoppingReads: Int = 0,
         startFailure: (any Error)? = nil,
+        stopFailure: (any Error)? = nil,
         neutralDelay: Duration = .zero,
         daemonVersion: String? = nil,
         noMedia: Bool? = nil,
@@ -62,6 +66,7 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
         self.motorMode = motorMode
         self.stoppingReads = stoppingReads
         self.startFailure = startFailure
+        self.stopFailure = stopFailure
         self.neutralDelay = neutralDelay
         self.daemonVersion = daemonVersion
         self.noMedia = noMedia
@@ -193,6 +198,9 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     }
 
     func stopCurrentApp() async throws {
+        if let stopFailure {
+            throw stopFailure
+        }
         lock.withLock {
             steps.append(.stopApp)
             remainingStoppingReads = stoppingReads

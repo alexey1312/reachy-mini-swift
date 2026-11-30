@@ -140,6 +140,36 @@ struct AppModerationTests {
         #expect(!moderation.isHidden(anonymous))
     }
 
+    /// The page's and the row's actions are built by one initialiser, so this is
+    /// what both offer: the Hub's report form, and a Hide that leaves the page.
+    @Test("a card's actions report through the Hub, hide through the store, and leave the page")
+    func cardActionsWiring() async throws {
+        let moderation = try moderation(defaults())
+        let model = try await loaded(moderation)
+        let chess = try chess(in: model)
+        var left = false
+
+        let actions = AppModerationActions(app: chess, store: model) { left = true }
+
+        #expect(actions.reportURL == chess.reportURL)
+        let hide = try #require(actions.hide)
+        hide()
+        #expect(moderation.hiddenAuthors == ["someone"])
+        #expect(left)
+    }
+
+    @Test("an installed row's actions report, and offer no hide")
+    func installedRowActions() async throws {
+        let moderation = try moderation(defaults())
+        let model = try await loaded(moderation)
+        let installed = RobotApp.preview(name: "chess", author: "someone", installed: true)
+
+        let actions = AppModerationActions(app: installed, store: model)
+
+        #expect(actions.reportURL != nil)
+        #expect(actions.hide == nil)
+    }
+
     /// A preview must render the state it was handed, whatever somebody hid on the
     /// simulator the suite runs on.
     @Test("a preview reads nothing the reader stored")

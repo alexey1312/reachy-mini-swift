@@ -16,7 +16,10 @@ struct AppModerationStoreTests {
         let store = try AppModerationStore(defaults: makeDefaults())
 
         #expect(store.hiddenAuthors.isEmpty)
-        #expect(!store.hasAcceptedNotice)
+        #expect(store.acceptedNotice == nil)
+        for notice in AppModerationStore.Notice.allCases {
+            #expect(!store.hasAccepted(notice))
+        }
     }
 
     /// The order is the list's reading order, so the author hidden by mistake a
@@ -58,21 +61,62 @@ struct AppModerationStoreTests {
     @Test("an agreement is remembered across stores")
     func agreementPersists() throws {
         let defaults = try makeDefaults()
-        AppModerationStore(defaults: defaults).acceptNotice()
+        AppModerationStore(defaults: defaults).accept(.communityApps)
 
-        #expect(AppModerationStore(defaults: defaults).hasAcceptedNotice)
+        #expect(AppModerationStore(defaults: defaults).hasAccepted(.communityApps))
+        #expect(AppModerationStore(defaults: defaults).acceptedNotice == .communityApps)
     }
 
     /// The whole reason the record is a version and not a flag: a notice that comes
     /// to say something new — a web app being handed a token — is read again.
-    @Test("an agreement to an older notice asks again")
+    @Test("an agreement to Discover's notice does not cover the web apps' notice")
     func olderAgreementAsksAgain() throws {
         let defaults = try makeDefaults()
-        defaults.set(AppModerationStore.noticeVersion - 1, forKey: AppModerationStore.noticeKey)
-        #expect(!AppModerationStore(defaults: defaults).hasAcceptedNotice)
+        let store = AppModerationStore(defaults: defaults)
+        store.accept(.communityApps)
 
-        defaults.set(AppModerationStore.noticeVersion, forKey: AppModerationStore.noticeKey)
-        #expect(AppModerationStore(defaults: defaults).hasAcceptedNotice)
+        #expect(store.hasAccepted(.communityApps))
+        #expect(!store.hasAccepted(.webApps))
+    }
+
+    /// The web apps' notice says everything Discover's does, so agreeing to it is
+    /// agreeing to both.
+    @Test("an agreement to the web apps' notice covers Discover's")
+    func laterAgreementCoversEarlier() throws {
+        let store = try AppModerationStore(defaults: makeDefaults())
+        store.accept(.webApps)
+
+        #expect(store.hasAccepted(.communityApps))
+        #expect(store.hasAccepted(.webApps))
+    }
+
+    /// Discover asks for version 1 and the web apps for version 2. A reader who
+    /// agreed in front of the web apps and then meets Discover's own notice path
+    /// must not drop back to 1, or the web apps would ask again.
+    @Test("agreeing to an earlier notice never lowers the record")
+    func neverLowers() throws {
+        let defaults = try makeDefaults()
+        let store = AppModerationStore(defaults: defaults)
+        store.accept(.webApps)
+
+        store.accept(.communityApps)
+
+        #expect(store.acceptedNotice == .webApps)
+        #expect(defaults.integer(forKey: AppModerationStore.noticeKey) == AppModerationStore.Notice.webApps.rawValue)
+    }
+
+    /// A newer build may add a notice this one does not know. Its agreement covers
+    /// every notice here, and nothing here may rewrite it.
+    @Test("a version from a newer build reads as the latest notice known")
+    func newerVersionReadsAsLatest() throws {
+        let defaults = try makeDefaults()
+        defaults.set(99, forKey: AppModerationStore.noticeKey)
+        let store = AppModerationStore(defaults: defaults)
+
+        store.accept(.webApps)
+
+        #expect(store.acceptedNotice == .webApps)
+        #expect(defaults.integer(forKey: AppModerationStore.noticeKey) == 99)
     }
 }
 

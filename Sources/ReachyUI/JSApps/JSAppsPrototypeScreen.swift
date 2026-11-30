@@ -13,26 +13,71 @@ import SwiftUI
     /// and what each app asks for — before an app is opened at all. The store a user
     /// would see is designed after those answers, not before.
     ///
-    /// No previews and no references, deliberately: it ships to nobody (rule 8's
-    /// exception, said here as the rule asks).
+    /// **It lists strangers' apps, so it carries guideline 1.2's three things**: the
+    /// web apps' notice stands in front of everything until it is agreed to, each
+    /// row's menu offers Report and Hide, and the hidden authors are one tap away
+    /// whenever anybody is hidden. All three are the Python store's own pieces.
+    ///
+    /// Every state but the sign-in sheet has a preview (`JSAppsPrototypePreviews`),
+    /// handed a parked `JSAppsPrototypeModel.preview(…)`. The sheet is
+    /// `ASWebAuthenticationSession`'s, and the row's menu is a context menu: neither
+    /// captures.
     struct JSAppsPrototypeScreen: View {
         let session: RobotSession
-        @State private var model = JSAppsPrototypeModel()
+        @State private var model: JSAppsPrototypeModel
+        @State private var showsHiddenAuthors = false
         @Environment(\.reachyOpenJSApp) private var openJSApp
         @Environment(\.colorScheme) private var colorScheme
+        @Environment(\.reachyPreviewMode) private var previewMode
         #if os(iOS) || os(visionOS)
             @Environment(\.windowScene) private var windowScene
         #endif
 
+        /// What hiding does, as the hidden authors' list says it when this screen
+        /// opens it: the list is shared with Discover, so it names both.
+        static let hiddenAuthorsFooter: LocalizedStringResource = .reachy(
+            // swiftlint:disable:next line_length
+            "Their apps are left out of Discover and of the web apps on this device. Apps already on the robot stay installed."
+        )
+
+        /// `model` is `nil` rather than a defaulted value: a main-actor default
+        /// compiles in the SwiftPM targets and fails in the `Apps/` ones.
+        init(session: RobotSession, model: JSAppsPrototypeModel? = nil) {
+            self.session = session
+            _model = State(initialValue: model ?? JSAppsPrototypeModel())
+        }
+
         var body: some View {
             Form {
-                accessSection
-                robotSection
-                appsSection
+                // Nothing at all until the agreement. The rows are strangers' apps,
+                // and the sign-in above them is the one the notice describes.
+                if !model.showsCommunityNotice {
+                    accessSection
+                    robotSection
+                    appsSection
+                    if !model.moderation.hiddenAuthors.isEmpty {
+                        hiddenAuthorsSection
+                    }
+                }
             }
             .formStyle(.grouped)
+            .overlay {
+                if model.showsCommunityNotice {
+                    CommunityAppsNotice(notice: .webApps) { model.moderation.accept(.webApps) }
+                }
+            }
             .navigationTitle(.reachy("Web apps"))
+            .sheet(isPresented: $showsHiddenAuthors) {
+                NavigationStack {
+                    HiddenAuthorsScreen(
+                        moderation: model.moderation,
+                        footer: Self.hiddenAuthorsFooter
+                    ) { showsHiddenAuthors = false }
+                }
+                .reachySheet()
+            }
             .task {
+                guard !previewMode else { return }
                 await model.loadCatalogue()
             }
         }
@@ -124,16 +169,51 @@ import SwiftUI
                     Text(verbatim: error)
                         .foregroundStyle(.secondary)
                 }
-                ForEach(model.apps) { app in
+                ForEach(model.visibleApps) { app in
                     Button {
                         open(app)
                     } label: {
                         row(for: app)
                     }
                     .disabled(openJSApp == nil)
+                    // Outside `disabled`, so that a row which cannot open can still
+                    // be reported and its author hidden.
+                    .contextMenu {
+                        AppModerationActions(app: app, moderation: model.moderation)
+                    }
                 }
             } header: {
                 Text(.reachy("Catalogue"))
+            } footer: {
+                Text(catalogueFooter)
+            }
+        }
+
+        /// The row's menu is the only place Report and Hide are offered, because a
+        /// web app has no page of its own before it opens. So the footer names the
+        /// gesture that opens the menu, which is a different one on a Mac.
+        private var catalogueFooter: LocalizedStringResource {
+            #if os(macOS)
+                .reachy("Control-click an app to report it or to hide its author's apps.")
+            #else
+                .reachy("Touch and hold an app to report it or to hide its author's apps.")
+            #endif
+        }
+
+        /// The way back from Hide, shown whenever anybody is hidden: the list of
+        /// hidden authors is shared with Discover, and the way back must not depend
+        /// on what this catalogue holds today.
+        private var hiddenAuthorsSection: some View {
+            Section {
+                Button {
+                    showsHiddenAuthors = true
+                } label: {
+                    Label(.reachy("Hidden authors"), systemImage: AppModerationActions.hideSymbol)
+                }
+            } footer: {
+                if model.hidesSomeApps {
+                    Text(.reachy("Apps by authors you hid are left out of this list."))
+                }
             }
         }
 

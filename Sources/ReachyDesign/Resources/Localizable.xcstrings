@@ -26042,6 +26042,267 @@
           }
         }
       }
+    },
+    "Apps in Discover and web apps are published on Hugging Face by their authors, not by this app. They control your robot's camera, microphone and motors. A web app also receives a Hugging Face sign-in that gives your user name and profile, and that cannot change your account. Objectionable apps are not welcome. Report one from its page or its menu, and Hugging Face reviews it, or hide its author's apps on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Apps in Entdecken und die Web-Apps veröffentlichen ihre Autoren auf Hugging Face, nicht diese App. Sie steuern die Kamera, das Mikrofon und die Motoren deines Roboters. Eine Web-App erhält außerdem eine Hugging-Face-Anmeldung, die deinen Benutzernamen und dein Profil weitergibt und dein Konto nicht ändern kann. Anstößige Apps sind hier nicht willkommen. Melde eine auf ihrer Seite oder in ihrem Menü, dann prüft Hugging Face sie, oder blende die Apps ihres Autors auf diesem Gerät aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las apps de Descubrir y las apps web las publican sus autores en Hugging Face, no esta app. Controlan la cámara, el micrófono y los motores de tu robot. Una app web también recibe un inicio de sesión de Hugging Face que comparte tu nombre de usuario y tu perfil, y que no puede cambiar tu cuenta. Las apps ofensivas no son bienvenidas. Denuncia una desde su página o su menú y Hugging Face la revisará, u oculta las apps de su autor en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les apps de Découvrir et les apps web sont publiées sur Hugging Face par leurs auteurs, pas par cette app. Elles contrôlent la caméra, le micro et les moteurs de votre robot. Une app web reçoit aussi une connexion Hugging Face qui donne votre nom d'utilisateur et votre profil, et qui ne peut pas modifier votre compte. Les apps inappropriées n'ont pas leur place ici. Signalez-en une depuis sa page ou son menu et Hugging Face l'examinera, ou masquez les apps de son auteur sur cet appareil."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложения в Обзоре и веб-приложения публикуют на Hugging Face их авторы, а не это приложение. Они управляют камерой, микрофоном и моторами вашего робота. Веб-приложение также получает вход в Hugging Face, который передаёт ваше имя пользователя и профиль и не может изменить ваш аккаунт. Недопустимым приложениям здесь не место. Пожалуйтесь на приложение с его страницы или из его меню, и Hugging Face его проверит, или скройте приложения его автора на этом устройстве."
+          }
+        }
+      }
+    },
+    "Their apps are left out of Discover and of the web apps on this device. Apps already on the robot stay installed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Apps erscheinen auf diesem Gerät weder in Entdecken noch bei den Web-Apps. Apps, die schon auf dem Roboter sind, bleiben installiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus apps no aparecen en Descubrir ni en las apps web en este dispositivo. Las apps que ya están en el robot siguen instaladas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leurs apps n'apparaissent ni dans Découvrir ni dans les apps web sur cet appareil. Les apps déjà sur le robot restent installées."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Их приложения не показываются ни в Обзоре, ни среди веб-приложений на этом устройстве. Уже установленные на роботе приложения остаются на месте."
+          }
+        }
+      }
+    },
+    "Touch and hold an app to report it or to hide its author's apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine App gedrückt, um sie zu melden oder die Apps ihres Autors auszublenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una app para denunciarla u ocultar las apps de su autor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez une app de manière prolongée pour la signaler ou masquer les apps de son auteur."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коснитесь приложения и удерживайте, чтобы пожаловаться на него или скрыть приложения его автора."
+          }
+        }
+      }
+    },
+    "Control-click an app to report it or to hide its author's apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke bei gedrückter Ctrl-Taste auf eine App, um sie zu melden oder die Apps ihres Autors auszublenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en una app con la tecla Control pulsada para denunciarla u ocultar las apps de su autor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur une app en maintenant la touche Contrôle pour la signaler ou masquer les apps de son auteur."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щёлкните приложение с нажатой клавишей Control, чтобы пожаловаться на него или скрыть приложения его автора."
+          }
+        }
+      }
+    },
+    "Apps by authors you hid are left out of this list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps von Autoren, die du ausgeblendet hast, erscheinen nicht in dieser Liste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las apps de los autores que ocultaste no aparecen en esta lista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les apps des auteurs que vous avez masqués n'apparaissent pas dans cette liste."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложения скрытых вами авторов не показываются в этом списке."
+          }
+        }
+      }
+    },
+    "Stop the app on the robot?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App auf dem Roboter stoppen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detener la app del robot?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l'app du robot ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить приложение на роботе?"
+          }
+        }
+      }
+    },
+    "A web app drives the robot itself. If the app on the robot continues to run, the two apps send commands to the motors at the same time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Web-App steuert den Roboter selbst. Läuft die App auf dem Roboter weiter, senden beide Apps gleichzeitig Befehle an die Motoren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una app web controla el robot por sí misma. Si la app del robot sigue en marcha, las dos apps envían órdenes a los motores al mismo tiempo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une app web pilote le robot elle-même. Si l'app du robot continue de tourner, les deux apps envoient des commandes aux moteurs en même temps."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Веб-приложение само управляет роботом. Если приложение на роботе продолжит работать, оба приложения будут одновременно отправлять команды моторам."
+          }
+        }
+      }
+    },
+    "The web app did not open": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Web-App wurde nicht geöffnet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app web no se abrió"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app web ne s'est pas ouverte"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Веб-приложение не открылось"
+          }
+        }
+      }
+    },
+    "The app on the robot did not stop in time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App auf dem Roboter wurde nicht rechtzeitig beendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app del robot no se detuvo a tiempo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app du robot ne s'est pas arrêtée à temps."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение на роботе не остановилось вовремя."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

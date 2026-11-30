@@ -142,6 +142,22 @@ and the daemon refuses a second central session (`robot_busy_local`, `robot_busy
     `POST /api/apps/start-app/{name}`, which this app's LAN Apps tab calls, evicts the page with `endSession`;
     `apps.start` over the data channel keeps the session that asked;
     and the startup app's no-evict start is refused while the page holds the slot.
+- **So the host asks before it opens a page over a running Python app** (added 2026-11-30).
+  The app and the page would both send the motors commands,
+  and nothing on the robot puts the two in order.
+  `JSAppOpenPlan` decides from the session's reading of the robot:
+  - nothing holds the robot, or the app finished or crashed: the page opens at once;
+  - an app runs, starts, or is in a state the daemon has not named before:
+    the reader chooses `Stop <app> and open` or **Cancel**;
+  - an app is already stopping: the host waits for it and asks nothing,
+    because the daemon refuses a second stop with 400.
+
+  The stop is the session's own, `RobotSession.stopRunningAppAndWait()`,
+  which is `releaseRunningApp()`'s stop and wait with the refusal thrown rather than filed on `robotError`.
+  It runs while this app's own session is still up, before the relay is handed over.
+  The page opens only once the daemon stops naming the app.
+  A refused stop, or a wait that runs out at `appStopTimeout`, keeps the page shut, and an alert says why.
+  The copy is `JSAppOpenPrompt`, held by a test, because a dialog captures as nothing.
 - **The hand-over has fifteen seconds.**
   A session ended on purpose frees the slot with `expect_handoff`,
   and the daemon then waits `IDLE_RESET_HANDOFF_GRACE_S`, 15 s, before putting the robot to sleep —
@@ -175,9 +191,32 @@ and a hidden author's cards leave it —
 while Installed is left alone, because hiding there would strand an app on the robot
 with no page to remove it from.
 Report is on every page with a Space id.
-What web apps add is a **bump of `noticeVersion`**:
+What web apps add is **a second version of the notice**, `AppModerationStore.Notice.webApps` (2):
 their notice has to say that the page receives a Hugging Face sign-in,
 which the Python store's does not.
+
+- **Decided 2026-11-30: one record, and each notice says everything the earlier ones say.**
+  The web apps' notice names both lists, says what Discover's says, and adds the sign-in.
+  So the store keeps one number, the latest version agreed to,
+  and an agreement to version 2 covers Discover.
+  An agreement never lowers the record:
+  agreeing to Discover's notice afterwards does not make the web apps ask again.
+- **Discover still asks for version 1.**
+  A build that lists no web apps does not ask its readers to agree again
+  to a sentence about a feature they cannot reach.
+  A reader who agreed to version 1 meets version 2 in front of the web apps, and only there.
+  If the shipped Apps tab shows one notice for both lists, Discover asks for version 2 as well,
+  and every reader sees it again; the one number serves either layout.
+- **The prototype's list applies all three already.**
+  The notice stands in front of the whole screen, the sign-in included,
+  because the sign-in is what the notice describes.
+  Each row's menu offers Report and Hide through `AppModerationActions(app:moderation:)`.
+  A web app is never installed, so the Python store's refusal for an installed row does not apply,
+  and Hide is offered for every app with an author.
+  The hidden authors are one list for both catalogues,
+  because an author is a Hub user name and the same person in both.
+  The list's footer names the menu's gesture,
+  because the menu is the only place the two actions are offered before an app opens.
 
 ### 5. The page is loaded on its own in a `WKWebView`, not in an iframe of ours
 
@@ -229,6 +268,10 @@ declared scopes, each on its own row so a run can say which one failed.
 - `Sources/ReachyUI/JSApps/` — the bridge, the web view, `JSAppHostModel`,
   the full-screen host and `RootJSAppHost`, which is mounted on the root above the gate and the shell,
   because ending the relay session throws the shell away.
+  `JSAppOpenPlan` is the question before an open over a running Python app (decision 3),
+  and `JSAppModeration` fits the Python store's report, hide and notice to the web apps (decision 4).
+- `Sources/ReachyUI/Previews/JSAppHostPreviews.swift` and `JSAppsPrototypePreviews.swift` —
+  every state around the page and every state of the list, inside `#if DEBUG` like the code they show.
 - `JSAppHostLiveTests` loads a real Space in a real `WKWebView` with made-up credentials
   and checks that the page boots from the fragment and that its messages reach Swift.
   It is gated on `REACHY_JS_APP_LIVE`, the way `SimulatorIntegrationTests` is gated on `REACHY_SIM_HOST`.
@@ -244,6 +287,12 @@ declared scopes, each on its own row so a run can say which one failed.
 3. Over the LAN with the camera streaming, the same app: does the page get its session (decision 3's open question)?
 4. **Telepresence** (`pollen-robotics/telepresence`, docker): the microphone prompt, and audio through the robot.
 5. Steps 2 and 4 on a Mac.
+6. With a Python app running, open Hello World:
+   the question names the app, `Stop <app> and open` stops it,
+   and the page opens only after the daemon stops naming the app (decision 3).
+   Read how long the stop takes, over the LAN and over the relay,
+   and whether the parking after the app — the daemon's reset, or this session's sleep or zero pose —
+   runs into the page's own wake-up.
 
 Safari's Web Inspector attaches to the page in `DEBUG` builds.
 
@@ -266,14 +315,86 @@ Step 4 needs the robot's own microphone and speaker.
 
 ## Consequences
 
-- Rule 8 is waived for the prototype and said so in its doc comments:
-  a web view renders nothing headless, and none of it ships.
-  The shipping version owes previews for every state around the page —
-  the three missing conditions, the hand-over, the leave, and a failed app.
+- Rule 8 now holds for the prototype wherever a capture can (2026-11-30).
+  Every phase around the page has a preview — loading, each step of connecting, the leave and a failed app
+  (`JSAppHostPreviews`) — and so does every state of the prototype's list,
+  the notice and a hidden author included (`JSAppsPrototypePreviews`).
+  `.live` has none and cannot have one: a web view renders nothing headless.
+  The question before an open is a dialog, which captures as nothing, so a test holds its words.
+  The shipping version still owes previews for what does not exist yet:
+  the three missing conditions on the Apps tab and the phase that keeps the shell up.
 - Leaving the flag costs, beyond that:
   the Web apps section on the Apps tab,
-  the consent, report and hide wired to its cards
-  (built for the Python store, decision 4, with a `noticeVersion` bump for the token),
+  the consent, report and hide moved from the prototype's rows to its cards (decision 4),
   and the phase that keeps the shell up while the robot is lent.
 - Nothing about a shipped build changes in this step:
   the ReachyKit half is unreachable from it, and the ReachyUI half is not compiled into it.
+
+## Notes for App Review (guidelines 4.7 and 1.2)
+
+A draft of what the iOS and macOS versions' App Review Information says once web apps leave the flag.
+It lives here and not in `metadata/`, because no build ships the feature yet,
+and not as a page of its own, because a new top-level `docs/*.md` becomes part of the public site.
+Written on 2026-11-30, in this project's words;
+Pollen's mobile app keeps notes of its own, read as a specification only.
+
+What each part of the guidelines asks, as read when this was written, and where the answer is:
+
+- **4.7, software not in the binary.**
+  A web app is an HTML5 page on a Hugging Face Space,
+  loaded in a `WKWebView` from Pollen's moderated catalogue (decision 5).
+  The developer answers for what the app offers, so the three things of 1.2 apply to it too.
+- **4.7.1, privacy and moderation.**
+  The notice, Report, Hide, and Pollen's server-side kill switch (decision 4);
+  a non-persistent data store and a token held in memory (decisions 1 and 5).
+- **4.7.2, no native APIs.**
+  The bridge carries protocol v1's status messages and nothing else.
+  The save-file bridge is not built, and the camera is never offered.
+- **4.7.3, consent to share data.**
+  The notice names the sign-in a web app receives,
+  and the reader authorizes that sign-in in the browser.
+  **Open:** the guideline asks for consent "in each instance";
+  one authorization now covers every web app opened after it,
+  so the shipping version may need a question per app before it hands the sign-in over.
+- **4.7.4, an index of the software.**
+  The Web apps list is the index, and each row's Report item opens the app's Space on the Hub.
+  **Open:** the guideline also asks for universal links into the app for each piece of software,
+  and this app has none.
+- **4.7.5, content past the age rating.**
+  **Open:** the catalogue marks no app's age,
+  so nothing here can restrict one.
+  Pollen's moderation is the only filter.
+- **1.2, user-generated content.**
+  A filter (the moderated catalogue), a report
+  (the Hub's own form, `HubSpacePage.reportURL`), a block (Hide, per author, on this device),
+  an agreement before any of it is shown, and a contact: the support page.
+
+Read the current text of both guidelines before the first submission, and change the notes where it moved.
+The block below is plain text to paste.
+It holds no path to the feature yet, because the Apps tab's Web apps section does not exist;
+add the steps when it does, and keep the notes for the platform under 4000 characters with them.
+
+```text
+WEB APPS (GUIDELINES 4.7 AND 1.2)
+
+Hey Reachy can open web apps for the Reachy Mini robot. A web app is an HTML5 page that its author publishes as a Hugging Face Space. The app binary contains none of these pages. The app loads a page in a WKWebView, and the page reaches the robot through the relay service of Pollen Robotics.
+
+The list of web apps comes from the catalogue of Pollen Robotics, which moderates it. When Pollen Robotics blocks an app, the catalogue no longer returns it, and the list no longer shows it.
+
+Before the list shows any app, the user reads a notice and selects "Agree and continue". The notice says that other people publish these apps, and that the apps control the camera, the microphone and the motors of the robot. It also says that a web app receives a Hugging Face sign-in with the user name and profile.
+
+Each app in the list has a menu. On iPhone and iPad, touch and hold the app. On Mac, Control-click it. The menu has two items:
+- "Report this app" opens the Hugging Face report form for that Space. Hugging Face reviews the report under its content policy.
+- "Hide this author's apps" removes all apps by that author from the list on this device at once. "Hidden authors" lists the hidden authors and shows their apps again.
+
+What a page can use:
+- A Hugging Face sign-in that the user gives to web apps only. It has the scopes "openid" and "profile" only, so it cannot change the account or its repositories. The app keeps it in memory and never stores it.
+- The microphone, only after the user allows it in a prompt, and only for the address of the page itself. A page never gets the camera of the iPhone, iPad or Mac.
+- Nothing more. The app gives no native API to the page. The bridge between the page and the app carries only status messages about the robot: loading, connecting, connected, closing and error.
+
+Each page runs in its own web data store, which keeps nothing after the page closes. The page itself cannot go to another address: other links open in the default browser. When the user closes a web app, the app first asks the page to put the robot to sleep.
+
+If an app already runs on the robot, Hey Reachy asks before it opens a web app: "Stop <app> and open" or "Cancel". Hey Reachy does not open a web app while an app on the robot controls it.
+
+Contact: https://alexey1312.github.io/reachy-mini-swift/support.html
+```

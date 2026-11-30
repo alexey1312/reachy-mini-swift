@@ -1067,9 +1067,13 @@ this is that half, and it ships.
   and the filter menu whenever anybody is hidden; both open `HiddenAuthorsScreen`.
   An empty Discover whose every card is hidden says so (`AppStoreEmptyState`)
   rather than blaming the robot's search.
-- **The notice is versioned, not a flag** (`AppModerationStore.noticeVersion`).
-  Bump it when it comes to say something materially new — web apps receiving a token is the change expected —
-  and every reader sees it again.
+- **The notice is versioned, not a flag** (`AppModerationStore.Notice`).
+  Add a version when it comes to say something materially new, and every reader sees it again.
+  The web apps' notice is version 2, and it says everything Discover's version 1 says,
+  so the store keeps one number and an agreement to 2 covers Discover;
+  agreeing to 1 afterwards never lowers it.
+  Discover still asks for 1, so a shipped build, which lists no web apps, asks nobody again (ADR 0006, decision 4).
+  `AppModeration.preview()` agrees to every version, so no list in a preview shows a notice unless it asks for one.
 - **Previews never read the reader's choices.**
   `AppStoreModel.preview` takes `AppModeration.preview()`, accepted and hiding nobody,
   so no reference taken before the notice existed came out as the notice,
@@ -1221,7 +1225,35 @@ welcome, name, motors, camera, microphone, speaker, done.
   `JSAppHostModel.leave()` gives it 9.5 s, the reference host's bound.
 - **The token is the narrow one** (`HFOAuthConfiguration.reachyMiniWebApps`), in memory,
   and the web view's data store is non-persistent, so the page's own copy dies with it.
-- No previews and no references, said here as rule 8 asks: it ships to nobody.
+- **A Python app that holds the robot is stopped first, and only if the reader agrees.**
+  Central admits the page beside a running app as a control-only session,
+  so the two would send the motors commands at the same time.
+  `JSAppOpenPlan` decides from `session.runningApp`, and `RootJSAppHost` asks with a `confirmationDialog`
+  — `Stop <app> and open` or Cancel — and waits through `RobotSession.stopRunningAppAndWait()`
+  before it hands the relay over.
+  An app already stopping is waited for with no question; a refused stop or a wait that runs out
+  keeps the page shut, with an alert.
+  The dialog and the alert capture as nothing, so `JSAppOpenPrompt` holds the words and `JSAppOpenPlanTests` reads them.
+- **The list carries guideline 1.2's three things, and they are the Python store's.**
+  `CommunityAppsNotice(notice: .webApps)` stands in front of the whole screen, the sign-in included;
+  `JSAppsPrototypeModel.visibleApps` is empty until the agreement, so no row can reach the screen before it.
+  Each row's context menu holds `AppModerationActions(app:moderation:)`, Report and Hide,
+  and `HiddenAuthorsScreen` is the way back, with a footer that names both lists.
+  The hidden authors are one list for both catalogues (`JSAppModeration.swift`).
+  A web app is never installed, so Hide is offered for every app with an author.
+- **Every state around the page is previewed, and `.live` is not.**
+  `JSAppHostPreviews` captures loading, the three steps of connecting and a connect with no step,
+  the leave and a failed app, each from `JSAppHostModel.preview(_:)`;
+  `JSAppsPrototypePreviews` captures the list's notice, signed out, a failed sign-in, central being asked,
+  the listing, a robot held by an app, a robot not listed, central failing, the catalogue loading and failing,
+  an author hidden and the hidden authors' list, each from `JSAppsPrototypeModel.preview(…)`.
+  Both files sit inside `#if DEBUG`, like the code they show; the snapshot target and the storybook build Debug.
+  `.live` is the page alone, and a web view renders nothing headless, so it is uncapturable
+  in the sense `AppSettingsScreen.ready` is.
+  `.left` lasts until the cover goes.
+  Not captured either: the sign-in sheet, which is `ASWebAuthenticationSession`'s, the row's context menu,
+  and the dialog and alert above.
+  Every host phase but the failure carries a spinner, which captures at whatever phase it reached.
 
 ## Maintenance, and the guard the robot does not have
 
