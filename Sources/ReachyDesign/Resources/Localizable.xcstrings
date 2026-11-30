@@ -26477,6 +26477,93 @@
           }
         }
       }
+    },
+    "This robot's software is too old to update over the internet. Reinstall it from a computer with the Reachy Mini Flasher. This resets the robot to its factory settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Software dieses Roboters ist zu alt für ein Update über das Internet. Installiere sie von einem Computer aus mit dem Reachy Mini Flasher neu. Dabei wird der Roboter auf die Werkseinstellungen zurückgesetzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El software de este robot es demasiado antiguo para actualizarse por internet. Reinstálalo desde un ordenador con Reachy Mini Flasher. Esto restablece el robot a los ajustes de fábrica."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le logiciel de ce robot est trop ancien pour une mise à jour par internet. Réinstallez-le depuis un ordinateur avec Reachy Mini Flasher. Le robot revient alors à ses réglages d'usine."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПО этого робота слишком старое для обновления через интернет. Переустановите его с компьютера с помощью Reachy Mini Flasher. Робот вернётся к заводским настройкам."
+          }
+        }
+      }
+    },
+    "Open the Reachy Mini Flasher page": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite des Reachy Mini Flasher öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la página de Reachy Mini Flasher"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la page de Reachy Mini Flasher"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть страницу Reachy Mini Flasher"
+          }
+        }
+      }
+    },
+    "Over the relay, the robot installs stable releases only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über das Relay installiert der Roboter nur stabile Versionen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A través del relé, el robot solo instala versiones estables."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Via le relais, le robot n'installe que des versions stables."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через ретранслятор робот ставит только стабильные версии."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

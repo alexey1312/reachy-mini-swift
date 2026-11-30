@@ -105,11 +105,15 @@ public actor RemoteControlChannel {
     deinit { reader?.cancel() }
 
     /// Sends a command and waits for the robot's answer.
+    ///
+    /// `timeout` replaces the reply budget for a command the robot answers late:
+    /// `start_update` asks PyPI before it answers.
     @discardableResult
     public func perform(
         _ command: String,
         payload: [String: RemoteValue] = [:],
-        correlation: Correlation = .echoedCommand
+        correlation: Correlation = .echoedCommand,
+        timeout: Duration? = nil
     ) async throws -> Data {
         startReading()
         let token = switch correlation {
@@ -129,7 +133,7 @@ public actor RemoteControlChannel {
         // before it could exit, and a continuation nothing resumes has no way to
         // let it — one continuation with exactly four ways to be resumed (reply,
         // send failure, deadline, closed channel) has no such corner.
-        let deadline = Task { [budget = currentTimeout] in
+        let deadline = Task { [budget = timeout ?? currentTimeout] in
             try? await Task.sleep(for: budget)
             guard !Task.isCancelled else { return }
             self.expire(token)
@@ -246,11 +250,12 @@ public actor RemoteControlChannel {
         _ command: String,
         payload: [String: RemoteValue] = [:],
         correlation: Correlation = .echoedCommand,
+        timeout: Duration? = nil,
         expecting _: Reply.Type
     ) async throws -> Reply {
         try await JSONCodec.daemon.decode(
             Reply.self,
-            from: perform(command, payload: payload, correlation: correlation)
+            from: perform(command, payload: payload, correlation: correlation, timeout: timeout)
         )
     }
 

@@ -7,8 +7,9 @@ import ReachyJSON
 /// the screens above it do not have to know which way the robot was reached. It
 /// is an honest subset, not a facade: everything the data channel does not carry
 /// is left on the protocol's throwing defaults rather than stubbed out. URDF,
-/// kinematics and `/wifi`, `/update` are HTTP-only, and asking for them here
-/// fails rather than lies.
+/// kinematics and `/wifi` are HTTP-only, and asking for them here fails rather
+/// than lies. The robot's own update goes over `start_update` instead of `/update/*`
+/// (`RemoteRobotConnection+Update`).
 ///
 /// The command names and their fields are `reachy_mini/io/protocol.py`; the reply
 /// shapes are `process_command` in `daemon/backend/abstract.py`.
@@ -38,17 +39,30 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
     /// Every app job's progress from daemon 1.13.0, kept from its first line — see
     /// `RemoteRobotConnection+AppStore`.
     let jobs = RelayAppJobLedger()
+    /// How central lists the robot: a Wireless reports `wifi`, a Lite `usb`. Nil for a
+    /// link that no listing named, such as the LAN's first-run channel.
+    public nonisolated let transport: CentralRobot.Transport?
+    /// What the robot's update over the relay needs beyond the channel — see
+    /// `RemoteRobotConnection+Update`.
+    let updateSupport: RelayUpdateSupport
+    /// The update's progress, kept from its first line.
+    let updates: RelayUpdateLedger
 
     public init(
         control: RemoteControlChannel,
         robotName: String? = nil,
         catalogue: HubAppCatalogue = HubAppCatalogue(),
-        installTimeout: Duration = .seconds(180)
+        installTimeout: Duration = .seconds(180),
+        transport: CentralRobot.Transport? = nil,
+        updateSupport: RelayUpdateSupport = RelayUpdateSupport()
     ) {
         self.control = control
         self.robotName = robotName
         self.catalogue = catalogue
         self.installTimeout = installTimeout
+        self.transport = transport
+        self.updateSupport = updateSupport
+        updates = RelayUpdateLedger(note: updateSupport.note)
     }
 
     public init(
@@ -57,7 +71,9 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
         timeout: Duration = .seconds(10),
         openingTimeout: Duration = .seconds(30),
         catalogue: HubAppCatalogue = HubAppCatalogue(),
-        installTimeout: Duration = .seconds(180)
+        installTimeout: Duration = .seconds(180),
+        transport: CentralRobot.Transport? = nil,
+        updateSupport: RelayUpdateSupport = RelayUpdateSupport()
     ) {
         self.init(
             control: RemoteControlChannel(
@@ -67,7 +83,9 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
             ),
             robotName: robotName,
             catalogue: catalogue,
-            installTimeout: installTimeout
+            installTimeout: installTimeout,
+            transport: transport,
+            updateSupport: updateSupport
         )
     }
 
@@ -101,7 +119,8 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
     ///   HTTP routes on the robot's own network that this session genuinely
     ///   cannot reach. The camera is *not* gated on it any more — a relay session
     ///   carries video on the same peer connection, which `RobotSession.hasCamera`
-    ///   now answers from the link instead.
+    ///   now answers from the link instead. Nor is the update: it goes over
+    ///   `start_update`, and `isWirelessRobot` reads central's listing for it.
     /// - `backendStatus` carries the motor mode, and only that. `get_state` is
     ///   the one place this channel reports it, and it is what `isAwake` gates on
     ///   — while this returned `nil` a remote robot read as permanently asleep
@@ -165,6 +184,21 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
         identityCache = identity
         await sayHello(ifAskedBy: version)
         return identity
+    }
+
+    /// The version, asked again past the cache: the update check needs the robot's
+    /// answer now, not the one from the start of the session.
+    func freshVersion() async throws -> String {
+        try await control.perform(
+            "get_version",
+            correlation: .replyKey("version"),
+            expecting: VersionReply.self
+        ).version
+    }
+
+    /// After an update the robot runs another version, so the next handshake asks again.
+    func forgetIdentity() {
+        identityCache = nil
     }
 
     /// Names this client to the robot's anonymous telemetry, once per session.

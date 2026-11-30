@@ -1,5 +1,6 @@
 import Foundation
 import ReachyDesign
+import ReachyKit
 
 /// One robot software update state in words, for the two screens that show one.
 ///
@@ -101,6 +102,55 @@ enum SystemUpdateCaption {
         case let .failed(message):
             .label(message, symbol: "xmark.octagon", tone: .danger)
         }
+    }
+
+    /// What the gate tells the owner of a robot below this app's floor: one sentence, and
+    /// a page to open where the app itself can do nothing.
+    struct Remedy: Equatable, Sendable {
+        let sentence: String
+        /// The Reachy Mini Flasher's page, for a Wireless that only a reflash brings up to date.
+        let link: URL?
+    }
+
+    /// Pollen's page for the Reachy Mini Flasher, which reinstalls ReachyMiniOS from a
+    /// computer over USB. Pollen's mobile app sends a robot too old for `start_update` here.
+    static let flasherURL = URL(string: "https://pollen-robotics.com/reachy-mini/flasher/")
+
+    /// Three answers, in this order: the robot updates itself (over the LAN, or over the
+    /// relay from daemon 1.8.2), a Wireless over the relay needs the Flasher, and a Lite
+    /// robot needs the desktop app over USB.
+    static func remedy(for requirement: DaemonUpdateRequirement) -> Remedy {
+        if requirement.canSelfUpdate {
+            return Remedy(
+                sentence: String(
+                    localized: .reachy(
+                        // swiftlint:disable:next line_length
+                        "The robot downloads the update itself, so it needs internet access. It restarts when the update finishes."
+                    )
+                ),
+                link: nil
+            )
+        }
+        if requirement.needsFlasher {
+            return Remedy(
+                sentence: String(
+                    localized: .reachy(
+                        // swiftlint:disable:next line_length
+                        "This robot's software is too old to update over the internet. Reinstall it from a computer with the Reachy Mini Flasher. This resets the robot to its factory settings."
+                    )
+                ),
+                link: flasherURL
+            )
+        }
+        return Remedy(
+            sentence: String(
+                localized: .reachy(
+                    // swiftlint:disable:next line_length
+                    "This robot cannot update itself over the network. Connect it to the official desktop app over USB to update it."
+                )
+            ),
+            link: nil
+        )
     }
 
     /// The gate checks on appearance, so it never renders an idle row — `.idle` there
