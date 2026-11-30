@@ -358,6 +358,16 @@ Shared SwiftUI views for all platforms (macOS/iPadOS/iOS). Depends on ReachyKit 
     this file: the `fileImporter` sheet and the delete `confirmationDialog` both capture as nothing, and the two
     `ControlWidget`s are WidgetKit, which the snapshot suite never exercises. The confirmation _copy_ is model-adjacent
     and is asserted in the screen's own tests instead; the controls are a built-metadata check plus a device install.
+- **The emotion wheel is Pollen's emotions library on eight families and three strengths** (`Emotions/`).
+  The dataset names its recordings and says nothing about them,
+  so `EmotionCatalogue` is this app's own reading, keyed by the name without its trailing number:
+  a `sad3` added later joins `sad1`, and a name the table does not know is a gesture under the wheel.
+  `EmotionWheelTests` holds that every recording of the library as listed on 2026-11-30 lands in one place,
+  and that no stem in the table is dead.
+  A tap plays one move of the cell at random, through the move slot the Moves screen uses,
+  so the gate is the same one (`MovesModel.robotTakesAPlay`).
+  Each cell is a button with its sector as its hit shape, so VoiceOver reads it as a family and a strength.
+  The entry is a toolbar item on the Moves screen, beside the soundboard's, and it moved every `Moves —` reference.
 - **`.unreachable` belongs to the shell, not the gate.** Only `.idle` and `.connecting` show the gate. A network blip
   must not pull the tab bar out from under a finger, and the robot screen already reports the state in place.
 - **The gate's fork has progress conditions, and they only ever delay.** For `.connected`, `isConnectedEnough` waits

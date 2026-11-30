@@ -99,8 +99,13 @@ final class MovesModel {
     /// Playing is deliberately *not* in the list: picking another move while one
     /// runs is how you change dance, and `playMove` clears the floor first.
     func rowsAreEnabled(_ session: RobotSession) -> Bool {
-        !startingMove && !session.isStoppingMove && !session.isRecentring
-            && session.powerTransition == nil && session.isAwake
+        !startingMove && Self.robotTakesAPlay(session)
+    }
+
+    /// The robot's half of `rowsAreEnabled(_:)`, shared with the emotion wheel, which
+    /// plays into the same move slot.
+    static func robotTakesAPlay(_ session: RobotSession) -> Bool {
+        !session.isStoppingMove && !session.isRecentring && session.powerTransition == nil && session.isAwake
     }
 
     /// Fetches the selected library, and over warmed rows does it silently — the
