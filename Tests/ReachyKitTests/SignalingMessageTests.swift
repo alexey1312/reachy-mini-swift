@@ -114,6 +114,27 @@ struct SignalingMessageTests {
         ]))
     }
 
+    /// From daemon 1.13.0 the robot says in its meta that it judges a session on its
+    /// peer link. An older robot says nothing, and that reads as "no".
+    @Test func decodesSessionLiveness() throws {
+        let message = try decode(#"""
+        {"type":"list","producers":[
+          {"peerId":"peer-7","meta":{"session_liveness":"peer","session_active":true}},
+          {"peerId":"peer-8","meta":{"name":"older"}}
+        ]}
+        """#)
+
+        #expect(message == .producerList([
+            .init(id: "peer-7", sessionLiveness: "peer"),
+            .init(id: "peer-8", name: "older"),
+        ]))
+        guard case let .producers(producers) = CentralRelayClient.event(for: message) else {
+            Issue.record("a producer list is a domain event")
+            return
+        }
+        #expect(producers.map(\.keepsSessionOnPeerLink) == [true, false])
+    }
+
     @Test func decodesError() throws {
         #expect(try decode(#"{"type":"error","details":"boom"}"#) == .error(details: "boom"))
     }

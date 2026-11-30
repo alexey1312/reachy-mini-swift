@@ -23,8 +23,10 @@ public actor CentralRelayClient {
         /// central sends a keepalive well inside that.
         ///
         /// No reconnect schedule lives here: this client makes one attempt per
-        /// `events()` stream, and retrying belongs to the consumer
-        /// (`RemoteRobotLink`), which knows whether a failure is worth it.
+        /// `events()` stream, and retrying belongs to the consumer, which knows
+        /// whether a failure is worth it. `CentralSignalingTransport` opens the
+        /// stream again while it holds a live session, and otherwise a new attempt
+        /// of `CameraSession` does.
         public var readTimeout: Duration
 
         public init(
@@ -59,11 +61,20 @@ public actor CentralRelayClient {
         public let activeApp: String?
         public var hardwareID: String?
         public var installID: String?
+        /// `"peer"` from daemon 1.13.0; absent before it.
+        public var sessionLiveness: String?
 
         /// The id that survives a new peer id, chosen the way `CentralRobot.id`
         /// chooses it: `install_id`, else `hardware_id`.
         public var stableID: String? {
             installID ?? hardwareID
+        }
+
+        /// Whether the robot judges a session on its peer link rather than on central
+        /// (pollen-robotics/reachy_mini#1480). Such a robot keeps a session that
+        /// central ends with no reason, for as long as the link carries RTCP or data.
+        public var keepsSessionOnPeerLink: Bool {
+            sessionLiveness == "peer"
         }
     }
 
@@ -263,7 +274,8 @@ public actor CentralRelayClient {
                     isBusy: $0.isBusy,
                     activeApp: $0.activeApp,
                     hardwareID: $0.hardwareID,
-                    installID: $0.installID
+                    installID: $0.installID,
+                    sessionLiveness: $0.sessionLiveness
                 )
             })
         case let .sdp(sessionID, _, sdp):

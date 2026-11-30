@@ -54,6 +54,13 @@ Modelled in `Sources/ReachyKit/Transport/SignalingMessage.swift`, shared with th
 - **1200 requests a minute per token.** Retrying through a `429` turns a limit into a ban, so `rateLimited` is its own
   failure rather than another `http(Int)`.
 - **60 s of silence ends the stream.** Central keepalives well inside that; `readTimeout` matches the robot's budget.
+- **The end of the stream is not the end of a session.**
+  Once the robot has offered, the session's media and data go between the peers,
+  and from daemon 1.13.0 the robot keeps it through a drop of central on either side.
+  So `CentralSignalingTransport` opens its stream again behind a live session (1, 2, 4, then 8 s apart),
+  and only the peer connection decides that the session is over (#237).
+  The new stream gets a new peer id, so the transport cannot count on central to bring the old session's messages to it.
+  That is why a drop before the offer still ends the attempt: the offer goes to the stream that dropped.
 - **`unauthorized` is not worth retrying** — the same token will be refused again. It is the signal to ask for a fresh
   sign-in, which is what `YourReachiesModel.State.needsSignIn` renders.
 - **Central lists more than Reachy Minis.**

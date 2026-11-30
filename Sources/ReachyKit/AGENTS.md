@@ -418,8 +418,10 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
 - **`Diagnostics/` is the app's own connection journal, and it lives in memory only.**
   `ConnectionJournal` keeps the last 50 incidents for the life of the process.
   It writes no file, so it has no `JSONCodec.stored` schema and nothing to migrate.
-  It is `shared`, because a later writer — the relay's recovery, through `note(_:)` — has no path to a root view's state.
-  A test or a preview builds a journal of its own.
+  It is `shared`, because one writer has no path to a root view's state:
+  the relay's recovery (`CentralSignalingTransport+Recovery.swift`, #237) notes each drop of central's stream
+  and each stream that is back, through `note(_:)`.
+  A test or a preview builds a journal of its own, and a transport under test takes a note sink of its own.
   - **Every detail goes through `IncidentScrubber` and then the 300-character cap, in that order.**
     A cut first can leave half an address that no pattern recognises.
     The scrub replaces IPv4 and IPv6 addresses, `.local` host names and `hf_` tokens with placeholders,

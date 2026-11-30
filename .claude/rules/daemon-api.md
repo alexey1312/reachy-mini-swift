@@ -267,6 +267,15 @@ Every reply shape below was read off the v1.13.0 source and, where noted, off th
   `session_liveness: "peer"` and `session_active`.
   `CentralSignalingTransport` follows the robot by `install_id`, else `hardware_id`,
   as the JS SDK's `_redialTargetResolver` does.
+- **`session_liveness: "peer"` asks central to keep the robot's sessions while the robot's own stream reconnects**,
+  and the robot keeps them as well (`_keep_sessions_on_central_loss`, read at v1.15.1, not measured).
+  When its central leg drops, a session with a local peer becomes an orphan.
+  An orphan ends when the client hangs up, when ICE consent fails, or when a new `startSession` supersedes it.
+  A session that has no local peer yet is dropped at once.
+  While it keeps a session, the robot opens its stream to central again at most 10 s apart
+  (`KEPT_SESSIONS_MAX_RECONNECT_INTERVAL`), not 60 s.
+  Without its per-session idle probe the robot cannot judge a link, and then a reason-less `endSession` ends the session.
+  `CentralSignalingTransport` reads the field the same way, and keeps its own session through a drop of its own stream (#237).
 - **An `endSession` may arrive for a session the client already left** — the `superseded` for the ghost a re-dial
   replaced — so a client acts only on one naming the session it holds (the JS SDK's #1496).
 - The robot bounds each `/send` to central at 5 s; this client bounds its own at 10 s.
