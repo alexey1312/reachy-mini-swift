@@ -34,6 +34,11 @@ actor RelayUpdateLedger {
         var lostChannel = false
         /// A frame of this job arrived after the loss, so the daemon did not restart.
         var heardSinceLoss = false
+
+        /// Accepted, not ended, and not lost to a restart.
+        var isRunning: Bool {
+            jobID != nil && end == nil && (!lostChannel || heardSinceLoss)
+        }
     }
 
     private var record: Record?
@@ -48,8 +53,14 @@ actor RelayUpdateLedger {
 
     /// Subscribes before `start_update` is sent, and starts a new record. Every frame
     /// after this returns is buffered for the ledger, so none is lost to the race above.
+    ///
+    /// A job that still runs keeps its record. The robot runs one update at a time, so a
+    /// second start is refused ("Update already in progress"), and the first job's log
+    /// must still hear its frames and its end.
     func listen(to control: RemoteControlChannel) async {
-        record = Record()
+        if record?.isRunning != true {
+            record = Record()
+        }
         guard listening == nil else { return }
         let frames = await control.broadcasts(ofType: Self.type, buffering: .unbounded)
         listening = Task { [weak self] in
@@ -60,8 +71,10 @@ actor RelayUpdateLedger {
         }
     }
 
-    /// The robot refused the update: there is no job to keep.
+    /// The robot refused the update: there is no job to keep. A job that the robot
+    /// accepted earlier stays.
     func discard() {
+        guard record?.jobID == nil else { return }
         record = nil
     }
 
@@ -73,6 +86,8 @@ actor RelayUpdateLedger {
         }
         record?.jobID = jobID
         watching?.cancel()
+        // A job that failed before its ack is over: nothing is left to watch for.
+        guard record?.end == nil else { return }
         watching = Task { [weak self] in
             while !Task.isCancelled {
                 guard await (try? Task.sleep(for: interval)) != nil else { return }
@@ -82,6 +97,11 @@ actor RelayUpdateLedger {
                 }
             }
         }
+    }
+
+    /// Whether the ledger asks the channel if it is still open. For the tests.
+    var isWatching: Bool {
+        watching != nil
     }
 
     /// The job's log so far, then live, then its end. Ends at once for a job that is

@@ -1989,6 +1989,8 @@ The session picks the transport, and `Sources/ReachyKit/AGENTS.md` has its rules
   the robot updates itself, a Wireless over the relay below 1.8.2 needs the Reachy Mini Flasher,
   and a Lite robot needs the desktop app over USB.
   Only the Flasher answer carries a page, and `DaemonUpdateScreen` draws it as a link under the sentence.
+  That sentence names the same network first, because there the app updates the robot with no reset,
+  and the Flasher resets it to its factory settings.
   The two other sentences did not change, so no reference of a LAN robot moves.
 - **The model needs no relay branch.** Its default log is `RobotSession.updateLog(jobID:)`,
   and its default return is `reconnectAfterUpdate()`, and both choose the relay inside the session.

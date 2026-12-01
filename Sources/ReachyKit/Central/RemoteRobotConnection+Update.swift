@@ -75,10 +75,14 @@ extension RemoteRobotConnection: RelayDaemonUpdateClient {
         // Before the command: the job's first lines can arrive before its ack.
         await updates.listen(to: control)
         do {
+            // Only on a channel that is open now. A send that waited for the next peer
+            // could go out after the reply budget, when this device has already reported
+            // a failure, and the robot would install and restart with nobody following it.
             try await control.perform(
                 "start_update",
                 payload: ["pre_release": .bool(false)],
-                timeout: Self.startUpdateTimeout
+                timeout: Self.startUpdateTimeout,
+                onlyIfOpen: true
             )
         } catch {
             await updates.discard()

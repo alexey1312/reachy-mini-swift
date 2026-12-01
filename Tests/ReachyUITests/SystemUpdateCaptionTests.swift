@@ -136,6 +136,8 @@ struct SystemUpdateCaptionTests {
         #expect(selfUpdate.sentence.contains("downloads the update itself"))
         #expect(flasher.link == URL(string: "https://pollen-robotics.com/reachy-mini/flasher/"))
         #expect(flasher.sentence.contains("Reachy Mini Flasher"))
+        // The LAN updates such a robot with no reset, so the sentence names it first.
+        #expect(flasher.sentence.contains("same network as the robot"))
         #expect(lite.link == nil)
         #expect(lite.sentence.contains("over USB"))
         #expect(Set([selfUpdate.sentence, flasher.sentence, lite.sentence]).count == 3)

@@ -114,6 +114,8 @@ enum SystemUpdateCaption {
 
     /// Pollen's page for the Reachy Mini Flasher, which reinstalls ReachyMiniOS from a
     /// computer over USB. Pollen's mobile app sends a robot too old for `start_update` here.
+    /// The sentence names the LAN first: there `/update/start` updates such a robot with no
+    /// reset, and the Flasher resets it to its factory settings.
     static let flasherURL = URL(string: "https://pollen-robotics.com/reachy-mini/flasher/")
 
     /// Three answers, in this order: the robot updates itself (over the LAN, or over the
@@ -136,7 +138,7 @@ enum SystemUpdateCaption {
                 sentence: String(
                     localized: .reachy(
                         // swiftlint:disable:next line_length
-                        "This robot's software is too old to update over the internet. Reinstall it from a computer with the Reachy Mini Flasher. This resets the robot to its factory settings."
+                        "This robot's software is too old to update over the internet. On the same network as the robot, this app can update it with no reset. If you cannot use that network, reinstall the software from a computer with the Reachy Mini Flasher. This resets the robot to its factory settings."
                     )
                 ),
                 link: flasherURL

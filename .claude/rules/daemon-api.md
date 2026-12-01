@@ -143,10 +143,12 @@ Not measured: no robot was updated over the relay while this was written.
   The relayed status keeps `wireless_version: false`, because that field gates `/wifi/*` and maintenance,
   which stay on the LAN.
   `RemoteRobotConnection.isWirelessRobot` reads the listing instead.
-- **A Wireless below 1.8.2 has no `start_update`, and only a reflash brings it up to date.**
+- **A Wireless below 1.8.2 has no `start_update`, so over the relay only a reflash brings it up to date.**
+  On the LAN its `/update/start` still updates it, with no reset (v1.8.1 `daemon/app/routers/update.py`).
   Pollen's mobile app sends such a robot to the Reachy Mini Flasher, `https://pollen-robotics.com/reachy-mini/flasher/`
-  (page title "Reachy Mini Flasher: reinstall ReachyMiniOS", 200 on 2026-11-30), and so does `DaemonUpdateScreen`.
-  The reflash resets the robot to its factory settings.
+  (page title "Reachy Mini Flasher: reinstall ReachyMiniOS", 200 on 2026-11-30).
+  `DaemonUpdateScreen` names the same network first and the Flasher second,
+  because the reflash resets the robot to its factory settings.
 
 ## The Host and Origin guard (1.12.0)
 
