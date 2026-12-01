@@ -104,10 +104,10 @@ struct RemoteConversation: ConversationChannel {
     }
 
     @discardableResult
-    func setLanguage(_ code: String) async throws -> ConversationLanguages {
+    func setLanguage(_ code: String, scope: ConversationLanguages.Scope) async throws -> ConversationLanguages {
         try await call(
             "language.set",
-            params: ["language": .string(code), "scope": .string("all")],
+            params: ["language": .string(code), "scope": .string(scope.rawValue)],
             expecting: ConversationLanguages.self
         )
     }

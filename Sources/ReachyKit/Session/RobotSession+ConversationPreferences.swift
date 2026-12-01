@@ -8,8 +8,12 @@ public extension RobotSession {
     }
 
     @discardableResult
-    func setConversationLanguage(_ code: String, for app: RobotApp) async throws -> ConversationLanguages {
-        try await withConversation(for: app) { try await $0.setLanguage(code) }
+    func setConversationLanguage(
+        _ code: String,
+        scope: ConversationLanguages.Scope,
+        for app: RobotApp
+    ) async throws -> ConversationLanguages {
+        try await withConversation(for: app) { try await $0.setLanguage(code, scope: scope) }
     }
 
     func conversationMemory(for app: RobotApp) async throws -> ConversationMemory {

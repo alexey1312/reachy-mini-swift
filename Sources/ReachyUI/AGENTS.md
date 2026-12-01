@@ -1903,6 +1903,10 @@ A `-32601` is an app without that setting, its section is not drawn, and nothing
 Every write shows what the app answered, never what was asked for, the rule the mute button follows.
 A fact leaves the list only after the app forgot it, and the copy of "Forget all" lives on the model,
 because the dialog captures as nothing.
+A language belongs to a personality when that personality has one of its own (`profile_language`).
+So `language.set` takes the scope the app's own page picks (`ConversationLanguages.scopeOfChange`):
+`profile` for such a personality, and `all` otherwise, which also drops every personality's own language.
+A new personality makes the sheet read the language again.
 The sheet's title is "Conversation settings" now; its previews keep their old names,
 and `PreviewScene.conversationVoices` hands an app with none of the three unless a preview asks,
 so the references taken before them show only the two pickers.

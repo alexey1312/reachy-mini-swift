@@ -14,7 +14,8 @@ import ReachyKit
 @Observable
 final class ConversationSettingsModel {
     typealias ReadLanguages = @MainActor (RobotSession, RobotApp) async throws -> ConversationLanguages
-    typealias SetLanguage = @MainActor (RobotSession, RobotApp, String) async throws -> ConversationLanguages
+    typealias SetLanguage = @MainActor (RobotSession, RobotApp, String, ConversationLanguages.Scope) async throws
+        -> ConversationLanguages
     typealias ReadMemory = @MainActor (RobotSession, RobotApp) async throws -> ConversationMemory
     typealias ForgetMemory = @MainActor (RobotSession, RobotApp, String) async throws -> Void
     typealias ClearMemory = @MainActor (RobotSession, RobotApp) async throws -> Void
@@ -24,7 +25,7 @@ final class ConversationSettingsModel {
 
     struct Seams {
         var readLanguages: ReadLanguages = { try await $0.conversationLanguages(for: $1) }
-        var setLanguage: SetLanguage = { try await $0.setConversationLanguage($2, for: $1) }
+        var setLanguage: SetLanguage = { try await $0.setConversationLanguage($2, scope: $3, for: $1) }
         var readMemory: ReadMemory = { try await $0.conversationMemory(for: $1) }
         var forgetMemory: ForgetMemory = { try await $0.forgetConversationMemory(id: $2, for: $1) }
         var clearMemory: ClearMemory = { try await $0.clearConversationMemory(for: $1) }
@@ -114,9 +115,13 @@ final class ConversationSettingsModel {
 
     /// The app saves the language and restarts its voice backend, so the conversation
     /// reconnects. The picker shows what the app answers, not what was asked for.
+    ///
+    /// A personality with a language of its own gets the new one alone, as on the
+    /// app's own page. A language for every personality drops those of their own.
     func setLanguage(_ code: String, app: RobotApp, session: RobotSession) async {
         guard code != currentLanguage else { return }
-        await run { self.languages = try await self.seams.setLanguage(session, app, code) }
+        let scope = languages?.scopeOfChange ?? .everyPersonality
+        await run { self.languages = try await self.seams.setLanguage(session, app, code, scope) }
     }
 
     func setMemoryEnabled(_ enabled: Bool, app: RobotApp, session: RobotSession) async {
