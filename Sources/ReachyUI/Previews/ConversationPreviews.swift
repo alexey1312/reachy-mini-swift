@@ -245,7 +245,7 @@ import SwiftUI
 #Preview("Conversation settings — memory could not be read") {
     PreviewScene.conversationVoices(
         .preview(),
-        settings: .preview(memory: nil, failure: "The app could not read its memory file.")
+        settings: .preview(memory: nil, readFailure: "The app could not read its memory file.")
     )
 }
 

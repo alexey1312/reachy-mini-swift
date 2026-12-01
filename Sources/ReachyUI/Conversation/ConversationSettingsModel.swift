@@ -7,7 +7,9 @@ import ReachyKit
 /// the one it has: `vision.*` is registered only when the camera tool's dependencies are
 /// there. An app that answers `-32601` has no such setting, and its section is not drawn.
 /// Any other failure is reported beside the controls, the shape `ConversationVoiceModel`
-/// uses, and the controls stay.
+/// uses, and the controls stay. A failed reading has a slot of its own (`readFailure`):
+/// a later change clears `failure`, and the section the reading would have drawn is
+/// still missing.
 @MainActor
 @Observable
 final class ConversationSettingsModel {
@@ -37,8 +39,10 @@ final class ConversationSettingsModel {
     var vision: ConversationVision?
     var hasLoaded = false
     var isBusy = false
-    /// Beside the controls, never in place of them.
+    /// Beside the controls, never in place of them. The next change clears it.
     var failure: String?
+    /// Why a setting was not read. Only the next reading clears it.
+    var readFailure: String?
 
     let seams: Seams
 
@@ -76,6 +80,7 @@ final class ConversationSettingsModel {
 
     func refresh(app: RobotApp, session: RobotSession) async {
         failure = nil
+        readFailure = nil
         languages = await read { try await self.seams.readLanguages(session, app) }
         memory = await read { try await self.seams.readMemory(session, app) }
         vision = await read { try await self.seams.readVision(session, app) }
@@ -132,7 +137,7 @@ final class ConversationSettingsModel {
         } catch ConversationFailure.methodNotFound {
             return nil
         } catch {
-            failure.recordDaemonFailure(error)
+            readFailure.recordDaemonFailure(error)
             return nil
         }
     }
@@ -157,13 +162,15 @@ final class ConversationSettingsModel {
             languages: ConversationLanguages? = .preview,
             memory: ConversationMemory? = .preview,
             vision: ConversationVision? = ConversationVision(isEnabled: true),
-            failure: String? = nil
+            failure: String? = nil,
+            readFailure: String? = nil
         ) -> ConversationSettingsModel {
             let model = ConversationSettingsModel()
             model.languages = languages
             model.memory = memory
             model.vision = vision
             model.failure = failure
+            model.readFailure = readFailure
             model.hasLoaded = true
             return model
         }

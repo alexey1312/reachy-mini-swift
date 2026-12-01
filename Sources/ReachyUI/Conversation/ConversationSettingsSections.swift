@@ -21,9 +21,14 @@ struct ConversationSettingsSections: View {
         if let vision = model.vision {
             visionSection(vision)
         }
-        if let failure = model.failure {
+        if model.readFailure != nil || model.failure != nil {
             Section {
-                Text(failure).foregroundStyle(Tone.warning.style)
+                if let readFailure = model.readFailure {
+                    Text(readFailure).foregroundStyle(Tone.warning.style)
+                }
+                if let failure = model.failure {
+                    Text(failure).foregroundStyle(Tone.warning.style)
+                }
             }
         }
     }

@@ -53,7 +53,7 @@ struct ConversationSettingsModelTests {
         #expect(model.languages == Self.languages)
         #expect(model.memory == Self.memory)
         #expect(model.vision == ConversationVision(isEnabled: true))
-        #expect(model.failure == nil)
+        #expect(model.readFailure == nil)
     }
 
     /// An app before 1.2.0 answers `-32601` for each. That is no failure, and no
@@ -69,7 +69,7 @@ struct ConversationSettingsModelTests {
         await model.load(app: Self.app, session: session())
 
         #expect(!model.offersAnything)
-        #expect(model.failure == nil)
+        #expect(model.readFailure == nil)
     }
 
     /// `vision.*` is registered only when the camera tool's dependencies are there, so
@@ -99,7 +99,23 @@ struct ConversationSettingsModelTests {
 
         #expect(model.memory == nil)
         #expect(model.languages != nil)
-        #expect(model.failure != nil)
+        #expect(model.readFailure != nil)
+    }
+
+    /// The memory section is missing because its reading failed. A later change of
+    /// another setting does not take away the sentence that says why.
+    @Test("a later change keeps a failed reading in view")
+    func keepsAFailedReadThroughAChange() async {
+        var seams = seams()
+        seams.readMemory = { _, _ in throw ConversationFailure.timedOut }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        await model.setVisionEnabled(false, app: Self.app, session: session())
+
+        #expect(model.memory == nil)
+        #expect(model.readFailure != nil)
+        #expect(model.failure == nil)
     }
 
     /// The picker shows what the app settled on.
