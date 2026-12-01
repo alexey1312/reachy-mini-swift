@@ -152,16 +152,27 @@ struct StickerSpaceClientTests {
         let queued = #"{"status": "queued", "queue_size": 4, "png_url": null, "retry_after_ms": 5000}"#
         let pauses = Pauses()
         let progress = Progress()
-        let (client, _) = try makeClient(
-            drawingStubs(sticker: Self.sticker(), job: queued),
-            pauses: pauses,
-            deadline: .seconds(15)
-        )
+        let session = try StubURLProtocol.makeSession(drawingStubs(sticker: Self.sticker(), job: queued))
+        let client = StickerSpaceClient(baseURL: Self.base, session: session, pause: { delay in
+            pauses.record(delay)
+            StubURLProtocol.setStub(
+                .init(statusCode: 200, lines: [], staysOpen: true),
+                for: "/api/jobs/abc123",
+                in: session
+            )
+        }, drawDeadline: .seconds(3))
 
-        await #expect(throws: StickerSpaceClient.Failure.timedOut) {
-            try await client.drawAvatar(look: "chef hat") { progress.record($0) }
+        let start = ContinuousClock.now
+        do {
+            _ = try await client.drawAvatar(look: "chef hat") { progress.record($0) }
+            Issue.record("The status request exceeded the deadline.")
+        } catch let pending as StickerSpaceClient.PendingAvatar {
+            #expect(pending.failure == .timedOut)
         }
-        #expect(pauses.all == [.seconds(5), .seconds(5), .seconds(5)])
+        let elapsed = start.duration(to: .now)
+        #expect(elapsed >= .seconds(3) && elapsed < .seconds(15))
+        #expect(StubURLProtocol.requests(for: session).count { $0.url?.path == "/api/jobs/abc123" } == 2)
+        #expect(pauses.all == [.seconds(5)])
         #expect(progress.all.contains(.queued(jobs: 4)))
     }
 
@@ -170,12 +181,21 @@ struct StickerSpaceClientTests {
         var stubs = try drawingStubs(sticker: Self.sticker())
         stubs["/api/jobs/abc123"] = .init(statusCode: 429, json: #"{"detail": "Rate limit exceeded."}"#)
         let pauses = Pauses()
-        let (client, _) = makeClient(stubs, pauses: pauses)
+        let (client, session) = makeClient(stubs, pauses: pauses)
 
-        await #expect(throws: StickerSpaceClient.Failure.busy) {
-            try await client.drawAvatar(look: "chef hat") { _ in }
+        do {
+            _ = try await client.drawAvatar(look: "chef hat") { _ in }
+            Issue.record("The client exceeded the retry limit.")
+        } catch let pending as StickerSpaceClient.PendingAvatar {
+            #expect(pending.failure == .busy)
+            StubURLProtocol.setStub(.init(statusCode: 200, json: Self.done), for: "/api/jobs/abc123", in: session)
+            _ = try await pending.resume { _ in }
         }
         #expect(pauses.all == [3, 6, 12, 24, 30, 30].map { Duration.seconds($0) })
+        let requests = StubURLProtocol.requests(for: session)
+        #expect(requests.count { $0.httpMethod == "POST" } == 1)
+        #expect(requests.last?.httpMethod == "DELETE")
+        #expect(requests.last?.value(forHTTPHeaderField: "X-Delete-Token") == "tok")
     }
 
     @Test("a refused generation is busy for 429 and 503, and an HTTP failure otherwise")

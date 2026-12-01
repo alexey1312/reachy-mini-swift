@@ -1,5 +1,5 @@
 import Foundation
-import ReachyKit
+@testable import ReachyKit
 @testable import ReachyUI
 import Testing
 
@@ -310,10 +310,12 @@ struct PersonaGenerationModelTests {
         #expect(kept.names.isEmpty)
     }
 
-    @Test("a busy Space can be asked again for the same avatar")
-    func retriesABusyAvatar() async {
+    @Test("Retry resumes an accepted job and submits a refused draw again", arguments: [true, false])
+    func retriesABusyAvatar(accepted: Bool) async {
         let calls = Calls()
-        let generation = model(calls: calls, drawError: StickerSpaceClient.Failure.busy)
+        let pending = StickerSpaceClient.PendingAvatar(failure: .busy) { _ in Self.png }
+        let error: any Error = accepted ? pending : StickerSpaceClient.Failure.busy
+        let generation = model(calls: calls, drawError: error)
         generation.idea = "a grumpy chef"
         _ = await generation.generate(voices: [], taken: [])
         await waitUntil("the Space reads as busy") { generation.avatar == .busy }
@@ -321,8 +323,13 @@ struct PersonaGenerationModelTests {
 
         generation.retryAvatar()
 
-        await waitUntil("the second draw") { calls.looks.count == 2 }
-        #expect(calls.looks == ["chef hat and apron", "chef hat and apron"])
+        if accepted {
+            await waitUntil("the accepted job finishes") { generation.avatar == .ready(Self.png) }
+            #expect(calls.looks == ["chef hat and apron"])
+        } else {
+            await waitUntil("the second draw") { calls.looks.count == 2 }
+            #expect(calls.looks == ["chef hat and apron", "chef hat and apron"])
+        }
     }
 
     @Test("a refused avatar says why in this app's words")

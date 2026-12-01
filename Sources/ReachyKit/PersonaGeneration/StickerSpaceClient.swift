@@ -79,7 +79,7 @@ public struct StickerSpaceClient: Sendable {
 
     /// - Parameters:
     ///   - pause: How a wait between two readings of a job is spent. A test hands
-    ///     one that returns at once, and the deadline still counts what was asked.
+    ///     a closure that records the requested delay.
     ///   - drawDeadline: The Space sizes its queue so a job ends within five minutes.
     public init(
         baseURL: URL = defaultBaseURL,
@@ -138,6 +138,20 @@ public struct StickerSpaceClient: Sendable {
         let waiting = await queueSize() ?? 0
         progress(waiting > 0 ? .queued(jobs: waiting) : .drawing)
         let handle = try await submit(prompt)
+        return try await finish(handle, progress: progress)
+    }
+
+    /// Retry reads the accepted job again so the client can remove its gallery image.
+    public struct PendingAvatar: Error {
+        public let failure: Failure
+        public let resume: @Sendable (@escaping @Sendable (AvatarProgress) -> Void) async throws -> Data
+    }
+
+    private func pending(_ handle: Job, failure: Failure) -> PendingAvatar {
+        PendingAvatar(failure: failure) { progress in try await finish(handle, progress: progress) }
+    }
+
+    private func finish(_ handle: Job, progress: @escaping @Sendable (AvatarProgress) -> Void) async throws -> Data {
         let job = handle.isDone ? handle : try await follow(handle, progress: progress)
         guard let pngURL = job.pngURL.flatMap(sameOriginURL) else {
             await discard(job)
@@ -173,9 +187,27 @@ public struct StickerSpaceClient: Sendable {
     /// out a short run of throttled readings.
     private func follow(_ handle: Job, progress: @escaping @Sendable (AvatarProgress) -> Void) async throws -> Job {
         guard let statusURL = statusURL(for: handle) else { throw Failure.unreadableAnswer }
-        var waited: Duration = .zero
+        return try await withThrowingTaskGroup(of: Job.self) { group in
+            group.addTask {
+                try await Task.sleep(for: drawDeadline)
+                throw pending(handle, failure: .timedOut)
+            }
+            group.addTask {
+                try await poll(handle, at: statusURL, progress: progress)
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+    }
+
+    private func poll(
+        _ handle: Job,
+        at statusURL: URL,
+        progress: @Sendable (AvatarProgress) -> Void
+    ) async throws -> Job {
         var transient = 0
-        while waited < drawDeadline {
+        while true {
+            try Task.checkCancellation()
             let wait: Duration
             switch try await read(statusURL, progress: progress) {
             case let .done(job):
@@ -185,13 +217,13 @@ public struct StickerSpaceClient: Sendable {
                 wait = pacing
             case .transient:
                 transient += 1
-                guard transient <= Self.transientBudget else { throw Failure.busy }
+                guard transient <= Self.transientBudget else {
+                    throw pending(handle, failure: .busy)
+                }
                 wait = Self.backoff(after: transient)
             }
             try await pause(wait)
-            waited += wait
         }
-        throw Failure.timedOut
     }
 
     private enum Reading {

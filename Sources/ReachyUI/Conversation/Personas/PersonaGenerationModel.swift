@@ -63,6 +63,7 @@ final class PersonaGenerationModel {
     private var drawCount = 0
     private var look: String?
     private var savedName: String?
+    private var pending: StickerSpaceClient.PendingAvatar?
     private var isAbandoned = false
 
     init(
@@ -135,6 +136,7 @@ final class PersonaGenerationModel {
         }
         writing = .idle
         guard !isAbandoned else { return nil }
+        pending = nil
         startAvatar(look: persona.avatarPrompt)
         return persona.draft(voices: voices, taken: taken, idea: idea)
     }
@@ -168,11 +170,17 @@ final class PersonaGenerationModel {
         self.look = look
         avatar = .drawing
         let draw = draw
+        let pending = pending
         // Unstructured and holding `self`: the draw outlives the editor on purpose.
         Task {
             do {
-                let png = try await draw(look) { progress in
+                let progress: @Sendable (AvatarProgress) -> Void = { progress in
                     Task { @MainActor in self.note(progress, draw: count) }
+                }
+                let png = if let pending {
+                    try await pending.resume(progress)
+                } else {
+                    try await draw(look, progress)
                 }
                 await landed(png, draw: count)
             } catch {
@@ -194,6 +202,7 @@ final class PersonaGenerationModel {
     private func landed(_ png: Data, draw count: Int) async {
         guard count == drawCount else { return }
         avatar = .ready(png)
+        pending = nil
         if let savedName {
             await keep(png, savedName)
         }
@@ -201,11 +210,13 @@ final class PersonaGenerationModel {
 
     private func failed(_ error: any Error, draw count: Int) {
         guard count == drawCount else { return }
-        if (error as? StickerSpaceClient.Failure) == .busy {
+        pending = error as? StickerSpaceClient.PendingAvatar
+        let cause: any Error = pending?.failure ?? error
+        if (cause as? StickerSpaceClient.Failure) == .busy {
             avatar = .busy
             return
         }
-        avatar = PersonaGenerationCaption.message(for: error).map(Avatar.failed) ?? .none
+        avatar = PersonaGenerationCaption.message(for: cause).map(Avatar.failed) ?? .none
     }
 }
 

@@ -63,6 +63,11 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         return URLSession(configuration: configuration)
     }
 
+    public static func setStub(_ stub: Stub, for path: String, in session: URLSession) {
+        guard let token = session.configuration.httpAdditionalHeaders?[tokenHeader] as? String else { return }
+        lock.withLock { sessions[token]?[path] = stub }
+    }
+
     /// What this session was actually asked for, in order. The sealed Wi-Fi payload is
     /// the reason this exists: a test has to be able to prove the password never
     /// appeared in a URL.
