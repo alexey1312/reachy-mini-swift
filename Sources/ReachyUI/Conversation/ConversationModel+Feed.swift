@@ -160,13 +160,28 @@ extension ConversationModel {
     /// App 1.2.0 sends the user's words while they are spoken, each frame carrying the
     /// whole line so far. Appending those would draw a staircase of growing prefixes
     /// instead of a sentence being written.
+    ///
+    /// A numbered line that the transcript already knows is not new. The app's record can
+    /// arrive before the live frame of the same line, and Clear can remove that line
+    /// between the two. The row still being heard that the line completes goes too.
     func append(_ line: ConversationLine) {
+        if let sequence = line.sequence, isKnown(sequence) {
+            if let last = entries.last, last.isSuperseded(by: line) {
+                entries.removeLast()
+            }
+            return
+        }
         let entry = TranscriptEntry(line)
         if let last = entries.last, last.isSuperseded(by: line) {
             entries[entries.count - 1] = entry
             return
         }
         add(entry)
+    }
+
+    /// Whether the line with this number is on screen, or Clear removed it.
+    private func isKnown(_ sequence: Int) -> Bool {
+        sequence <= (clearedThrough ?? .min) || entries.contains { $0.sequence == sequence }
     }
 
     /// The client's own record of what it sent.

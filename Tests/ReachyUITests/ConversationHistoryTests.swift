@@ -68,6 +68,32 @@ struct ConversationHistoryTests {
         #expect(model.entries.map(\.text) == ["Hello", "Hi there"])
     }
 
+    /// The record can arrive before the live frame of the same line. The late frame
+    /// adds nothing, and it completes the row that was still being heard.
+    @Test("a live line the record already put in is drawn once")
+    func lateLiveLineIsDrawnOnce() {
+        let model = model()
+        model.receive(.transcript(ConversationLine(role: .user, text: "Hel", isFinal: false)))
+        model.merge(history: [line("Hello", 1)])
+
+        model.receive(.transcript(line("Hello", 1)))
+
+        #expect(model.entries.map(\.text) == ["Hello"])
+    }
+
+    /// Clear can remove the line between its record and its late live frame. The frame
+    /// must not put the cleared line back.
+    @Test("a late live line that Clear removed does not come back")
+    func lateLiveLineStaysCleared() {
+        let model = model()
+        model.merge(history: [line("Hello", 1)])
+        model.clear()
+
+        model.receive(.transcript(line("Hello", 1)))
+
+        #expect(model.entries.isEmpty)
+    }
+
     /// The record comes back after lines already on screen. Its older lines go first.
     @Test("recorded lines take their place by number")
     func ordersBySequence() {
