@@ -21200,6 +21200,35 @@
         }
       }
     },
+    "The feed stopped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übertragung endete."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transmisión se detuvo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le flux s'est arrêté."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поток прервался."
+          }
+        }
+      }
+    },
     "The feed stopped. Anything said since is lost — the robot keeps no history.": {
       "extractionState": "manual",
       "localizations": {
@@ -21490,35 +21519,6 @@
         }
       }
     },
-    "Voice & personality": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stimme & Persönlichkeit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voz y personalidad"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voix et personnalité"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Голос и личность"
-          }
-        }
-      }
-    },
     "Waiting for Reachy to say something": {
       "extractionState": "manual",
       "localizations": {
@@ -21544,35 +21544,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ждём, пока Reachy что-нибудь скажет"
-          }
-        }
-      }
-    },
-    "What Reachy hears and says, from the moment this opens. The robot keeps no history.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was Reachy hört und sagt, ab dem Öffnen. Der Roboter führt keinen Verlauf."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que Reachy oye y dice, desde que se abre esto. El robot no guarda historial."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce que Reachy entend et dit, à partir de l'ouverture. Le robot ne conserve aucun historique."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что Reachy слышит и говорит, начиная с этого момента. Робот не хранит историю."
           }
         }
       }
@@ -26561,6 +26532,2210 @@
           "stringUnit": {
             "state": "translated",
             "value": "ПО этого робота слишком старое для обновления через интернет. В той же сети, что и робот, это приложение может обновить его без сброса. Если эта сеть недоступна, переустановите ПО с компьютера с помощью Reachy Mini Flasher. Робот вернётся к заводским настройкам."
+          }
+        }
+      }
+    },
+    "Reachy ended the conversation and went to sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy hat das Gespräch beendet und ist eingeschlafen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy terminó la conversación y se durmió."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy a mis fin à la conversation et s'est endormi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy завершил разговор и уснул."
+          }
+        }
+      }
+    },
+    "Reachy ended the conversation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy hat das Gespräch beendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy terminó la conversación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy a mis fin à la conversation."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy завершил разговор."
+          }
+        }
+      }
+    },
+    "Speak to Reachy, or type below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprich mit Reachy oder tippe unten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habla con Reachy o escribe abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlez à Reachy, ou écrivez ci-dessous."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Говорите с Reachy или наберите текст ниже."
+          }
+        }
+      }
+    },
+    "The feed stopped. The lines said since come back with it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übertragung endete. Das seitdem Gesagte kommt mit ihr zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transmisión se detuvo. Lo dicho desde entonces vuelve con ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le flux s'est arrêté. Ce qui a été dit depuis revient avec lui."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поток прервался. Сказанное с тех пор вернётся вместе с ним."
+          }
+        }
+      }
+    },
+    "A new language restarts the conversation. Automatic follows the language you speak.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neue Sprache startet das Gespräch neu. Automatisch folgt der Sprache, die du sprichst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un idioma nuevo reinicia la conversación. Automático sigue el idioma en que hablas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une nouvelle langue redémarre la conversation. Automatique suit la langue que vous parlez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый язык перезапускает разговор. «Автоматически» следует языку, на котором вы говорите."
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматически"
+          }
+        }
+      }
+    },
+    "Conversation settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesprächseinstellungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de la conversación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages de la conversation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки разговора"
+          }
+        }
+      }
+    },
+    "Forget everything Reachy remembers?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles vergessen, was Reachy sich merkt?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Olvidar todo lo que Reachy recuerda?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier tout ce dont Reachy se souvient ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забыть всё, что помнит Reachy?"
+          }
+        }
+      }
+    },
+    "Language": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Язык"
+          }
+        }
+      }
+    },
+    "Let Reachy see": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy sehen lassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar ver a Reachy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser Reachy voir"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить Reachy видеть"
+          }
+        }
+      }
+    },
+    "Long-term memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langzeitgedächtnis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria a largo plazo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mémoire à long terme"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Долговременная память"
+          }
+        }
+      }
+    },
+    "Reachy looks through its camera when the conversation asks for it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy schaut durch seine Kamera, wenn das Gespräch es verlangt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy mira por su cámara cuando la conversación lo pide."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy regarde par sa caméra quand la conversation le demande."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy смотрит через камеру, когда этого требует разговор."
+          }
+        }
+      }
+    },
+    "Reachy remembers nothing yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy merkt sich noch nichts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy todavía no recuerda nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy ne se souvient encore de rien."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy пока ничего не помнит."
+          }
+        }
+      }
+    },
+    "Reachy writes these from what it hears, and keeps them on the robot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy schreibt das aus dem, was es hört, und speichert es auf dem Roboter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy los escribe a partir de lo que oye y los guarda en el robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy les écrit d'après ce qu'il entend et les garde sur le robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy записывает это из услышанного и хранит на роботе."
+          }
+        }
+      }
+    },
+    "The app was started with its camera switched off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App wurde mit ausgeschalteter Kamera gestartet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app se inició con la cámara desactivada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app a été lancée avec sa caméra désactivée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение запущено с выключенной камерой."
+          }
+        }
+      }
+    },
+    "A personality with this name exists. Choose another name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Persönlichkeit mit diesem Namen gibt es schon. Wähle einen anderen Namen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe una personalidad con este nombre. Elige otro nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une personnalité porte déjà ce nom. Choisis un autre nom."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Личность с таким именем уже есть. Выберите другое имя."
+          }
+        }
+      }
+    },
+    "Delete this personality?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Persönlichkeit löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar esta personalidad?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette personnalité ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить эту личность?"
+          }
+        }
+      }
+    },
+    "Edit personalities": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönlichkeiten bearbeiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar personalidades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les personnalités"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить личности"
+          }
+        }
+      }
+    },
+    "From the app": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De l’app"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из приложения"
+          }
+        }
+      }
+    },
+    "Greeting": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begrüßung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saludo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salutation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приветствие"
+          }
+        }
+      }
+    },
+    "Instructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anweisungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrucciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инструкции"
+          }
+        }
+      }
+    },
+    "New personality": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Persönlichkeit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva personalidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle personnalité"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая личность"
+          }
+        }
+      }
+    },
+    "No personality of your own yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine eigene Persönlichkeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no tienes ninguna personalidad propia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune personnalité à toi pour l’instant."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своих личностей пока нет."
+          }
+        }
+      }
+    },
+    "Personalities": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönlichkeiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalidades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnalités"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Личности"
+          }
+        }
+      }
+    },
+    "Reachy restarts its voice to take a personality, which takes a few seconds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy startet seine Stimme neu, um eine Persönlichkeit zu übernehmen. Das dauert einige Sekunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy reinicia su voz para adoptar una personalidad, lo que tarda unos segundos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy redémarre sa voix pour prendre une personnalité, ce qui prend quelques secondes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы принять личность, Reachy перезапускает голос — это занимает несколько секунд."
+          }
+        }
+      }
+    },
+    "Reachy uses this personality now or starts with it. Choose another one first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy nutzt diese Persönlichkeit gerade oder startet mit ihr. Wähle zuerst eine andere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy usa esta personalidad ahora o arranca con ella. Elige primero otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy utilise cette personnalité ou démarre avec elle. Choisis-en d’abord une autre."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy сейчас использует эту личность или запускается с ней. Сначала выберите другую."
+          }
+        }
+      }
+    },
+    "Switch to it after saving": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Sichern zu ihr wechseln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar a ella al guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’adopter après l’enregistrement"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключиться на неё после сохранения"
+          }
+        }
+      }
+    },
+    "The app's default": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard der App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La predeterminada de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celle de l’app par défaut"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По умолчанию в приложении"
+          }
+        }
+      }
+    },
+    "The conversation app has locked its personality, so it cannot be changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Unterhaltungs-App hat ihre Persönlichkeit gesperrt, daher lässt sie sich nicht ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app de conversación ha bloqueado su personalidad, así que no se puede cambiar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app de conversation a verrouillé sa personnalité, elle ne peut donc pas être modifiée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение разговора заблокировало личность, поэтому её нельзя изменить."
+          }
+        }
+      }
+    },
+    "The robot forgets it, and nothing brings it back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter vergisst sie, und nichts bringt sie zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot la olvida y nada la recupera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot l’oublie, et rien ne la ramène."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот забудет её, и вернуть её будет нельзя."
+          }
+        }
+      }
+    },
+    "The robot keeps the name as a folder, so it does not change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter speichert den Namen als Ordner, daher ändert er sich nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot guarda el nombre como una carpeta, así que no cambia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot garde le nom comme un dossier, il ne change donc pas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот хранит имя как папку, поэтому оно не меняется."
+          }
+        }
+      }
+    },
+    "The robot keeps the name as a folder: letters, digits, hyphens and underscores.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter speichert den Namen als Ordner: Buchstaben, Ziffern, Bindestriche und Unterstriche."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot guarda el nombre como una carpeta: letras, dígitos, guiones y guiones bajos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot garde le nom comme un dossier : lettres, chiffres, tirets et tirets bas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот хранит имя как папку: буквы, цифры, дефисы и подчёркивания."
+          }
+        }
+      }
+    },
+    "The robot keeps these. Reachy cannot forget the one in use or the one it starts with.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter speichert sie. Reachy kann die aktive und die beim Start genutzte nicht vergessen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot las guarda. Reachy no puede olvidar la que usa ni la de arranque."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot les garde. Reachy ne peut pas oublier celle en cours ni celle de démarrage."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Их хранит робот. Reachy не может забыть текущую личность и ту, с которой запускается."
+          }
+        }
+      }
+    },
+    "These come with the conversation app. A change to one is saved under a new name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese gehören zur Unterhaltungs-App. Eine Änderung wird unter neuem Namen gesichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vienen con la app de conversación. Un cambio se guarda con un nombre nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles viennent avec l’app de conversation. Une modification est enregistrée sous un nouveau nom."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти личности входят в приложение разговора. Изменение сохраняется под новым именем."
+          }
+        }
+      }
+    },
+    "This is the personality you started and did not save. It is kept on this device only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist die Persönlichkeit, die du begonnen und nicht gesichert hast. Sie bleibt nur auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es la personalidad que empezaste y no guardaste. Solo se guarda en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est la personnalité commencée et non enregistrée. Elle n’est gardée que sur cet appareil."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это личность, которую вы начали и не сохранили. Она хранится только на этом устройстве."
+          }
+        }
+      }
+    },
+    "This personality comes with the app, so it cannot be deleted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Persönlichkeit gehört zur App und lässt sich nicht löschen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta personalidad viene con la app, así que no se puede eliminar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personnalité vient avec l’app, elle ne peut donc pas être supprimée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта личность входит в приложение, поэтому её нельзя удалить."
+          }
+        }
+      }
+    },
+    "This personality comes with the app. Saving writes a copy under this name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Persönlichkeit gehört zur App. Beim Sichern entsteht eine Kopie unter diesem Namen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta personalidad viene con la app. Al guardar se crea una copia con este nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personnalité vient avec l’app. L’enregistrement crée une copie sous ce nom."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта личность входит в приложение. При сохранении появится копия под этим именем."
+          }
+        }
+      }
+    },
+    "Update the conversation app on the robot to edit its personalities here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiere die Unterhaltungs-App auf dem Roboter, um ihre Persönlichkeiten hier zu bearbeiten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza la app de conversación del robot para editar sus personalidades aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mets à jour l’app de conversation du robot pour modifier ses personnalités ici."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновите приложение разговора на роботе, чтобы менять его личности здесь."
+          }
+        }
+      }
+    },
+    "Use only letters, digits, hyphens and underscores in the name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende im Namen nur Buchstaben, Ziffern, Bindestriche und Unterstriche."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa solo letras, dígitos, guiones y guiones bajos en el nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise seulement des lettres, chiffres, tirets et tirets bas dans le nom."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте в имени только буквы, цифры, дефисы и подчёркивания."
+          }
+        }
+      }
+    },
+    "Use the changes now": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen sofort übernehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar los cambios ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appliquer les modifications maintenant"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить изменения сейчас"
+          }
+        }
+      }
+    },
+    "What Reachy says first. Leave it empty for no greeting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Reachy zuerst sagt. Leer lassen für keine Begrüßung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo primero que dice Reachy. Déjalo vacío para no saludar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que Reachy dit en premier. Laisse vide pour aucune salutation."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что Reachy скажет первым. Оставьте пустым, чтобы обойтись без приветствия."
+          }
+        }
+      }
+    },
+    "Who Reachy is and how it answers. The conversation app gives these to its voice model.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer Reachy ist und wie er antwortet. Die Unterhaltungs-App gibt das an ihr Sprachmodell weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién es Reachy y cómo responde. La app de conversación se lo da a su modelo de voz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui est Reachy et comment il répond. L’app de conversation les donne à son modèle vocal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кто такой Reachy и как он отвечает. Приложение разговора передаёт это своей голосовой модели."
+          }
+        }
+      }
+    },
+    "Write the instructions first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibe zuerst die Anweisungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe primero las instrucciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écris d’abord les instructions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала напишите инструкции."
+          }
+        }
+      }
+    },
+    "Yours": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les tiennes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши"
+          }
+        }
+      }
+    },
+    "Avatar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avatar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avatar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avatar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аватар"
+          }
+        }
+      }
+    },
+    "Describe Reachy in a sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibe Reachy in einem Satz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe a Reachy en una frase"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décrivez Reachy en une phrase"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опишите Reachy одной фразой"
+          }
+        }
+      }
+    },
+    "Drawing the avatar. This takes about a minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Avatar wird gezeichnet. Das dauert etwa eine Minute."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se está dibujando el avatar. Tarda alrededor de un minuto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’avatar est en cours de dessin. Cela prend environ une minute."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аватар рисуется. Это занимает около минуты."
+          }
+        }
+      }
+    },
+    "For example: a grumpy chef who thinks it earned a Michelin star. Pollen's Space writes the name, the instructions, the greeting and the voice, in place of what the fields below hold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel: ein mürrischer Koch, der glaubt, er habe einen Michelin-Stern verdient. Pollens Space schreibt den Namen, die Anweisungen, die Begrüßung und die Stimme anstelle dessen, was in den Feldern unten steht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo: un chef gruñón que cree haber ganado una estrella Michelin. El Space de Pollen escribe el nombre, las instrucciones, el saludo y la voz en lugar de lo que contienen los campos de abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par exemple : un chef grincheux qui pense avoir gagné une étoile Michelin. Le Space de Pollen écrit le nom, les instructions, la salutation et la voix à la place du contenu des champs ci-dessous."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Например: ворчливый повар, который считает, что заслужил звезду Мишлен. Space от Pollen пишет имя, инструкции, приветствие и голос вместо того, что сейчас в полях ниже."
+          }
+        }
+      }
+    },
+    "Generate": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать"
+          }
+        }
+      }
+    },
+    "Generate sends your idea and the names of the robot's voices to Reachy Sticker Generator, a Hugging Face Space that Pollen Robotics runs. The Space gives them to fal.ai, and an AI model from Google or OpenAI writes the personality.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Generieren“ sendet deine Idee und die Namen der Stimmen des Roboters an Reachy Sticker Generator, einen Hugging Face Space, den Pollen Robotics betreibt. Der Space gibt sie an fal.ai weiter, und ein KI-Modell von Google oder OpenAI schreibt die Persönlichkeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar envía tu idea y los nombres de las voces del robot a Reachy Sticker Generator, un Space de Hugging Face que gestiona Pollen Robotics. El Space los pasa a fal.ai, y un modelo de IA de Google u OpenAI escribe la personalidad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générer envoie votre idée et les noms des voix du robot à Reachy Sticker Generator, un Space Hugging Face géré par Pollen Robotics. Le Space les transmet à fal.ai, et un modèle d’IA de Google ou d’OpenAI écrit la personnalité."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Создать» отправляет вашу идею и названия голосов робота в Reachy Sticker Generator — Space на Hugging Face, которым управляет Pollen Robotics. Space передаёт их в fal.ai, и модель ИИ от Google или OpenAI пишет личность."
+          }
+        }
+      }
+    },
+    "Jobs in the queue": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge in der Warteschlange"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajos en la cola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tâches dans la file d’attente"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заданий в очереди"
+          }
+        }
+      }
+    },
+    "Pollen's Space could not draw this avatar. Try another idea.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space konnte diesen Avatar nicht zeichnen. Versuche eine andere Idee."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen no pudo dibujar este avatar. Prueba otra idea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen n’a pas pu dessiner cet avatar. Essayez une autre idée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen не смог нарисовать этот аватар. Попробуйте другую идею."
+          }
+        }
+      }
+    },
+    "Pollen's Space did not answer as expected. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space hat nicht wie erwartet geantwortet. Versuche es später noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen no respondió como se esperaba. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen n’a pas répondu comme prévu. Réessayez plus tard."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen ответил не так, как ожидалось. Повторите позже."
+          }
+        }
+      }
+    },
+    "Pollen's Space did not finish in five minutes. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space ist in fünf Minuten nicht fertig geworden. Versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen no terminó en cinco minutos. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen n’a pas terminé en cinq minutes. Réessayez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen не закончил за пять минут. Повторите попытку."
+          }
+        }
+      }
+    },
+    "Pollen's Space is busy. Try again in a minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space ist ausgelastet. Versuche es in einer Minute noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen está ocupado. Inténtalo de nuevo en un minuto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen est occupé. Réessayez dans une minute."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen занят. Повторите через минуту."
+          }
+        }
+      }
+    },
+    "Pollen's Space on Hugging Face": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space auf Hugging Face"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen en Hugging Face"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen sur Hugging Face"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen на Hugging Face"
+          }
+        }
+      }
+    },
+    "Pollen's Space sent no avatar that this app can show.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollens Space hat keinen Avatar gesendet, den diese App anzeigen kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Space de Pollen no envió ningún avatar que esta app pueda mostrar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space de Pollen n’a envoyé aucun avatar que cette app peut afficher."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space от Pollen не прислал аватар, который это приложение может показать."
+          }
+        }
+      }
+    },
+    "Sign in to Hugging Face, and Pollen's Space writes a personality from your idea and draws its avatar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich bei Hugging Face an, dann schreibt Pollens Space eine Persönlichkeit aus deiner Idee und zeichnet ihren Avatar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en Hugging Face y el Space de Pollen escribirá una personalidad a partir de tu idea y dibujará su avatar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous à Hugging Face, et le Space de Pollen écrit une personnalité à partir de votre idée et dessine son avatar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войдите в Hugging Face, и Space от Pollen напишет личность по вашей идее и нарисует её аватар."
+          }
+        }
+      }
+    },
+    "The Space then draws the avatar with fal.ai from a few words about how the character looks. It puts each avatar and those words in a public gallery on Hugging Face. When the avatar is on this device, this app asks the Space to remove it from the gallery.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann zeichnet der Space mit fal.ai den Avatar aus ein paar Wörtern über das Aussehen der Figur. Er legt jeden Avatar mit diesen Wörtern in eine öffentliche Galerie auf Hugging Face. Sobald der Avatar auf diesem Gerät ist, bittet diese App den Space, ihn aus der Galerie zu entfernen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después, el Space dibuja el avatar con fal.ai a partir de unas palabras sobre el aspecto del personaje. Pone cada avatar y esas palabras en una galería pública de Hugging Face. Cuando el avatar está en este dispositivo, esta app pide al Space que lo quite de la galería."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Space dessine ensuite l’avatar avec fal.ai à partir de quelques mots sur l’apparence du personnage. Il place chaque avatar et ces mots dans une galerie publique sur Hugging Face. Dès que l’avatar est sur cet appareil, cette app demande au Space de le retirer de la galerie."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Затем Space рисует аватар через fal.ai по нескольким словам о внешности персонажа. Каждый аватар и эти слова он кладёт в публичную галерею на Hugging Face. Когда аватар оказывается на этом устройстве, приложение просит Space убрать его из галереи."
+          }
+        }
+      }
+    },
+    "The answer from Pollen's Space was not a personality. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort von Pollens Space war keine Persönlichkeit. Versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La respuesta del Space de Pollen no era una personalidad. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse du Space de Pollen n’était pas une personnalité. Réessayez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ Space от Pollen не был личностью. Повторите попытку."
+          }
+        }
+      }
+    },
+    "The avatar is ready. Save the personality to keep it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Avatar ist fertig. Sichere die Persönlichkeit, um ihn zu behalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El avatar está listo. Guarda la personalidad para conservarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’avatar est prêt. Enregistrez la personnalité pour le garder."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аватар готов. Сохраните личность, чтобы оставить его."
+          }
+        }
+      }
+    },
+    "The avatar stays on this device, and the robot does not get it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Avatar bleibt auf diesem Gerät, und der Roboter bekommt ihn nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El avatar se queda en este dispositivo y el robot no lo recibe."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’avatar reste sur cet appareil, et le robot ne le reçoit pas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аватар остаётся на этом устройстве, и робот его не получает."
+          }
+        }
+      }
+    },
+    "The avatar stays on this device, and the robot does not get it. This app sends no Hugging Face token to the Space.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Avatar bleibt auf diesem Gerät, und der Roboter bekommt ihn nicht. Diese App sendet dem Space kein Hugging-Face-Token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El avatar se queda en este dispositivo y el robot no lo recibe. Esta app no envía ningún token de Hugging Face al Space."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’avatar reste sur cet appareil, et le robot ne le reçoit pas. Cette app n’envoie aucun jeton Hugging Face au Space."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аватар остаётся на этом устройстве, и робот его не получает. Приложение не отправляет в Space токен Hugging Face."
+          }
+        }
+      }
+    },
+    "Waiting in the queue of Pollen's Space": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet in der Warteschlange von Pollens Space"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando en la cola del Space de Pollen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente dans la file du Space de Pollen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидание в очереди Space от Pollen"
+          }
+        }
+      }
+    },
+    "Writing the personality…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Persönlichkeit wird geschrieben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribiendo la personalidad…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rédaction de la personnalité…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пишется личность…"
+          }
+        }
+      }
+    },
+    "An app that stopped still holds the robot. Restart the robot's software.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine beendete App hält den Roboter noch. Starte die Software des Roboters neu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una app que se detuvo todavía ocupa el robot. Reinicia el software del robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une app arrêtée occupe encore le robot. Redémarrez le logiciel du robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановившееся приложение всё ещё занимает робота. Перезапустите программы робота."
+          }
+        }
+      }
+    },
+    "Checking the robot…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboter wird geprüft…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el robot…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du robot…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка робота…"
+          }
+        }
+      }
+    },
+    "Clearing an app that stopped…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beendete App wird geräumt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberando una app que se detuvo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libération d'une app arrêtée…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Освобождение остановившегося приложения…"
+          }
+        }
+      }
+    },
+    "Installing the conversation app. The first time takes a few minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Gesprächs-App wird installiert. Beim ersten Mal dauert es einige Minuten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalando la app de conversación. La primera vez tarda unos minutos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation de l'app de conversation. La première fois prend quelques minutes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устанавливается приложение для разговора. В первый раз это занимает несколько минут."
+          }
+        }
+      }
+    },
+    "Open the conversation": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la conversación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la conversation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть разговор"
+          }
+        }
+      }
+    },
+    "Reachy listens and answers through the conversation app on the robot. The first tap installs it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy hört zu und antwortet über die Gesprächs-App auf dem Roboter. Das erste Tippen installiert sie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy escucha y responde mediante la app de conversación del robot. El primer toque la instala."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy écoute et répond grâce à l'app de conversation du robot. Le premier toucher l'installe."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reachy слушает и отвечает через приложение для разговора на роботе. Первое нажатие устанавливает его."
+          }
+        }
+      }
+    },
+    "Starting the conversation…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch wird gestartet…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando la conversación…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage de la conversation…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запуск разговора…"
+          }
+        }
+      }
+    },
+    "Talk to Reachy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Reachy sprechen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hablar con Reachy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parler à Reachy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поговорить с Reachy"
+          }
+        }
+      }
+    },
+    "The install did not finish.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Installation wurde nicht abgeschlossen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La instalación no terminó."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'installation ne s'est pas terminée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установка не завершилась."
+          }
+        }
+      }
+    },
+    "The robot's app catalogue has no conversation app to install.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der App-Katalog des Roboters hat keine Gesprächs-App zum Installieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El catálogo de apps del robot no tiene una app de conversación para instalar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le catalogue d'apps du robot n'a aucune app de conversation à installer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В каталоге приложений робота нет приложения для разговора."
+          }
+        }
+      }
+    },
+    "What Reachy hears and says while the app runs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Reachy hört und sagt, solange die App läuft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Reachy oye y dice mientras la app funciona."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que Reachy entend et dit tant que l'app tourne."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что Reachy слышит и говорит, пока работает приложение."
           }
         }
       }

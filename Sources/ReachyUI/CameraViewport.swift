@@ -29,6 +29,8 @@ struct CameraViewport: View {
             // the whole viewport, so it lands on the other side (`ViewportView`).
             .padding(pictureInsets)
             .overlay(alignment: .bottomTrailing) { teleopControls }
+            // A picture is watched, not touched, so the display would dim over it.
+            .keepsScreenAwake(session.phase == .streaming)
     }
 
     /// **The status backs itself, because nothing under it can be relied on.**

@@ -56,6 +56,20 @@ extension RobotConnection: RobotAppsClient {
         try await hubJSON(method: "POST", path: "/api/apps/start-app/\(name)")
     }
 
+    /// 400 when a remote session or another app holds the robot.
+    ///
+    /// Daemon 1.9.0 does not mount the `no-evict` route, so a 404 or a 405 for it
+    /// means the plain start, which is the only one that daemon has. That start
+    /// evicts a remote session, so the caller reads the lock first. A 400 is the
+    /// daemon refusing the start, and it never falls back.
+    public func startAppWithoutEvictingRemote(named name: String) async throws -> RobotAppStatus {
+        do {
+            return try await hubJSON(method: "POST", path: "/api/apps/start-app/\(name)/no-evict")
+        } catch let error as ReachyKitError where [404, 405].contains(error.statusCode) {
+            return try await startApp(named: name)
+        }
+    }
+
     public func restartCurrentApp() async throws -> RobotAppStatus {
         try await hubJSON(method: "POST", path: "/api/apps/restart-current-app")
     }

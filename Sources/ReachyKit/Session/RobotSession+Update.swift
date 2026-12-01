@@ -11,6 +11,13 @@ import Foundation
 /// with `--wireless-version` mounts. The relay uses `start_update` on the data channel
 /// (`RelayDaemonUpdateClient`), for a robot that central lists as a Wireless.
 public extension RobotSession {
+    /// True for the whole of ``reconnectAfterUpdate(timeout:pollInterval:)``, between
+    /// attempts too. The first attempt replaces the update screen, and its claim on the
+    /// display went with it, so the connect gate holds the display on with this.
+    var isReconnectingAfterUpdate: Bool {
+        updateReconnectCount > 0
+    }
+
     /// The first daemon that takes `start_update` over the data channel
     /// (pollen-robotics/reachy_mini#1208).
     nonisolated static let relayUpdateFloor = "1.8.2"
@@ -106,6 +113,8 @@ public extension RobotSession {
         timeout: Duration = .seconds(120),
         pollInterval: Duration = .seconds(3)
     ) async -> String? {
+        updateReconnectCount += 1
+        defer { updateReconnectCount -= 1 }
         if let client, let relay = client as? any RelayDaemonUpdateClient {
             return await reconnectOverRelay(client: client, relay: relay, within: Self.relayRestartBudget)
         }

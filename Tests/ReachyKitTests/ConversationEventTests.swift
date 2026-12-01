@@ -1,4 +1,5 @@
 import Foundation
+import ReachyJSON
 @testable import ReachyKit
 import Testing
 
@@ -132,14 +133,86 @@ struct ConversationEventTests {
         )
     }
 
-    /// `_emit_phase` is defined in the app and called from nowhere in it. A client
-    /// that waited on this would wait forever.
-    @Test("the dead phase notification is ignored")
-    func ignoresPhase() {
+    /// App 1.2.0 sends `phase: "ended"` from its go-to-sleep tool, before it stops.
+    @Test("an ended phase decodes with the app's reason")
+    func decodesEndedPhase() {
+        #expect(
+            event(#"{"jsonrpc":"2.0","method":"conversation.phase","params":{"phase":"ended","reason":"sleep"}}"#)
+                == .ended(reason: "sleep")
+        )
+        #expect(
+            event(#"{"jsonrpc":"2.0","method":"conversation.phase","params":{"phase":"ended"}}"#)
+                == .ended(reason: nil)
+        )
+    }
+
+    /// The app sends no other phase today. One that a later app adds must not read as an
+    /// ending, or the screen would close a conversation that goes on.
+    @Test("a phase other than ended is ignored")
+    func ignoresOtherPhases() {
         #expect(
             event(#"{"jsonrpc":"2.0","method":"conversation.phase","params":{"phase":"ready","reason":null}}"#)
                 == nil
         )
+    }
+
+    /// The same number is on the live frame and on that line in `conversation.history`.
+    @Test("a final transcript carries the app's sequence number")
+    func carriesSequence() {
+        #expect(
+            event(
+                #"{"jsonrpc":"2.0","method":"conversation.transcript","#
+                    + #""params":{"role":"assistant","text":"Hi","final":true,"seq":1764420000123}}"#
+            ) == .transcript(ConversationLine(role: .assistant, text: "Hi", sequence: 1_764_420_000_123))
+        )
+    }
+
+    /// A line still being heard has no number, and neither has any line of an older app.
+    @Test("a transcript with no sequence number has none")
+    func sequenceIsOptional() {
+        #expect(
+            event(
+                #"{"jsonrpc":"2.0","method":"conversation.transcript","#
+                    + #""params":{"role":"user","text":"Hel","final":false}}"#
+            ) == .transcript(ConversationLine(role: .user, text: "Hel", isFinal: false))
+        )
+    }
+
+    /// The measurements of app 1.2.0 are for its own page.
+    @Test("latency and voice activity are ignored")
+    func ignoresMeasurements() {
+        #expect(
+            event(#"{"jsonrpc":"2.0","method":"conversation.latency","params":{"e2e_ms":900,"seq":4}}"#) == nil
+        )
+        #expect(
+            event(#"{"jsonrpc":"2.0","method":"conversation.vad","params":{"probability":0.4,"listening":true}}"#)
+                == nil
+        )
+    }
+
+    /// `conversation.history` keeps final lines and latency readings. Only the lines
+    /// belong in a transcript.
+    @Test("a history reply keeps the transcript lines in their order")
+    func decodesHistory() throws {
+        let json = """
+        {"events":[
+          {"method":"conversation.transcript","params":{"role":"user","text":"Hello","final":true,"seq":10}},
+          {"method":"conversation.latency","params":{"e2e_ms":900,"seq":11}},
+          {"method":"conversation.transcript","params":{"role":"assistant","text":"Hi","final":true,"seq":12}},
+          {"method":"conversation.future","params":{"seq":13}}
+        ]}
+        """
+        let reply = try JSONCodec.daemon.decode(ConversationHistoryReply.self, from: Data(json.utf8))
+        #expect(reply.lines == [
+            ConversationLine(role: .user, text: "Hello", sequence: 10),
+            ConversationLine(role: .assistant, text: "Hi", sequence: 12),
+        ])
+    }
+
+    @Test("an empty history reply has no lines")
+    func decodesEmptyHistory() throws {
+        let reply = try JSONCodec.daemon.decode(ConversationHistoryReply.self, from: Data(#"{"events":[]}"#.utf8))
+        #expect(reply.lines.isEmpty)
     }
 
     /// A reply belongs to the caller that sent the request, not to this stream —

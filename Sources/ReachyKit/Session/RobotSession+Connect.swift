@@ -325,6 +325,10 @@ extension RobotSession {
         return false
     }
 
+    package func checkConnection(_ attemptID: UUID) throws {
+        guard isAttemptLive(attemptID) else { throw CancellationError() }
+    }
+
     /// A superseded or cancelled attempt must never write back to the session —
     /// the readiness stage suspends several times, and every resumption is a
     /// chance for a stale attempt to resurrect `.connected`.

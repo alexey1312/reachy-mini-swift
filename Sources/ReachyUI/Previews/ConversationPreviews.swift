@@ -103,6 +103,29 @@ import SwiftUI
     PreviewScene.conversation(.preview(phase: .unavailable(.appStopped)))
 }
 
+// App 1.2.0 says that it ends the conversation before it goes to sleep, so the record
+// says why it stops before the poll notices the app gone.
+#Preview("Conversation — Reachy ended it") {
+    PreviewScene.conversation(
+        .preview(
+            entries: ConversationModel.previewExchange + [
+                TranscriptEntry(
+                    kind: .ended(.conversationEnded),
+                    text: String(localized: .reachy("Reachy ended the conversation and went to sleep."))
+                ),
+            ],
+            phase: .unavailable(.appStopped),
+            keepsHistory: true
+        )
+    )
+}
+
+// An app that keeps its own record gives back what was said before this screen opened,
+// so the empty state may not say those lines are lost.
+#Preview("Conversation — nothing said yet, kept by the app") {
+    PreviewScene.conversation(.preview(keepsHistory: true))
+}
+
 #Preview("Conversation — app not answering") {
     PreviewScene.conversation(.preview(phase: .unavailable(.appUnavailable)))
 }
@@ -199,6 +222,33 @@ import SwiftUI
 }
 
 // Never answered, which is not the same as answered empty.
+// App 1.2.0 adds the language, the long-term memory and the camera below the pickers.
+#Preview("Conversation settings — language, memory and camera") {
+    PreviewScene.conversationVoices(.preview(), settings: .preview())
+}
+
+#Preview("Conversation settings — memory off and empty") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(memory: ConversationMemory(facts: [], capacity: 60, isEnabled: false))
+    )
+}
+
+// A disabled switch says why: the app was started with `--no-camera`.
+#Preview("Conversation settings — camera switched off") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(vision: ConversationVision(isEnabled: false, isForcedOff: true))
+    )
+}
+
+#Preview("Conversation settings — memory could not be read") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(memory: nil, readFailure: "The app could not read its memory file.")
+    )
+}
+
 #Preview("Voice & personality — loading") {
     PreviewScene.conversationVoices(
         .preview(personalities: nil, voices: [], currentVoice: nil, hasLoaded: false)

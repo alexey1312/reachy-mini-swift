@@ -57,6 +57,9 @@ struct DaemonUpdateScreen: View {
         }
         .formStyle(.grouped)
         .navigationTitle(.reachy("Robot update"))
+        // An update is minutes of watching a status line, and the reconnect after the
+        // restart needs this app in front.
+        .keepsScreenAwake(model?.isMonitoring == true)
         .task {
             guard model == nil else { return }
             let model = SystemUpdateModel(session: session)
