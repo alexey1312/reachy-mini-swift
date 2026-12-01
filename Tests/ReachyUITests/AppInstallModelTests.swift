@@ -113,6 +113,46 @@ struct AppInstallModelTests {
         #expect(model.log.entries.contains { $0.message.contains("Collecting reachy-mini") })
     }
 
+    @Test("a second install preserves the first job and its notification")
+    func rejectsConcurrentInstall() async {
+        let client = InstallRobotClient()
+        let session = await connected(client)
+        let first = RobotApp.preview(name: ConversationLaunch.appName)
+        let other = RobotApp.preview(name: "dance")
+        let log = JobEventLog()
+        let (stream, continuation) = AsyncStream.makeStream(of: AppJobMonitor.Event.self)
+        let model = AppInstallModel(session: session, events: { _, _ in
+            client.installed.count == 1 ? stream : events([.finished(.succeeded)])
+        }, notify: { log.record($0) })
+        let install = Task { await model.perform(.install(first)) }
+        continuation.yield(.line("installing"))
+        await waitUntil("the first log entry arrives") { !model.log.entries.isEmpty }
+
+        let result = await model.perform(.install(other))
+        #expect(result == nil)
+        #expect(model.state == .running(.install(first)))
+        #expect(model.log.entries.last?.message == "installing")
+        continuation.yield(.finished(.succeeded))
+        continuation.finish()
+        #expect(await install.value == .succeeded(.install(first)))
+        #expect(client.installed == [first])
+        #expect(log.startCount == 1)
+        #expect(log.results == [.succeeded(detail: nil)])
+        #expect(log.notices.allSatisfy { $0.key.subject == first.name })
+    }
+
+    /// Events that stop with no outcome are a cancelled job. `perform` refuses while busy.
+    @Test("a job that ends with no outcome leaves the model free for the next one")
+    func cancelledJobFreesTheModel() async throws {
+        let client = InstallRobotClient()
+        let model = await AppInstallModel(session: connected(client), events: { _, _ in
+            client.installed.count == 1 ? events([.line("installing")]) : events([.finished(.succeeded)])
+        }, notify: { _ in })
+        let (first, second) = try (Self.app("first"), Self.app("second"))
+        #expect(await model.perform(.install(first)) == .idle)
+        #expect(await model.perform(.install(second)) == .succeeded(.install(second)))
+    }
+
     /// A private Space cannot be installed by posting its `AppInfo` — the daemon
     /// has to fetch it with the token it stores, through its own route.
     @Test("a private Space goes through the route that uses the robot's token")

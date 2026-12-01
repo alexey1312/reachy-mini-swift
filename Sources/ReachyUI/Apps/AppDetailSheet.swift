@@ -306,7 +306,7 @@ struct AppDetailSheet: View {
         return AppIdentityHeader.Primary(
             title: .reachy("Install"),
             systemImage: "arrow.down.circle.fill",
-            isEnabled: !(app.isPrivate && !canInstallPrivately)
+            isEnabled: !install.isBusy && !(app.isPrivate && !canInstallPrivately)
         ) {
             perform(.install(app))
         }
@@ -327,6 +327,7 @@ struct AppDetailSheet: View {
                         Button(.reachy("Update"), systemImage: "arrow.down.circle") {
                             perform(.update(installed))
                         }
+                        .disabled(install.isBusy)
                     }
                     if model.offersStartupApp {
                         Toggle(.reachy("Start on wake-up"), isOn: startupBinding)
@@ -335,11 +336,14 @@ struct AppDetailSheet: View {
                     Button(.reachy("Remove"), systemImage: "trash", role: .destructive) {
                         confirmingRemoval = true
                     }
+                    .disabled(install.isBusy)
                 }
             }
         } footer: {
             actionsFooter {
-                if app.isPrivate, !canInstallPrivately {
+                if install.isBusy {
+                    Text(AppInstallModel.busyCaption)
+                } else if app.isPrivate, !canInstallPrivately {
                     Text(
                         .reachy(
                             // swiftlint:disable:next line_length
@@ -384,8 +388,8 @@ struct AppDetailSheet: View {
     private func perform(_ operation: AppInstallModel.Operation) {
         guard !previewMode else { return }
         Task {
-            await install.perform(operation)
-            await model.reloadInstalled(session: session, after: install.state)
+            guard let result = await install.perform(operation) else { return }
+            await model.reloadInstalled(session: session, after: result)
         }
     }
 }

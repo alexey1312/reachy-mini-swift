@@ -175,8 +175,10 @@ extension TalkModel {
     /// job and its log.
     static func install(with model: AppInstallModel) -> Install {
         { card in
-            await model.perform(.install(card))
-            switch model.state {
+            guard let result = await model.perform(.install(card)) else {
+                return .failed(String(localized: AppInstallModel.busyCaption))
+            }
+            switch result {
             case .succeeded: return .installed
             case .unconfirmed: return .unconfirmed
             case let .failed(_, message): return .failed(message)
