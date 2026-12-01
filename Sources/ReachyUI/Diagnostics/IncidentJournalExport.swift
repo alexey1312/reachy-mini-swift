@@ -41,12 +41,13 @@ struct IncidentJournalExport: Transferable, Sendable {
     }
 
     /// The header names the app and the robot's software first, because a journal is
-    /// read away from the device that wrote it.
+    /// read away from the device that wrote it. The daemon version goes through the
+    /// scrub as every detail does: a local build can carry a host name in its version.
     func text(exportedAt: Date) -> String {
         let header = """
         # Reachy Mini connection journal
         # app: \(app.text ?? Self.missing)
-        # daemon: \(daemonVersion ?? Self.missing)
+        # daemon: \(daemonVersion.map(IncidentScrubber.scrub) ?? Self.missing)
         # link: \(link)
         # exported: \(exportedAt.formatted(.iso8601))
         # incidents: \(incidents.count)

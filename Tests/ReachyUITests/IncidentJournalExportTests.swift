@@ -53,6 +53,21 @@ struct IncidentJournalExportTests {
         #expect(text.hasSuffix("# incidents: 0\n"))
     }
 
+    @Test("a daemon version goes through the scrub, as every detail does")
+    func versionIsScrubbed() {
+        let export = IncidentJournalExport(
+            incidents: [],
+            app: app,
+            daemonVersion: "1.15.1+lab-mini.local",
+            link: "lan"
+        )
+
+        let text = export.text(exportedAt: epoch)
+
+        #expect(text.contains("# daemon: 1.15.1+<host>\n"))
+        #expect(!text.contains("lab-mini"))
+    }
+
     @Test("a LAN session names its kind of link and never its address")
     func linkCarriesNoAddress() {
         let session = RobotSession.preview(address: RobotAddress(host: "192.168.1.42"))

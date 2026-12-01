@@ -46,11 +46,13 @@ extension CentralSignalingTransport {
     }
 
     /// Whether an end of the stream can leave a held session alone. Central that is
-    /// away or busy can. Central that refuses this account cannot: the person has to
-    /// sign in again, and the screen has to say so.
+    /// away or busy can: a 5xx or a 429. Central that refuses this account cannot: the
+    /// person has to sign in again, and the screen has to say so. Any other 4xx is a
+    /// refusal too, and opening the same stream again gets the same answer.
     static func isTransient(_ end: StreamEnd) -> Bool {
         switch end {
-        case .disconnected, .failed(.http), .failed(.rateLimited): true
+        case .disconnected, .failed(.rateLimited): true
+        case let .failed(.http(code)): code >= 500
         case .failed(.noToken), .failed(.unauthorized): false
         }
     }

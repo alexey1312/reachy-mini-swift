@@ -63,8 +63,30 @@ extension SignalingMessage: Codable {
             case sessionLiveness = "session_liveness"
         }
 
-        /// The encoder's half of the round trip. A static function, so the memberwise
-        /// initialiser stays.
+        init(name: String? = nil, hardwareID: String? = nil, installID: String? = nil, sessionLiveness: String? = nil) {
+            self.name = name
+            self.hardwareID = hardwareID
+            self.installID = installID
+            self.sessionLiveness = sessionLiveness
+        }
+
+        /// Central passes each producer's meta on as it arrives, and it lists more
+        /// than Reachy Minis. So a field of another type reads as absent: one odd
+        /// producer must not drop the whole list, and the robot this app asked for with it.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            func text(_ key: CodingKeys) -> String? {
+                (try? container.decodeIfPresent(String.self, forKey: key)) ?? nil
+            }
+            self.init(
+                name: text(.name),
+                hardwareID: text(.hardwareID),
+                installID: text(.installID),
+                sessionLiveness: text(.sessionLiveness)
+            )
+        }
+
+        /// The encoder's half of the round trip.
         static func from(_ producer: Producer) -> Meta {
             Meta(
                 name: producer.name,

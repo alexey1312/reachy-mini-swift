@@ -191,6 +191,7 @@ it is the phase that waits.
   and the producer list on the new stream asks for no second session, because `negotiate` asks only with none held.
   A 5xx or a 429 from central counts as a drop, and a 429 waits the full 8 s at once.
   A missing or refused token still ends the attempt as `.failed`, because only the person can fix it.
+  So does any other 4xx: the same stream gets the same answer, and a retry every 8 s would hide it.
   Before the offer a drop ends the attempt as it always did, because the offer goes to the stream that dropped.
   `CameraSession` has no part in this: the peer connection stays the judge.
   A peer that really dies reports `failed`, the session redials, and that cancels the stream and its wait.
