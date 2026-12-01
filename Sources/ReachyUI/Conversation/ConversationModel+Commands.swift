@@ -239,7 +239,7 @@ extension ConversationModel {
     /// The phase is the one ``noteAppEnded()`` sets, because the app stops next: when the
     /// poll then reports it, nothing is left to add.
     func noteConversationEnded(reason: String?) {
-        hasEndedItself = true
+        endedItselfAt = Date()
         guard phase != .unavailable(.appStopped) else { return }
         phase = .unavailable(.appStopped)
         turn = nil

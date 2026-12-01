@@ -176,7 +176,7 @@ extension ConversationModel {
         case let .level(sample):
             level = sample
         case .opened:
-            hasEndedItself = false
+            endedItselfAt = nil
             settleLive()
         case .closed:
             noteFeedLost()

@@ -1888,7 +1888,10 @@ Its go-to-sleep tool sends `ended` before the sleep move,
 so `noteConversationEnded(reason:)` closes the screen before the running-app poll notices the app gone,
 and the record says that Reachy went to sleep.
 Turns and levels that arrive between that word and the exit are dropped,
-and no later frame makes the conversation live again until the feed opens anew.
+and no later frame makes the conversation live again until the feed opens anew,
+or until the app has had `exitBudget` (30 s) to exit.
+The lapse is for the relay: a new run of the same app opens no new feed there,
+and the poll can miss a stop and a start between two of its reads.
 
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never

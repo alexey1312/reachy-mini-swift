@@ -310,6 +310,23 @@ struct ConversationHistoryTests {
         #expect(model.level == nil)
     }
 
+    /// Over the relay a new run of the same app opens no new feed, and the poll can
+    /// miss the stop and the start. Once the app has had its time to exit, a frame is
+    /// the new run's, and it makes the conversation live.
+    @Test("an ending lapses once the app has had its time to exit")
+    func endingLapsesAfterTheExitBudget() {
+        var configuration = ConversationModel.Configuration()
+        configuration.exitBudget = 0
+        let model = model(configuration: configuration)
+        model.receive(.opened)
+        model.receive(.ended(reason: "sleep"))
+
+        model.receive(.turn(.listening))
+
+        #expect(model.turn == .listening)
+        #expect(model.phase == .live)
+    }
+
     /// The poll then sees the app gone. The record already says where it stops.
     @Test("the app stopping after its ending adds no second ending")
     func oneEndingOnly() {
