@@ -80,7 +80,7 @@ enum SystemUpdateCaption {
             available(current, latest, purpose: purpose)
         case .installing:
             .label(
-                String(localized: .reachy("Installing — this takes a minute or two…")),
+                String(localized: .reachy("Installing — this can take several minutes…")),
                 symbol: "arrow.down.circle",
                 tone: nil
             )

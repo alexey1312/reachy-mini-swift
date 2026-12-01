@@ -1997,5 +1997,7 @@ The update step comes straight after the join, because the robot downloads the u
 - **The previews are in `OnboardingPreviews.swift`**, under "Update":
   available, required, in progress, done and failed.
   No reference from before the step moves, because the step is a new case of `Step`.
-  `Installing — this takes a minute or two…` is the shared caption, and on a factory update it is too short.
+  The shared caption says that an install can take several minutes, and it names no time,
+  because a real update takes 10 to 20 minutes (`docs/research/ble-provisioning.md`).
   The step's explanation does not repeat a time, so the screen does not say two different ones.
+  The joined screen does not say that Bluetooth is no longer needed, because the update step uses it.

@@ -6787,35 +6787,6 @@
         }
       }
     },
-    "Installing — this takes a minute or two…": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird installiert — das dauert ein bis zwei Minuten…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instalando — esto tarda un minuto o dos…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation — cela prend une à deux minutes…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устанавливаем — это займёт минуту-две…"
-          }
-        }
-      }
-    },
     "It is encrypted for the robot before it leaves this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -6957,35 +6928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Он попробовал три раза и сдался — чаще всего дело в неверном пароле."
-          }
-        }
-      }
-    },
-    "It will answer on the network from here on, and Bluetooth is no longer needed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ab jetzt antwortet er im Netzwerk, und Bluetooth wird nicht mehr gebraucht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A partir de ahora responderá en la red y Bluetooth ya no es necesario."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À partir de maintenant il répond sur le réseau, et Bluetooth n'est plus nécessaire."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дальше он будет отвечать по сети, и Bluetooth больше не нужен."
           }
         }
       }
@@ -26996,6 +26938,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "Приложению не удалось связаться с роботом по сети, поэтому оно не может подтвердить обновление. Убедитесь, что телефон в той же сети, что и робот."
+          }
+        }
+      }
+    },
+    "Installing — this can take several minutes…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird installiert — das kann einige Minuten dauern…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalando — esto puede tardar varios minutos…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation — cela peut prendre plusieurs minutes…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устанавливаем — это может занять несколько минут…"
+          }
+        }
+      }
+    },
+    "It will answer on the network from here on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab jetzt antwortet er im Netzwerk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partir de ahora responderá en la red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À partir de maintenant il répond sur le réseau."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дальше он будет отвечать по сети."
           }
         }
       }
