@@ -329,6 +329,7 @@ private final class LimiterSpy: TeleopChannel, @unchecked Sendable {
     func connect() async {}
     func send(_: TeleopTarget) async {}
     func disconnect() async {}
+    func hold() async {}
     func adopt(_: TeleopTarget) async {}
 
     func setLimiter(_ limiter: TargetSlewLimiter) async {

@@ -25,6 +25,9 @@ everything here writes one target, and the daemon clamps it.
   may drive after a move, a wake or an app, and closes the visit on `stop()`, which parks the robot
   once no other surface drives it and this visit moved the head (`hasDriven`).
   `start(_:)` without a session is the preview's path, and it seeds the channel with the driver's own target.
+  `hold()` is what a surface calls when it stands down: it stops the body turning and the channel's walk.
+- **`TeleopDriver.swift` is at SwiftLint's file length limit.**
+  The three ranges are in `TeleopDriver+Limits.swift`, and the next addition needs another such move.
   The rules and the reasons are in "Who holds the head" in `Sources/ReachyUI/AGENTS.md`.
 - **`TeleopHoldCaption.swift` is the one caption here**: why a surface stands down,
   for the Controller screen, the pad over the picture and the TV app alike.

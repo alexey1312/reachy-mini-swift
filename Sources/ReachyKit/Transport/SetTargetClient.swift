@@ -86,6 +86,10 @@ public actor SetTargetClient {
         goal = target
     }
 
+    public func hold() {
+        goal = emitted
+    }
+
     public func adopt(_ pose: Target) {
         goal = pose
         emitted = pose

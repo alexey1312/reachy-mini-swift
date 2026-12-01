@@ -86,6 +86,8 @@ struct TVDriveScreen: View {
         .onChange(of: drives) { _, drives in
             if drives {
                 Task { await driver.readopt() }
+            } else {
+                driver.hold()
             }
         }
         .gamepadTeleop(driver, priority: .screen, standDown: nil, isActive: drives)

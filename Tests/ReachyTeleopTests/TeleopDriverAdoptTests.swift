@@ -173,6 +173,45 @@ extension TeleopDriverTests {
         session.disconnect()
     }
 
+    /// A pad disabled under a thumb cancels its drag with no end, so nothing recentres
+    /// the knob, and the rotation ticker went on turning the body under the hold.
+    @Test("A hold stops rotation and tells the channel to discard its goal")
+    func holdStopsMotion() async throws {
+        let driver = TeleopDriver()
+        let channel = ChannelSpy()
+        try driver.start { channel }
+        driver.apply(.init(x: 1))
+        #expect(driver.bodyYawRate != 0)
+        driver.hold()
+        #expect(driver.bodyYawRate == 0)
+        await waitUntil(channel.holds > 0)
+        #expect(channel.holds == 1)
+        driver.stop()
+    }
+
+    /// The surface holds the driver when it stands down, as the sleep starts here.
+    @Test("A failed pose read cannot reset the robot during sleep")
+    func failedReadDuringSleep() async throws {
+        let read = HeldRead()
+        let robot = DrivenRobot(pose: nil, read: { await read.read() })
+        let session = await robot.connectedSession()
+        let driver = TeleopDriver()
+        try driver.start({ robot.channel }, session: session)
+        await waitUntil(read.isReading)
+        read.answer(.init(yaw: 1))
+        await waitUntil(driver.target.yaw == 1)
+        let adoption = Task { await driver.readopt() }
+        await waitUntil(read.isReading)
+        session.powerTransition = .goingToSleep
+        driver.hold()
+        read.answer(nil)
+        await adoption.value
+        #expect(driver.target.yaw == 1)
+        #expect(robot.channel.sent.isEmpty)
+        driver.stop()
+        session.disconnect()
+    }
+
     private func waitUntil(_ condition: @autoclosure () -> Bool) async {
         let deadline = ContinuousClock.now + .seconds(10)
         while !condition(), ContinuousClock.now < deadline {
@@ -196,8 +235,19 @@ final class ChannelSpy: TeleopChannel, @unchecked Sendable {
         lock.withLock { sentTargets }
     }
 
+    private var holdCount = 0
+
+    var holds: Int {
+        lock.withLock { holdCount }
+    }
+
     func connect() async {}
     func disconnect() async {}
+
+    func hold() async {
+        lock.withLock { holdCount += 1 }
+    }
+
     func setLimiter(_: TargetSlewLimiter) async {}
 
     func send(_ target: TeleopTarget) async {
@@ -221,6 +271,7 @@ private final class HeldRead {
     }
 
     func answer(_ pose: TeleopTarget?) {
+        isReading = false
         continuation?.resume(returning: pose)
         continuation = nil
     }
@@ -232,11 +283,14 @@ private final class DrivenRobot: RobotAPIClient, MovePlaybackClient, TeleopClien
 {
     let channel = ChannelSpy()
     private let pose: TeleopTarget?
+    /// Answers the pose in place of `pose`, so a test can hold the read open.
+    private let read: (@Sendable () async -> TeleopTarget?)?
     private let lock = NSLock()
     private var neutral = 0
 
-    init(pose: TeleopTarget?) {
+    init(pose: TeleopTarget?, read: (@Sendable () async -> TeleopTarget?)? = nil) {
         self.pose = pose
+        self.read = read
     }
 
     var neutralCalls: Int {
@@ -287,6 +341,9 @@ private final class DrivenRobot: RobotAPIClient, MovePlaybackClient, TeleopClien
     }
 
     func teleopPose() async throws -> TeleopTarget? {
-        pose
+        if let read {
+            return await read()
+        }
+        return pose
     }
 }

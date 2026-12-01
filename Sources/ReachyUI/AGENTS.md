@@ -840,6 +840,12 @@ A review against Pollen's app found four gaps, and each one is a rule now.
   (`TeleopHold.caption`, in ReachyTeleop so the TV app shares it).
   When the gate opens again the surface reads the pose again (`TeleopDriver.readopt()`),
   because the move left the head somewhere else; a pose it cannot read falls back to the old reset to neutral.
+- **Standing down also stops what is already moving** (`TeleopDriver.hold()`).
+  A control disabled under a thumb cancels its drag with no end,
+  so the knob stays off centre and the rotation ticker went on turning the body.
+  A slider that jumped also leaves seconds of walk in the pacer.
+  `hold()` stops the ticker, sets the channel's goal to the pose it last sent (`TeleopChannel.hold`),
+  and drops a pose read in flight, so no reset goes out under a sleep.
 - **The pad over the picture reads the session from the environment, not a flag.**
   It asks the session four questions: may it drive and why not, from where, who holds the robot,
   and whether to park on the way out.

@@ -60,27 +60,6 @@ public final class TeleopDriver {
         abs(target.bodyYaw) > Self.turnedThreshold
     }
 
-    /// The URDF's `yaw_body` limit, which is what the daemon clamps `body_yaw` to.
-    ///
-    /// Mirrored here **not** as a safety limit — those stay in the daemon (project
-    /// rule 2) — but because the head's world yaw is computed from this number: a body
-    /// yaw the daemon silently truncates would leave the head cocked by exactly the
-    /// truncation, which is the bug this file exists to fix. It was ±180°, and on a
-    /// real robot that was clipped to about ±105° anyway: the daemon also clamps body
-    /// yaw so `|head_yaw − body_yaw| ≤ 65°`, and this app used to send a head held at
-    /// −40° forever. Composing the head makes that difference `|relativeHeadYaw|`,
-    /// which never exceeds `mapping.headAngle`, so the relative clamp stays inert and
-    /// the whole ±160° is reachable.
-    public static let bodyYawLimit = 160.0 * .pi / 180
-
-    /// The height and antenna sliders' ranges, which a game controller's held buttons
-    /// integrate inside (`steer`). Comfortable ranges rather than safety limits — the
-    /// daemon clamps anyway (project rule 2) — but an integral it truncated would wind
-    /// up: hold "up" for ten seconds and the opposite button would then spend ten
-    /// seconds bringing the head back from somewhere it never went.
-    public nonisolated static let heightLimit = 0.03
-    public nonisolated static let antennaLimit = 150.0 * .pi / 180
-
     /// Whether a push reached an open channel since `start`, which decides whether
     /// leaving parks the robot (`RobotSession.endTeleop`). `adopt(_:)` moves nothing.
     public private(set) var hasDriven = false
@@ -191,6 +170,17 @@ public final class TeleopDriver {
             reset()
             hasDriven = drove
         }
+    }
+
+    /// Stands down when a move, an app or a power change takes the robot. A control
+    /// disabled under a thumb ends its drag with no end event, so the ticker went on
+    /// turning the body. The channel stops at its last pose, and a pose read in flight
+    /// is dropped, not adopted or reset; `readopt()` reads it again after the hold.
+    public func hold() {
+        revision += 1
+        stopRotation()
+        let client = client
+        Task { await client?.hold() }
     }
 
     /// How fast the emitted pose chases `target`. The default is tuned for a thumb;

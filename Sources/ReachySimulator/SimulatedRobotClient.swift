@@ -236,6 +236,9 @@ struct SimulatedTeleopChannel: TeleopChannel {
     /// The simulated robot takes each target as it comes, so there is no pacer to limit.
     func setLimiter(_: TargetSlewLimiter) async {}
 
+    /// Nor a walk to stop.
+    func hold() async {}
+
     /// Nor one to start from a pose: the robot walks from wherever it is.
     func adopt(_: TeleopTarget) async {}
 }

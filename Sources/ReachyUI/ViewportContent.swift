@@ -182,6 +182,8 @@ struct TeleopPadCluster: View {
         .onChange(of: drivesFreely) { _, drives in
             if drives {
                 Task { await driver.readopt() }
+            } else {
+                driver.hold()
             }
         }
         .teleopTakeOverDialog(ownership, session: session)

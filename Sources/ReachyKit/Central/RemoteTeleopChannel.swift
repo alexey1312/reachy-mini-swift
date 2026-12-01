@@ -65,6 +65,10 @@ public actor RemoteTeleopChannel: TeleopChannel {
         goal = target
     }
 
+    public func hold() {
+        goal = emitted
+    }
+
     public func adopt(_ pose: TeleopTarget) {
         goal = pose
         emitted = pose

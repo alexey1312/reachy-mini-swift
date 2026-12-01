@@ -115,8 +115,9 @@
 
         public func disconnect() async {}
 
-        /// A preview paces nothing and starts from no pose.
+        /// A preview paces nothing, holds nothing and starts from no pose.
         public func setLimiter(_: TargetSlewLimiter) async {}
+        public func hold() async {}
         public func adopt(_: TeleopTarget) async {}
     }
 

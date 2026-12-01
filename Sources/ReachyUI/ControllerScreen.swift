@@ -202,6 +202,8 @@ struct ControllerScreen: View {
         .onChange(of: drivesFreely) { _, drives in
             if drives {
                 Task { await driver.readopt() }
+            } else {
+                driver.hold()
             }
         }
         .onDisappear {

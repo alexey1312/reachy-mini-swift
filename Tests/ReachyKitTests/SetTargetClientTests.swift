@@ -100,6 +100,15 @@ struct SetTargetClientTests {
         #expect(await client.advance() == nil)
     }
 
+    @Test("A hold discards the rest of a slider movement")
+    func holdStopsThePacer() async throws {
+        let client = try SetTargetClient(address: RobotAddress(host: "127.0.0.1", port: 9))
+        await client.send(.init(bodyYaw: 1))
+        #expect(await client.advance() != nil)
+        await client.hold()
+        #expect(await client.advance() == nil)
+    }
+
     /// From neutral the same tick would move the body by at most one step of the
     /// limiter, nowhere near 1 rad; from the adopted pose it is a short walk to 1.1.
     @Test("a goal after adopt is walked to from the adopted pose")
