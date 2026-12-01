@@ -69,8 +69,21 @@ extension ConversationModel {
                 merged.append(entry)
             }
         }
+        merged = Self.withoutCutOffLines(merged)
         entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)))
         trim()
+    }
+
+    /// Drops a row still being heard that is not the last row.
+    ///
+    /// Only the last row can be completed by a later frame. A row with rows after it was
+    /// cut off, usually by a feed that dropped mid-sentence, and the app's record holds
+    /// its final line. Kept, it would read as a second utterance beside that line.
+    static func withoutCutOffLines(_ entries: [TranscriptEntry]) -> [TranscriptEntry] {
+        let lastIndex = entries.count - 1
+        return entries.enumerated().compactMap { index, entry in
+            entry.isFinal || index == lastIndex ? entry : nil
+        }
     }
 
     /// Drops a gap marker that the app's record has filled.

@@ -116,6 +116,22 @@ struct ConversationHistoryTests {
         #expect(model.entries.map(\.text) == ["Hello", "Wha"])
     }
 
+    /// The feed dropped in the middle of a sentence, and the app recorded the whole
+    /// sentence while it was down. The cut-off row goes, and the sentence is drawn once.
+    @Test("a row cut off by a drop goes when the record completes it")
+    func dropsACutOffRow() {
+        let model = model()
+        model.receive(.opened)
+        model.receive(.transcript(line("Hi", 1, role: .assistant)))
+        model.receive(.transcript(ConversationLine(role: .user, text: "Good mor", isFinal: false)))
+        model.receive(.closed)
+        model.receive(.opened)
+
+        model.merge(history: [line("Hi", 1, role: .assistant), line("Good morning", 2)])
+
+        #expect(model.entries.map(\.text) == ["Hi", "Good morning"])
+    }
+
     /// The record of an app before 1.2.0 does not exist. The transcript is unchanged,
     /// and the screen goes on saying that lost lines are lost.
     @Test("an app with no history leaves the transcript alone")
