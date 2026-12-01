@@ -33,10 +33,14 @@ your Hugging Face identity, hardware ids, logs, camera or audio.
 The robot sends them, not the app, and the switch **Share anonymous usage data** in Settings turns them off.
 See [Pollen's telemetry documentation](https://huggingface.co/docs/reachy_mini/SDK/telemetry).
 
-**Hugging Face, only if you sign in.** Signing in is optional and drives four features: installing robot apps from
-Hugging Face Spaces, listing robots your account has linked, reaching a robot outside its network through the
-Hugging Face relay,
-and generating a personality (below). The session is between your device and huggingface.co under your own account; the token is stored
+**Hugging Face, only if you sign in.**
+Signing in is optional and drives four features:
+installing robot apps from Hugging Face Spaces,
+listing robots your account has linked,
+reaching a robot outside its network through the Hugging Face relay,
+and generating a personality (below).
+The session is between your device and huggingface.co under your own account;
+the token is stored
 in the system Keychain on your device and can be removed by signing out. See
 [Hugging Face's privacy policy](https://huggingface.co/privacy) for what they do with it.
 
