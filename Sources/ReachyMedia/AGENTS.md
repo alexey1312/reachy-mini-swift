@@ -217,6 +217,14 @@ it is the phase that waits.
   The quick retry used to send it, and so took the camera back about 15 s after an app let go of it;
   a probe would do the same on its own schedule.
   `CameraSessionNegotiationTests` counts the asks through `MediaAcquiring`.
+  **So Try again asks first while the media is released** (`CameraStopCaption` in ReachyUI).
+  The caption names the app when one is known, and the reader confirms or cancels before `retry()` runs.
+  It asks with no app known too: the app poll can be behind, and a program that is not an app can release the media.
+  **Known remainder: `start()` asks nobody.**
+  A camera that opens while an app holds the released media takes it back at once, before a caption can show.
+  When the app holds the camera device itself, the acquire fails, and the caption at `.mediaDidNotStart` names the app.
+  When the app uses only the audio, the acquire succeeds, and the app loses the audio with no word.
+  The fix needs the robot's status before the first subscription, which `CameraSession` does not have.
 - **Over the relay `.stalled` probes three times, and then it gives up** (`CameraSession+Recovery.swift`).
   Each probe is one ask to central, and central rate-limits asks, so the relay cannot probe for ever as the LAN does.
   The waits are the LAN's, 15, 30 and 60 s, and `relayProbeLimit` is 3.
@@ -395,6 +403,13 @@ after a call, and this entry is where to start.
 - Over the relay, make the negotiation fail while the robot stays on central, for example on a network that drops UDP:
   after three probes, a little over three minutes, the caption asks for the robot to be switched off and on.
   Try again then starts a full set of attempts again.
+  With an app running on the robot, the same caption names that app on a line of its own.
+- On the LAN, with the Live tab open, start a robot app that releases the media (`POST /api/media/release`):
+  the camera stops, and the caption names the app.
+  Try again shows "Take the camera back from the app?".
+  Cancel leaves the app with the camera.
+  Take the camera back brings the picture back, and the app loses the camera and the audio.
+  Stop that app without giving the media back: the caption says that a program uses the camera, and Try again still asks.
 - Over the relay, put the app in the background for two minutes while the camera streams, then bring it back.
   A dead link dials again within about 10 s, and Settings › Advanced › Diagnostics notes that the robot did not answer.
   A live link shows no change.

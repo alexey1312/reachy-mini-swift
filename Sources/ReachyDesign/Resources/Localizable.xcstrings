@@ -26449,6 +26449,209 @@
         }
       }
     },
+    "Camera in use": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera belegt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara en uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caméra utilisée"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера занята"
+          }
+        }
+      }
+    },
+    "This app on the robot uses the camera and the audio directly. The video comes back when the app gives them back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App auf dem Roboter verwendet die Kamera und das Audio direkt. Das Video kommt zurück, wenn die App sie wieder freigibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app del robot usa la cámara y el audio directamente. El vídeo vuelve cuando la app los devuelve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app du robot utilise directement la caméra et l'audio. La vidéo revient quand l'app les rend."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приложение на роботе использует камеру и звук напрямую. Видео вернётся, когда приложение их освободит."
+          }
+        }
+      }
+    },
+    "This app was running on the robot when the video stopped, and it can hold the camera. Switch the robot off and then on. Then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App lief auf dem Roboter, als das Video stoppte, und sie kann die Kamera belegen. Schalte den Roboter aus und wieder ein. Versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app se estaba ejecutando en el robot cuando se detuvo el vídeo, y puede estar ocupando la cámara. Apaga el robot y vuelve a encenderlo. Después, inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app tournait sur le robot quand la vidéo s'est arrêtée, et elle peut occuper la caméra. Éteignez le robot, puis rallumez-le. Réessayez ensuite."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приложение работало на роботе, когда видео остановилось, и оно может занимать камеру. Выключите робота и снова включите. Затем попробуйте снова."
+          }
+        }
+      }
+    },
+    "Take the camera back from the app?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera von der App zurückholen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Recuperar la cámara de la app?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la caméra à l'app ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забрать камеру у приложения?"
+          }
+        }
+      }
+    },
+    "The app on the robot uses the camera and the audio now. If you take them back, the app can stop working.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App auf dem Roboter verwendet gerade die Kamera und das Audio. Wenn du sie zurückholst, kann die App aufhören zu funktionieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app del robot está usando la cámara y el audio. Si los recuperas, la app puede dejar de funcionar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app du robot utilise en ce moment la caméra et l'audio. Si vous les reprenez, l'app peut cesser de fonctionner."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение на роботе сейчас использует камеру и звук. Если забрать их, приложение может перестать работать."
+          }
+        }
+      }
+    },
+    "Take the camera back": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera zurückholen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperar la cámara"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la caméra"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забрать камеру"
+          }
+        }
+      }
+    },
+    "A program on the robot uses the camera and the audio directly. The video comes back when the program gives them back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Programm auf dem Roboter verwendet die Kamera und das Audio direkt. Das Video kommt zurück, wenn das Programm sie wieder freigibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programa del robot usa la cámara y el audio directamente. El vídeo vuelve cuando el programa los devuelve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programme du robot utilise directement la caméra et l'audio. La vidéo revient quand le programme les rend."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Программа на роботе использует камеру и звук напрямую. Видео вернётся, когда программа их освободит."
+          }
+        }
+      }
+    },
     "Open the Reachy Mini Flasher page": {
       "extractionState": "manual",
       "localizations": {

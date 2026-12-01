@@ -152,7 +152,7 @@ struct FloatingViewport: View {
     @ViewBuilder
     private var picture: some View {
         if case .floating = model.placement {
-            ViewportContent(model: viewport)
+            ViewportContent(model: viewport, robot: session)
                 // **The window's content is a picture, not a control.** `RobotSceneView`
                 // hangs a `DragGesture(minimumDistance: 0)` off the `RealityView` for
                 // the orbit camera, and in SwiftUI a descendant's gesture beats an

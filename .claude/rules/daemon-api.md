@@ -718,6 +718,14 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
 
 ## Facts
 
+- **`POST /api/media/release` gives the camera and the audio to an app, and it stops the relay first.**
+  The daemon stops the central signaling relay, then the media pipeline,
+  and then sets `media_released` (`daemon/daemon.py:158`, read on 1.15.1).
+  So over the relay a release ends this app's session, and on the LAN the camera stalls.
+  `POST /api/media/acquire` takes the media back from any app, and the app gets no word of it.
+  An app that stops or crashes without an acquire leaves `media_released` true.
+  The stopped camera reads that field: its caption names the app when the session knows one,
+  and Try again asks first (`CameraStopCaption`).
 - **`media/wobbling` and `media/tracking` are write-only, and no route reports whether either is on.**
   `GET /api/media/status` answers `{available, released, no_media}` — that is the media *server*, not these two.
   From 1.15.0 `available` is also false for a pipeline that stopped by itself (#1567).

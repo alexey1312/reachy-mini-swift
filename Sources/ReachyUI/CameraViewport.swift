@@ -19,8 +19,14 @@ struct CameraViewport: View {
     /// before this one starts driving. `nil` leaves them alone, which is what a preview
     /// and the floating window both want.
     var standDown: TeleopStandDown?
+    /// The robot behind the picture, read only while the camera is stopped: its status
+    /// says whether an app took the media, and its last reading names the app. `nil` in
+    /// a preview that hands in none, and then Try again never asks.
+    var robot: RobotSession?
 
     @Environment(\.viewportPictureInsets) private var pictureInsets
+    /// Try again over media that an app holds asks first (`CameraStopCaption`).
+    @State private var confirmsTakeBack = false
 
     var body: some View {
         CameraVideoView(track: session.videoTrack)
@@ -66,22 +72,9 @@ struct CameraViewport: View {
                 systemImage: "video",
                 description: Text(.reachy("The robot has not registered a video stream yet."))
             )
-        case .stalled:
-            stalledStatus
-        case .mediaDidNotStart:
-            // The robot said so at once (daemon 1.15.0), and what frees the camera is on
-            // the robot, so the retry is the reader's to ask for here too.
-            ContentUnavailableView {
-                Label(.reachy("Camera did not start"), systemImage: "video.slash")
-            } description: {
-                Text(
-                    .reachy(
-                        // swiftlint:disable:next line_length
-                        "The robot could not start its camera. Another program on the robot may be using it. Stop that program, then try again."
-                    )
-                )
-            } actions: {
-                Button(.reachy("Try again"), action: session.retry)
+        case .stalled, .mediaDidNotStart:
+            if let caption = CameraStopCaption(phase: session.phase, recovery: session.recovery, robot: robotFacts) {
+                stoppedStatus(caption)
             }
         case let .failed(message):
             ContentUnavailableView(
@@ -94,45 +87,54 @@ struct CameraViewport: View {
         }
     }
 
-    /// The one ending that offers a retry: the session already made its own, so the
-    /// next is the reader's to ask for.
+    /// Read here and not by the host, so a host body does not follow every status poll:
+    /// SwiftUI tracks what this reads only while the camera is stopped.
+    private var robotFacts: CameraRobotFacts {
+        robot.map { CameraRobotFacts(session: $0) } ?? .unknown
+    }
+
+    /// The endings that offer a retry: the session already made its own, so the next is
+    /// the reader's to ask for.
     ///
-    /// **Three captions, because the session stands three ways here.** On the LAN it
-    /// probes until the robot answers, quietly, and says what it always said. Over the
-    /// relay it probes a few times (`.reconnecting`), and then it stops and asks for the
-    /// robot to be switched off and on (`.gaveUp`) — the advice Pollen's own app gives.
-    /// Try again stays in all three.
-    @ViewBuilder
-    private var stalledStatus: some View {
-        switch session.recovery {
-        case .reconnecting:
-            ContentUnavailableView {
-                Label(.reachy("Reconnecting…"), systemImage: "video.badge.ellipsis")
-            } description: {
-                Text(.reachy("The video connection does not work now. The app tries again a few times."))
-            } actions: {
-                Button(.reachy("Try again"), action: session.retry)
+    /// **The session stands several ways here, and `CameraStopCaption` says which.** On
+    /// the LAN it probes until the robot answers, quietly, and says what it always said.
+    /// Over the relay it probes a few times (`.reconnecting`), and then it stops and asks
+    /// for the robot to be switched off and on (`.gaveUp`) — the advice Pollen's own app
+    /// gives. An app that took the robot's media is named, and so is the app that ran
+    /// when a relay session gave up. Try again stays in all of them.
+    ///
+    /// The app's title is runtime text, so it is a line of its own rather than part of a
+    /// sentence, and the sentence under it stays in the catalogue. A caption with no app
+    /// keeps the single `Text` it always had.
+    private func stoppedStatus(_ caption: CameraStopCaption) -> some View {
+        ContentUnavailableView {
+            Label(caption.title, systemImage: caption.symbol)
+        } description: {
+            if let app = caption.app {
+                VStack(spacing: Space.xs) {
+                    Text(verbatim: app)
+                        .fontWeight(.semibold)
+                    Text(caption.detail)
+                }
+            } else {
+                Text(caption.detail)
             }
-        case .gaveUp:
-            ContentUnavailableView {
-                Label(.reachy("Camera unavailable"), systemImage: "video.slash")
-            } description: {
-                Text(
-                    .reachy(
-                        // swiftlint:disable:next line_length
-                        "The video connection did not come back after several tries. Switch the robot off and then on. Then try again."
-                    )
-                )
-            } actions: {
-                Button(.reachy("Try again"), action: session.retry)
+        } actions: {
+            Button(.reachy("Try again")) {
+                if caption.asksBeforeRetry {
+                    confirmsTakeBack = true
+                } else {
+                    session.retry()
+                }
             }
-        case nil:
-            ContentUnavailableView {
-                Label(.reachy("Camera unavailable"), systemImage: "video.slash")
-            } description: {
-                Text(.reachy("The video connection did not finish setting up, even on a second try."))
-            } actions: {
-                Button(.reachy("Try again"), action: session.retry)
+            .confirmationDialog(
+                CameraStopCaption.takeBack.title,
+                isPresented: $confirmsTakeBack,
+                titleVisibility: .visible
+            ) {
+                Button(CameraStopCaption.takeBack.confirm, role: .destructive, action: session.retry)
+            } message: {
+                Text(CameraStopCaption.takeBack.message)
             }
         }
     }

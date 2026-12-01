@@ -58,7 +58,7 @@ struct ViewportView: View {
     @State private var pictureInsets = EdgeInsets()
 
     var body: some View {
-        ViewportContent(model: model, makeTeleop: makeTeleop, standDown: standDown)
+        ViewportContent(model: model, makeTeleop: makeTeleop, standDown: standDown, robot: robotSession)
             .environment(\.headTrackingMayDrive, headTrackingMayDrive)
             .environment(\.viewportPictureInsets, pictureInsets)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
