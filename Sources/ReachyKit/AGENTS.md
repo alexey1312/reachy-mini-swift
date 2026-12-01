@@ -98,6 +98,11 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   `stopRunningAppAndWait()` (`RobotSession+AppRelease`) is the same stop and wait for a screen that owns its
   failure — the hosted JS apps' open (ADR 0006) — so it throws a refusal instead of filing it on `robotError`,
   and it only waits for an app that is already `stopping`, because the daemon refuses a second stop with 400.
+  It reads the daemon first and stops only the app the reader agreed to stop (`stopping:`),
+  because the daemon's stop names no app and another device can replace it.
+  `appForHandover()` is the reading the host plans from: fresh, after the parking that follows an app
+  (`AppLifecycleState.parking`), and a `notConnected` throw when the connection changed,
+  because a disconnect clears `runningApp` and must not read as an app that let go.
 - **An app start is the mirror image of that hand-back, and the daemon does neither end.**
   `apps/start-app/{name}` is **not** behind the `get_backend` dependency, so it answers 200 at a robot with no
   backend at all — the app then dies seconds later on `WSClient.wait_for_connection` — and at a _sleeping_ robot it

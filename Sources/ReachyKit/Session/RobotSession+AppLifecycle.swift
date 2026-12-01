@@ -23,6 +23,10 @@ struct AppLifecycleState: Equatable, Sendable {
     /// about to come back.
     var isRestarting = false
 
+    /// The parking after the last app let go, while it may still run. A handover to
+    /// another source of commands waits for it (`RobotSession.appForHandover`).
+    var parking: Task<Void, Never>?
+
     mutating func claimWakeOwnership(of name: String) {
         wakeOwner = name
     }
@@ -309,6 +313,12 @@ extension RobotSession {
         // `restart-current-app` is stop-then-start behind one request, so the gap
         // between its halves is not an app letting go.
         guard !appLifecycle.isRestarting else { return }
-        Task { await parkAfterApp(ending: current) }
+        // Kept, so a handover can wait for it (`appForHandover`). A second app can end
+        // while the first parking still runs, and the newer task waits for the older.
+        let previousParking = appLifecycle.parking
+        appLifecycle.parking = Task {
+            await parkAfterApp(ending: current)
+            await previousParking?.value
+        }
     }
 }

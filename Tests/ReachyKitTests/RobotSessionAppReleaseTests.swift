@@ -30,6 +30,8 @@ struct RobotSessionAppReleaseTests {
         #expect(released)
         #expect(session.runningApp?.isBusy != true)
         #expect(client.recordedSteps.first == .stopApp)
+        #expect(client.neutralCalls == 1)
+        #expect(!session.isRecentring)
         session.disconnect()
     }
 
@@ -74,6 +76,59 @@ struct RobotSessionAppReleaseTests {
         #expect(!released)
         #expect(session.runningApp?.isBusy == true)
         session.disconnect()
+    }
+
+    @Test("the handover reads an app that started after the last poll")
+    func detectsNewApp() async throws {
+        let client = AppLifecycleClient()
+        let session = await connected(client)
+        defer { session.disconnect() }
+        let started = RobotAppStatus.preview(.running)
+        client.setRunning(started)
+
+        #expect(session.runningApp == nil)
+        #expect(try await session.appForHandover() == started)
+        #expect(client.recordedSteps.isEmpty)
+    }
+
+    @Test("confirmation for the previous app cannot stop its replacement")
+    func keepsReplacementRunning() async throws {
+        let first = RobotAppStatus.preview(.running)
+        let client = AppLifecycleClient(running: first)
+        let session = await connected(client)
+        defer { session.disconnect() }
+        let replacement = RobotAppStatus(app: .preview(name: "replacement"), state: .running)
+        client.setRunning(replacement)
+
+        await #expect(throws: ReachyKitError.daemonBusy) {
+            _ = try await session.stopRunningAppAndWait(stopping: first.app.name)
+        }
+        #expect(!client.recordedSteps.contains(.stopApp))
+        #expect(session.runningApp?.app.name == replacement.app.name)
+    }
+
+    @Test("the handover waits for the last motor command after a stop")
+    func waitsForMotors() async throws {
+        let client = AppLifecycleClient(motorMode: .disabled, sleepMoveReads: 3)
+        let session = await connected(client)
+        defer { session.disconnect() }
+        _ = try await session.startApp(named: AppLifecycle.installedApp)
+
+        #expect(try await session.stopRunningAppAndWait())
+        #expect(client.recordedSteps.last == .motorMode(.disabled))
+    }
+
+    @Test("a disconnect during the stop wait aborts the handover")
+    func disconnectAbortsWait() async {
+        let client = AppLifecycleClient(running: .preview(.stopping))
+        let session = await connected(client)
+        let reads = client.appReadCount
+        let wait = Task { try await session.stopRunningAppAndWait() }
+        await AppLifecycle.waitUntil(client.appReadCount >= reads + 2)
+        session.disconnect()
+
+        await #expect(throws: ReachyKitError.notConnected) { try await wait.value }
+        #expect(!client.recordedSteps.contains(.stopApp))
     }
 
     /// The refusal belongs to the screen that asked, and `robotError` holds the

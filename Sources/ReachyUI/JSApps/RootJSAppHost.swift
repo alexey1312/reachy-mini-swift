@@ -92,7 +92,7 @@ import SwiftUI
                     presenting: question
                 ) { question in
                     Button(question.prompt.confirm, role: .destructive) {
-                        handOver(question.app, url: question.url, stoppingApp: true)
+                        handOver(question.app, url: question.url, stopping: question.prompt.running.name)
                     }
                     Button(.reachy("Cancel"), role: .cancel) {}
                 } message: { question in
@@ -139,28 +139,40 @@ import SwiftUI
 
         private func open(_ app: JSApp, url: URL) {
             guard hosted == nil, !isOpening, question == nil else { return }
-            switch JSAppOpenPlan(runningApp: session.runningApp) {
-            case .open:
-                handOver(app, url: url, stoppingApp: false)
-            case .waitForRelease:
-                handOver(app, url: url, stoppingApp: true)
-            case let .ask(running):
-                question = Question(app: app, url: url, prompt: JSAppOpenPrompt(running: running))
-            }
+            handOver(app, url: url, stopping: nil)
         }
 
         /// The open itself: the app on the robot first when there is one, then the
         /// relay session, then the page.
         ///
+        /// The plan comes from a reading taken now (`RobotSession.appForHandover()`),
+        /// not from the dock's poll, which is up to 15 s old while idle. `approved`
+        /// names the app the reader agreed to stop, nil before anybody asked. Any other
+        /// app is asked about first, so Confirm cannot stop an app that replaced it.
+        ///
         /// The app is stopped while this app's own session is still up, because over
         /// the relay that session is the only way to reach the robot's app manager.
-        private func handOver(_ app: JSApp, url: URL, stoppingApp: Bool) {
+        private func handOver(_ app: JSApp, url: URL, stopping approved: String?) {
             guard hosted == nil, !isOpening else { return }
             isOpening = true
             Task {
                 defer { isOpening = false }
-                if stoppingApp {
-                    switch await JSAppOpenPlan.release({ try await session.stopRunningAppAndWait() }) {
+                let plan: JSAppOpenPlan
+                do {
+                    plan = try await JSAppOpenPlan(runningApp: session.appForHandover())
+                } catch {
+                    failure = RobotSession.message(for: error)
+                    return
+                }
+                if case let .ask(running) = plan, running.name != approved {
+                    question = Question(app: app, url: url, prompt: JSAppOpenPrompt(running: running))
+                    return
+                }
+                if plan != .open {
+                    let release = await JSAppOpenPlan.release {
+                        try await session.stopRunningAppAndWait(stopping: approved)
+                    }
+                    switch release {
                     case .released:
                         break
                     case let .failed(reason):

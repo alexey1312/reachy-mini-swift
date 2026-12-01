@@ -145,15 +145,16 @@ and the daemon refuses a second central session (`robot_busy_local`, `robot_busy
 - **So the host asks before it opens a page over a running Python app** (added 2026-11-30).
   The app and the page would both send the motors commands,
   and nothing on the robot puts the two in order.
-  `JSAppOpenPlan` decides from the session's reading of the robot:
+  `JSAppOpenPlan` decides from a reading of the robot taken at the tap (`RobotSession.appForHandover()`):
   - nothing holds the robot, or the app finished or crashed: the page opens at once;
   - an app runs, starts, or is in a state the daemon has not named before:
     the reader chooses `Stop <app> and open` or **Cancel**;
   - an app is already stopping: the host waits for it and asks nothing,
     because the daemon refuses a second stop with 400.
 
-  The stop is the session's own, `RobotSession.stopRunningAppAndWait()`,
+  The stop is the session's own, `RobotSession.stopRunningAppAndWait(stopping:)`,
   which is `releaseRunningApp()`'s stop and wait with the refusal thrown rather than filed on `robotError`.
+  It stops only the app the reader agreed to stop, and the page waits for the session's parking after it.
   It runs while this app's own session is still up, before the relay is handed over.
   The page opens only once the daemon stops naming the app.
   A refused stop, or a wait that runs out at `appStopTimeout`, keeps the page shut, and an alert says why.

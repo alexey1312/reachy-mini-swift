@@ -1228,9 +1228,13 @@ welcome, name, motors, camera, microphone, speaker, done.
 - **A Python app that holds the robot is stopped first, and only if the reader agrees.**
   Central admits the page beside a running app as a control-only session,
   so the two would send the motors commands at the same time.
-  `JSAppOpenPlan` decides from `session.runningApp`, and `RootJSAppHost` asks with a `confirmationDialog`
-  — `Stop <app> and open` or Cancel — and waits through `RobotSession.stopRunningAppAndWait()`
+  `JSAppOpenPlan` decides from `RobotSession.appForHandover()`, a reading taken at the tap,
+  because the dock's poll is up to 15 s old while idle.
+  `RootJSAppHost` asks with a `confirmationDialog`
+  — `Stop <app> and open` or Cancel — and waits through `RobotSession.stopRunningAppAndWait(stopping:)`
   before it hands the relay over.
+  Confirm names the app it stops, and an app that replaced it is asked about again.
+  The page also waits for the parking that follows the app, so it does not drive the robot under a sleep or a return to zero.
   An app already stopping is waited for with no question; a refused stop or a wait that runs out
   keeps the page shut, with an alert.
   The dialog and the alert capture as nothing, so `JSAppOpenPrompt` holds the words and `JSAppOpenPlanTests` reads them.

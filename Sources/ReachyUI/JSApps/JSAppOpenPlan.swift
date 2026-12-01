@@ -50,7 +50,7 @@ import ReachyKit
         }
 
         /// Stops the app that holds the robot through `stop` — the session's
-        /// `stopRunningAppAndWait()` — and answers whether the page may open.
+        /// `stopRunningAppAndWait(stopping:)` — and answers whether the page may open.
         ///
         /// **Only a slot seen clear opens the page.** A refused stop and a wait that
         /// ran out both leave the app driving the robot, which is the state the
