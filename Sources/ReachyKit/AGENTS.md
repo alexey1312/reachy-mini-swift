@@ -431,3 +431,21 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     429 and 5xx read as `.busy`; a throttled job reading is retried six times on a 3–30 s backoff,
     and the wait between readings follows the Space's `retry_after_ms`, clamped to 1–15 s.
   - The image is 2048 px and about 5 MB; `PersonaAvatarImage` shrinks it to 256 px with ImageIO before it is kept.
+
+- **`Diagnostics/` is the app's own connection journal, and it lives in memory only.**
+  `ConnectionJournal` keeps the last 50 incidents for the life of the process.
+  It writes no file, so it has no `JSONCodec.stored` schema and nothing to migrate.
+  It is `shared`, because a later writer — the relay's recovery, through `note(_:)` — has no path to a root view's state.
+  A test or a preview builds a journal of its own.
+  - **Every detail goes through `IncidentScrubber` and then the 300-character cap, in that order.**
+    A cut first can leave half an address that no pattern recognises.
+    The scrub replaces IPv4 and IPv6 addresses, `.local` host names and `hf_` tokens with placeholders,
+    and it errs towards removing too much: a bare `::` goes, a clock time and a version stay.
+    A note takes the same path as every other detail.
+  - **A kind is a raw value, not words.** `ReachyKit` links no catalogue,
+    so `ConnectionIncidentCaption` in `ReachyUI` names each kind on screen,
+    and the export prints the raw value so that a report reads the same in every language.
+  - `SessionIncidentFeed` is the reducer for `RobotSession.phase`:
+    only `.connected → .unreachable` and back produce an incident.
+    A connect from `.idle` or `.connecting` also writes a note with the link and the daemon version (`connectNote`).
+    The camera's reducer is in `ReachyUI`, because `CameraSession.Phase` is a `ReachyMedia` type.

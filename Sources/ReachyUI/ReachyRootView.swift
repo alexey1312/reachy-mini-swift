@@ -204,6 +204,16 @@ public struct ReachyRootView<Developer: View>: View {
                 remoteLink: remoteLink
             )
         )
+        // The app's own record of its connection, read on Settings › Advanced. On the
+        // LAN the first run's camera step has a link of its own, and its stall counts too.
+        .modifier(
+            RootIncidentFeed(
+                session: session,
+                viewport: viewport,
+                link: remoteLink ?? (session.offersFirstRun ? firstRunLAN.link : nil),
+                journal: .shared
+            )
+        )
         // Outermost, so that the sheets above see it as well.
         #if os(iOS) || os(visionOS)
         .readsWindowScene(into: windowScene)
