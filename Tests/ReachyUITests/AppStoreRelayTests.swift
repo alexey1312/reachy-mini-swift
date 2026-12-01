@@ -141,6 +141,20 @@ struct AppStoreRelayTests {
         #expect(client.starts == ["reachy_mini_radio"])
     }
 
+    @Test("the store remembers a confirmed Talk install on an older relay")
+    func remembersTalkInstall() async {
+        let client = RelayAppsClient()
+        let session = await relayed(client)
+        let store = AppStoreModel(session: session)
+        let model = AppInstallModel(session: session, notify: { _ in })
+        let card = RobotApp.preview(name: ConversationLaunch.appName)
+        let install = TalkModel.install(with: model, store: store)
+
+        #expect(await install(card) == .installed)
+        #expect(store.isInstalled(card))
+        #expect(client.httpOnlyReads == 0)
+    }
+
     /// A failed or unconfirmed install is not an installed app; only the robot's
     /// own "installed" is.
     @Test("an install that did not succeed records nothing")

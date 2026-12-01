@@ -2,7 +2,8 @@ import ReachyDesign
 import ReachyKit
 import SwiftUI
 
-/// Who Reachy is and what it sounds like.
+/// Who Reachy is, what it sounds like, and, from app 1.2.0, the language it listens for,
+/// what it remembers and whether it may look.
 ///
 /// Behind a toolbar item rather than in the control bar: these are configuration rather
 /// than conversation, `personalities.apply` carries a persist decision that needs a row
@@ -15,13 +16,20 @@ struct ConversationVoiceSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.reachyPreviewMode) private var isPreview
     @State private var model: ConversationVoiceModel
+    @State private var settings: ConversationSettingsModel
 
-    init(app: RobotApp, session: RobotSession, model: ConversationVoiceModel? = nil) {
+    init(
+        app: RobotApp,
+        session: RobotSession,
+        model: ConversationVoiceModel? = nil,
+        settings: ConversationSettingsModel? = nil
+    ) {
         self.app = app
         self.session = session
         // Resolved here rather than in a defaulted argument: a default whose value is
         // `@MainActor` compiles in the SwiftPM targets and not in the `Apps/` ones.
         _model = State(initialValue: model ?? ConversationVoiceModel())
+        _settings = State(initialValue: settings ?? ConversationSettingsModel())
     }
 
     var body: some View {
@@ -29,9 +37,10 @@ struct ConversationVoiceSheet: View {
             Form {
                 personalitySection
                 voiceSection
+                ConversationSettingsSections(app: app, session: session, model: settings)
             }
             .formStyle(.grouped)
-            .navigationTitle(.reachy("Voice & personality"))
+            .navigationTitle(.reachy("Conversation settings"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     ReachySheetDismissButton(.done) { dismiss() }
@@ -40,6 +49,7 @@ struct ConversationVoiceSheet: View {
             .task {
                 guard !isPreview else { return }
                 await model.load(app: app, session: session)
+                await settings.load(app: app, session: session)
             }
         }
         .reachySheet()
@@ -57,6 +67,17 @@ struct ConversationVoiceSheet: View {
             .disabled(model.isLocked || model.isBusy)
             Toggle(.reachy("Use it next time too"), isOn: $model.persists)
                 .disabled(model.isLocked)
+            NavigationLink {
+                PersonaListScreen(
+                    app: app,
+                    session: session,
+                    model: PersonaListModel(avatarLibrary: .shared, didChange: {
+                        await model.refresh(app: app, session: session, onPersonalityChange: refreshLanguage)
+                    })
+                )
+            } label: {
+                Text(.reachy("Edit personalities"))
+            }
         } header: {
             Text(.reachy("Personality"))
         } footer: {
@@ -75,9 +96,20 @@ struct ConversationVoiceSheet: View {
             get: { model.personalities?.current },
             set: { selected in
                 guard let selected, selected != model.personalities?.current else { return }
-                Task { await model.apply(personality: selected, app: app, session: session) }
+                Task {
+                    await model.apply(
+                        personality: selected,
+                        app: app,
+                        session: session,
+                        onPersonalityChange: refreshLanguage
+                    )
+                }
             }
         )
+    }
+
+    private func refreshLanguage() async {
+        await settings.personalityChanged(app: app, session: session)
     }
 
     // MARK: Voice
