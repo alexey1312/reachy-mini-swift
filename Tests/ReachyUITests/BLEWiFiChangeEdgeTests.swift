@@ -76,4 +76,29 @@ struct BLEWiFiChangeEdgeTests {
         #expect(wifi.canGoBack == false)
         #expect(wifi.statusIsCurrent == false)
     }
+
+    // MARK: - The PIN session
+
+    /// The prompt says to enter the code and send again. What goes out then must be the
+    /// network the reader sent last, the previous one, and not the one that failed.
+    @Test("a session that ends during the way back keeps the way back in the editor")
+    func keepsTheWayBackWhenTheSessionEnds() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.unjoinable = ["Office": "Secrets were required, but not provided."]
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+        wifi.password = "office-password"
+        await wifi.join()
+        #expect(wifi.canGoBack)
+
+        transport.sessionEnded = true
+        await wifi.goBack()
+
+        #expect(model.stage == .locked)
+        #expect(wifi.phase == .editing)
+        #expect(wifi.ssid == "Home")
+        #expect(wifi.password.isEmpty)
+        #expect(wifi.chosenNetworkIsSaved)
+    }
 }

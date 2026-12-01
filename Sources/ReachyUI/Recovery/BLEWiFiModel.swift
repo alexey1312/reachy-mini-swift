@@ -218,7 +218,12 @@ final class BLEWiFiModel {
             }
         } catch {
             guard (error as? BLECommandError) != .notAuthenticated else {
+                // The editor holds what went out, so "send again" sends the same network:
+                // after "Join the previous network again" that is the previous network.
+                selected = ssid
+                self.password = password
                 phase = .editing
+                settleSelection()
                 onSessionEnded?()
                 return
             }
