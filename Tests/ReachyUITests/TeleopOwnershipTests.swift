@@ -104,6 +104,18 @@ struct TeleopOwnershipTests {
         #expect(ownership.mayDrive(session) == false)
     }
 
+    @Test("A failed stop leaves the pad available to ask about a different app")
+    func replacementCanBeConfirmed() async {
+        let ownership = TeleopOwnership { _, _ in throw Refused() }
+        await ownership.confirm(app, session: running()).value
+        let other = RobotApp.preview(name: "other")
+        let session = RobotSession.preview(runningApp: .init(app: other, state: .running))
+
+        #expect(ownership.caption(session, namesUndecidedApp: false) == nil)
+        #expect(!ownership.mayDrive(session))
+        #expect(ownership.asking?.name == other.name)
+    }
+
     /// The Controller screen asks as it opens, so it is inert under the question too;
     /// the pad over the picture names the app only after a Cancel.
     @Test("the Controller screen names an app it has not asked about yet; the pad does not")

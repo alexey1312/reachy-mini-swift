@@ -112,7 +112,9 @@ final class TeleopOwnership {
             return String(localized: .reachy("Stopping…"))
         }
         guard let app = Self.app(holding: session) else { return nil }
-        if let failure {
+        // Only for the app whose stop failed. Another app that replaced it is still
+        // undecided, and a caption here would disable the touch that asks about it.
+        if declined == app.name, let failure {
             return failure
         }
         guard namesUndecidedApp || declined == app.name else { return nil }

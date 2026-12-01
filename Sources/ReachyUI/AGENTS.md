@@ -875,6 +875,7 @@ A review against Pollen's app found four gaps, and each one is a rule now.
   It reads the daemon first and stops nothing when another app replaced the one the dialog named,
   because the daemon's stop names no app.
   A stop that fails keeps the wake's promise, because the app still runs.
+  A failed stop's caption belongs to its own app, so a replacement app can still be asked about.
   Cancel leaves the surface inert with a caption naming the app, and it does not ask again for that app.
   The Controller screen keeps a Stop the app button under that caption, so a Cancel is not a dead end.
   The game controller and the headphones never take the robot from an app: only a touch asks.
