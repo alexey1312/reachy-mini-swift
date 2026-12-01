@@ -119,7 +119,8 @@ integration is three types with one direction of trust:
   the session has spent its two attempts, and a LAN probe a minute later is nothing a call can wait for.
   **Known remainder: `.failed` is not only a stream that died.** `CameraSession.accept()` sets it
   on its own renegotiation path when the peer cannot be built or a description is refused, and
-  over the relay `CentralSignalingTransport` yields `.failed` routinely. `callMustEnd` treats any
+  over the relay `CentralSignalingTransport` yields `.failed` for every refusal and every refused token
+  (central that is away under a live session no longer counts, #237). `callMustEnd` treats any
   of those as terminal, so a renegotiation the session would have healed from can still end the
   call. Left alone until it is observed; this is where to start if a call dies mid-stream.
 - **The viewport gate reads `keepsSessionAlive`, not `hasActiveCall`.** `activeCall` fills only
@@ -182,6 +183,23 @@ it is the phase that waits.
   It also follows the robot to a new peer id by `install_id` or `hardware_id`,
   because a 1.13 robot registers again after two failed heartbeats,
   and a restart that asked for the old id waited for a producer that never came back.
+- **A drop of central's event stream does not end a session that the robot has offered for (#237).**
+  From the offer on, video, audio and the data channel go between the two peers,
+  and daemon 1.13.0 keeps such a session through a drop of its own central leg (pollen-robotics/reachy_mini#1480).
+  So the transport yields nothing when its stream drops under such a session.
+  It waits 1, 2, 4 and then 8 s, opens the stream again (`CentralSignalingTransport+Recovery.swift`),
+  and the producer list on the new stream asks for no second session, because `negotiate` asks only with none held.
+  A 5xx or a 429 from central counts as a drop, and a 429 waits the full 8 s at once.
+  A missing or refused token still ends the attempt as `.failed`, because only the person can fix it.
+  So does any other 4xx: the same stream gets the same answer, and a retry every 8 s would hide it.
+  Before the offer a drop ends the attempt as it always did, because the offer goes to the stream that dropped.
+  `CameraSession` has no part in this: the peer connection stays the judge.
+  A peer that really dies reports `failed`, the session redials, and that cancels the stream and its wait.
+  A reason-less `endSession` for that session is ignored when the producer said `session_liveness: "peer"`,
+  as the robot ignores it while its link is live; for an older robot it still ends the session.
+  The transport cannot see the data channel, so it trusts the robot's announcement and the peer's own verdict
+  rather than the 12 s idle rule the robot applies.
+  Each drop and each recovery is a note in `ConnectionJournal`.
 - **On the LAN `.stalled` is probed, slowly, until the robot answers.**
   The robot does not say when it is back either,
   and a robot that comes back with its backend still up gives the viewport nothing to rebuild the session on:
