@@ -1915,7 +1915,8 @@ so the references taken before them show only the two pickers.
 **"Talk to Reachy" on the Robot tab is one tap to a conversation** (`RobotTalkSection`, `TalkModel`).
 The order of its steps is `ConversationLaunch` in ReachyKit, so a later Shortcut and the tests share it:
 attach to a conversation that holds the robot, refuse when another app holds it,
-clear an app that ended (once only, because a slot that stays taken is the daemon's `stopping` wedge),
+clear an app that ended in `error` (once only, because a slot that stays taken is the daemon's `stopping` wedge),
+start over an app that is `done`, which the daemon allows and which it refuses to stop,
 install the conversation app when the robot does not list it, then start it.
 **It never stops another app.** Taking the robot from an app somebody started is not a tap's decision,
 so the caption names the app and the reader stops it from the dock.
