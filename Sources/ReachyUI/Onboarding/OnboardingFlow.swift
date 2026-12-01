@@ -37,6 +37,9 @@ struct OnboardingFlow: View {
                     }
                 }
         }
+        // A swipe would close the sheet without `model.cancel()`, and the install task
+        // would go on following the robot for minutes with nobody to see it. Cancel stops it.
+        .interactiveDismissDisabled(model.update?.isBusy == true)
     }
 
     @ViewBuilder
