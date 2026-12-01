@@ -26014,6 +26014,238 @@
         }
       }
     },
+    "This phone has an old pairing with the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Telefon hat eine alte Kopplung mit dem Roboter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono tiene un emparejamiento antiguo con el robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce téléphone a un ancien jumelage avec le robot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом телефоне осталось старое сопряжение с роботом"
+          }
+        }
+      }
+    },
+    "The robot was reset or reinstalled, so it no longer has the pairing that this phone keeps. The phone and the robot cannot connect until the phone forgets that pairing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter wurde zurückgesetzt oder neu installiert und hat die Kopplung, die dieses Telefon noch kennt, nicht mehr. Telefon und Roboter können sich erst verbinden, wenn das Telefon diese Kopplung vergisst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot se restableció o se reinstaló, así que ya no tiene el emparejamiento que guarda este teléfono. El teléfono y el robot no pueden conectarse hasta que el teléfono olvide ese emparejamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a été réinitialisé ou réinstallé, il n'a donc plus le jumelage que ce téléphone conserve. Le téléphone et le robot ne peuvent pas se connecter tant que le téléphone n'a pas oublié ce jumelage."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот был сброшен или переустановлен, поэтому у него больше нет сопряжения, которое хранит этот телефон. Телефон и робот не смогут соединиться, пока телефон не забудет это сопряжение."
+          }
+        }
+      }
+    },
+    "Open Settings, then Bluetooth.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Einstellungen und dann Bluetooth."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Ajustes y luego Bluetooth."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Réglages, puis Bluetooth."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте «Настройки», затем Bluetooth."
+          }
+        }
+      }
+    },
+    "Tap ⓘ beside ReachyMini, or beside the name you gave the robot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf ⓘ neben ReachyMini oder neben dem Namen, den du dem Roboter gegeben hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca ⓘ junto a ReachyMini, o junto al nombre que le diste al robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez ⓘ à côté de ReachyMini, ou à côté du nom que vous avez donné au robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ⓘ рядом с ReachyMini или рядом с именем, которое вы дали роботу."
+          }
+        }
+      }
+    },
+    "Tap \"Forget This Device\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf „Dieses Gerät ignorieren“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca «Omitir este dispositivo»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez « Oublier cet appareil »."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите «Забыть это устройство»."
+          }
+        }
+      }
+    },
+    "Return to this app and tap \"Try again\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehre zu dieser App zurück und tippe auf „Erneut versuchen“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a esta app y toca «Intentar de nuevo»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez dans cette app et touchez « Réessayer »."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернитесь в это приложение и нажмите «Повторить»."
+          }
+        }
+      }
+    },
+    "iOS gives an app no way to remove a pairing, so only you can do this step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS erlaubt einer App nicht, eine Kopplung zu entfernen. Diesen Schritt kannst nur du machen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS no permite que una app elimine un emparejamiento, así que solo tú puedes hacer este paso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ne permet pas à une app de supprimer un jumelage : vous seul pouvez faire cette étape."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS не позволяет приложению удалить сопряжение, поэтому этот шаг можете сделать только вы."
+          }
+        }
+      }
+    },
+    "The robot has this network saved, so the password can stay empty.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat dieses Netzwerk gespeichert, das Passwort kann also leer bleiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot tiene esta red guardada, así que la contraseña puede quedar vacía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a enregistré ce réseau, le mot de passe peut donc rester vide."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот уже сохранил эту сеть, поэтому пароль можно не вводить."
+          }
+        }
+      }
+    },
     "Sound from the robot": {
       "extractionState": "manual",
       "localizations": {

@@ -31,6 +31,8 @@ final class FakeBLETransport: BLETransport, @unchecked Sendable {
     var maximumWriteLength = 512
     var attributeWriteLength = 512
     var writeError: (any Error)?
+    /// What `connect` throws, the way CoreBluetooth fails a link with a stale pairing.
+    var connectError: (any Error)?
     /// Delay inserted inside `write`, so an overlap between two `send` calls is
     /// observable rather than theoretical.
     var writeDelay: Duration = .zero
@@ -55,7 +57,12 @@ final class FakeBLETransport: BLETransport, @unchecked Sendable {
 
     func startScan() throws {}
     func stopScan() {}
-    func connect(_: UUID) async throws {}
+    func connect(_: UUID) async throws {
+        if let connectError {
+            throw connectError
+        }
+    }
+
     func disconnect() {}
     func setNotify(_: Bool, for _: BLECharacteristicID) async throws {}
 

@@ -89,6 +89,9 @@ link-local IPv6). Our rules:
 ## Robot facts
 
 - Wireless AP mode (out of box): SSID `reachy-mini-ap`, password `reachy-mini`, robot IP `10.42.0.1`.
+  Every robot raises the same SSID, so a scan near a robot lists it, and no list of networks to join offers it:
+  `WiFiScanResult.joinable` filters `WiFiStatus.robotHotspotSSID` from the Bluetooth scan and from `/wifi/scan_and_list`.
+  The saved-network list is not filtered, because it shows what the robot has stored.
 - BLE Wi-Fi provisioning, daemon 1.9.0+. Upstream doc:
   `reachy_mini/src/reachy_mini/daemon/app/services/bluetooth/BLE_WIFI_PROVISIONING.md` (maps to CryptoKit X25519 +
   HKDF-SHA256 + AES-GCM). The authority is `bluetooth_service.py` beside it, not the doc — **the doc is wrong about
@@ -122,3 +125,22 @@ link-local IPv6). Our rules:
   read may claim whichever arrives.
 - `WIFI_SCAN` is truncated to 180 bytes (~8–15 SSIDs, no pagination), so manual SSID entry is mandatory, not a
   fallback. The PIN session dies on disconnect; the wrong-PIN lockout survives it.
+- **The status characteristic reads `CONNECTED` before `wlan0` may have its lease.**
+  `get_network_status` gives that mode as soon as any interface other than the hotspot has an IPv4 address,
+  and the value refreshes only every 10 s.
+  So a join waits for `WiFiNetworkStatus.lanAddress`, which is `wlan0`'s address and nothing else's.
+  At the end of the budget a robot without that address has not joined, even when it reads `CONNECTED`:
+  that mode can come from `usb0` alone.
+- **The saved networks come only from `WIFI_STATUS`, and only inside the PIN session.**
+  The characteristic has no names in it. A saved network rejoins with an empty password:
+  the robot runs `nmcli connection up` for a connection it has and ignores the password sent.
+- **A radio that is off parks a scan; it does not fail it.**
+  `CoreBluetoothTransport.startScan` throws only for `.unauthorized` and `.unsupported`,
+  and starts a parked scan on `.poweredOn`.
+- **A stale pairing is a typed error, `BLETransportError.stalePairing`.**
+  The phone keeps keys that a reset robot lost, and iOS reports `CBError.peerRemovedPairingInformation`,
+  or `CBATTError.insufficientAuthentication` / `.insufficientEncryption` on the first encrypted read or write.
+  The robot asks for no encryption, so these mean the old keys.
+  iOS gives an app no way to remove a pairing, so the screens only say how: Settings → Bluetooth → ⓘ → Forget This Device.
+  Daemon 1.14.0 forgets phone pairings at every start, so a robot from 1.14 should not meet this
+  (`docs/research/ble-provisioning.md`).

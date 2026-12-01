@@ -33,6 +33,22 @@ public struct BLEProvisioningTransport: WiFiProvisioningTransport {
         try await networkStatus().status
     }
 
+    /// The status and the address from one read of the characteristic, so the two always
+    /// describe the same moment.
+    public func joinReading() async throws -> WiFiJoinReading {
+        let reading = try await networkStatus()
+        return WiFiJoinReading(status: reading.status, address: reading.lanAddress, reportsAddress: true)
+    }
+
+    /// `WIFI_STATUS`, sent as a command rather than read off the characteristic, for the
+    /// one thing only it carries: the networks the robot has saved. The robot lists them
+    /// only inside a PIN session, so outside one this answers nil — as it does when the
+    /// reply was too long for one notification and arrived cut.
+    public func savedNetworks() async throws -> [String]? {
+        let json = try await pump.send(.wifiStatus).value()
+        return try? JSONCodec.daemon.decode(WiFiStatus.self, from: Data(json.utf8)).known
+    }
+
     /// The characteristic's own reading, which carries the live address that
     /// `WiFiStatus` cannot promise for both channels.
     public func networkStatus() async throws -> WiFiNetworkStatus {

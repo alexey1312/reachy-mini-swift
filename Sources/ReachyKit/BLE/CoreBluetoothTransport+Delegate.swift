@@ -60,7 +60,7 @@ extension CoreBluetoothTransport: CBCentralManagerDelegate {
         didFailToConnect _: CBPeripheral,
         error: (any Error)?
     ) {
-        teardown(reason: error?.localizedDescription ?? "The robot refused the connection.")
+        teardown(after: error, otherwise: "The robot refused the connection.")
     }
 
     public func centralManager(
@@ -69,14 +69,15 @@ extension CoreBluetoothTransport: CBCentralManagerDelegate {
         error: (any Error)?
     ) {
         guard peripheral.identifier == connected?.identifier else { return }
-        teardown(reason: error?.localizedDescription)
+        // `peerRemovedPairingInformation` usually arrives here, just after the connection.
+        teardown(after: error, otherwise: nil)
     }
 }
 
 extension CoreBluetoothTransport: CBPeripheralDelegate {
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
         guard let services = peripheral.services, error == nil else {
-            teardown(reason: error?.localizedDescription ?? "The robot offered no Bluetooth services.")
+            teardown(after: error, otherwise: "The robot offered no Bluetooth services.")
             return
         }
         undiscoveredServices = services.count
@@ -91,7 +92,7 @@ extension CoreBluetoothTransport: CBPeripheralDelegate {
         error: (any Error)?
     ) {
         guard error == nil else {
-            teardown(reason: error?.localizedDescription)
+            teardown(after: error, otherwise: nil)
             return
         }
         absorb(service.characteristics ?? [])
@@ -104,7 +105,7 @@ extension CoreBluetoothTransport: CBPeripheralDelegate {
     ) {
         guard let pending = pendingWrites.removeValue(forKey: characteristic.uuid) else { return }
         if let error {
-            pending.resume(throwing: error)
+            pending.resume(throwing: Self.attributeFailure(error))
         } else {
             pending.resume()
         }
@@ -122,7 +123,7 @@ extension CoreBluetoothTransport: CBPeripheralDelegate {
     ) {
         if let pending = pendingReads.removeValue(forKey: characteristic.uuid) {
             if let error {
-                pending.resume(throwing: error)
+                pending.resume(throwing: Self.attributeFailure(error))
             } else {
                 pending.resume(returning: characteristic.value ?? Data())
             }
@@ -141,7 +142,7 @@ extension CoreBluetoothTransport: CBPeripheralDelegate {
     ) {
         guard let pending = pendingNotifies.removeValue(forKey: characteristic.uuid) else { return }
         if let error {
-            pending.resume(throwing: error)
+            pending.resume(throwing: Self.attributeFailure(error))
         } else {
             pending.resume()
         }

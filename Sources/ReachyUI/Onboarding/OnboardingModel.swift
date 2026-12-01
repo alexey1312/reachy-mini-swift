@@ -118,8 +118,10 @@ final class OnboardingModel {
         nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A network the robot has saved needs no password: the robot joins it again with the
+    /// one it keeps, and ignores what is sent.
     var canJoin: Bool {
-        !isBusy && !ssid.isEmpty && !password.isEmpty
+        !isBusy && !ssid.isEmpty && (!password.isEmpty || robotHasSavedNetwork)
     }
 
     /// Back is only offered where going back means something: once the password is on its
@@ -222,6 +224,8 @@ final class OnboardingModel {
             selectedSSID = nil
             errorMessage = session.lastError
         }
+        // Only for the password rule. A robot that does not answer asks for a password.
+        await session.refreshSavedNetworks()
     }
 
     func join() async {
@@ -259,6 +263,14 @@ final class OnboardingModel {
 
     func continueAfterJoin() {
         step = .handoff
+    }
+
+    /// The person removed the old pairing in Settings: drop what is left of the link and
+    /// look for the robot again. The scan clears the link's `pairingIsStale`.
+    func scanAgain() {
+        session?.disconnect()
+        step = .scan
+        retryScan()
     }
 
     /// Drops Bluetooth and hands the robot over to the LAN sweep. The hardware id is

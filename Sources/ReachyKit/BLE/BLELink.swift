@@ -24,7 +24,8 @@ public final class BLELink {
 
     public struct Configuration: Sendable {
         /// Covers the robot's own budget: `nmcli` makes three attempts, each settling
-        /// for 2 s and pausing 3 s afterwards.
+        /// for 2 s and pausing 3 s afterwards. The wait for the address shares it, so a
+        /// wrong password still gives up after one minute.
         public var joinTimeout: Duration = .seconds(60)
         public var joinPollInterval: Duration = .seconds(2)
 
@@ -45,6 +46,12 @@ public final class BLELink {
     /// Always incomplete — the robot caps its reply at 180 bytes — so a screen offering
     /// this list must also offer manual entry.
     public private(set) var networks: [String] = []
+    /// The networks the robot has saved, which it joins again with the password it keeps.
+    /// Nil until read inside the PIN session, and after a read that failed.
+    public private(set) var savedNetworks: [String]?
+    /// The phone keeps a pairing that the robot no longer has, so nothing over Bluetooth
+    /// works until the person removes it in Settings. The next scan or connect clears it.
+    public private(set) var pairingIsStale = false
     public internal(set) var lastError: String?
 
     /// What one command can carry over the current link, beside what CoreBluetooth would
@@ -71,6 +78,9 @@ public final class BLELink {
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
     private var verifiedPIN: String?
+    /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
+    /// it, so it never reads from a link that it did not start on.
+    private var joinWait: Task<WiFiJoinOutcome, any Error>?
 
     public init(
         transport: any BLETransport = CoreBluetoothTransport(),
@@ -85,11 +95,13 @@ public final class BLELink {
 
     @discardableResult
     public func startScan() -> Bool {
+        // A new scan is a new attempt: the person may have removed the old pairing since.
+        pairingIsStale = false
         do {
             try transport.startScan()
             return true
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
             return false
         }
     }
@@ -99,12 +111,15 @@ public final class BLELink {
     }
 
     public func connect(to id: UUID) async -> Bool {
+        endJoinWait()
         phase = .connecting
         lastError = nil
         // A new link is a new session: the robot dropped the old one on disconnect and
         // kept any lockout, which is the asymmetry `BLEPinSession` exists to model.
         pin.invalidate()
         verifiedPIN = nil
+        savedNetworks = nil
+        pairingIsStale = false
         do {
             try await transport.connect(id)
             try await pump.prepare()
@@ -116,9 +131,8 @@ public final class BLELink {
             phase = .connected
             return true
         } catch {
-            let reason = Self.message(for: error)
-            phase = .failed(reason)
-            lastError = reason
+            note(error)
+            phase = .failed(Self.message(for: error))
             return false
         }
     }
@@ -147,7 +161,7 @@ public final class BLELink {
             lastError = error.errorDescription
             return false
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
             return false
         }
     }
@@ -158,7 +172,21 @@ public final class BLELink {
             networks = try await provisioning.scanNetworks()
             return true
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
+            return false
+        }
+    }
+
+    /// Reads which networks the robot has saved. Only inside the PIN session: outside it
+    /// the robot leaves the list out, because the list shows where its owner lives.
+    @discardableResult
+    public func refreshSavedNetworks() async -> Bool {
+        do {
+            savedNetworks = try await provisioning.savedNetworks()
+            return savedNetworks != nil
+        } catch {
+            savedNetworks = nil
+            note(error)
             return false
         }
     }
@@ -176,7 +204,13 @@ public final class BLELink {
     /// Names the robot over Bluetooth (`SET_NAME`, daemon 1.10.0). Needs the PIN
     /// session, like every command the robot proxies to its daemon.
     public func rename(to name: String) async throws -> RenameOutcome {
-        let reply = try await pump.send(.setName(name))
+        let reply: BLEReply
+        do {
+            reply = try await pump.send(.setName(name))
+        } catch {
+            note(error)
+            throw error
+        }
         if case .echo = reply {
             return .unsupported
         }
@@ -190,30 +224,39 @@ public final class BLELink {
     /// simply never joined comes back as `.gaveUp`.
     public func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
         guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
-        try await WiFiProvisioning.join(
-            ssid: ssid,
-            password: password,
-            pin: verifiedPIN,
-            using: provisioning
-        )
-        let outcome = try await WiFiProvisioning.awaitJoin(
-            using: provisioning,
-            timeout: configuration.joinTimeout,
-            pollInterval: configuration.joinPollInterval
-        )
+        let outcome: WiFiJoinOutcome
+        do {
+            try await WiFiProvisioning.join(
+                ssid: ssid,
+                password: password,
+                pin: verifiedPIN,
+                using: provisioning
+            )
+            outcome = try await awaitJoinOnThisLink()
+        } catch {
+            // The caller reports the failure. A stale pairing also changes the screen.
+            if !(error is CancellationError) {
+                note(error)
+            }
+            throw error
+        }
         switch outcome {
-        case let .joined(status):
+        case let .joined(status, address):
             networkStatus = status
-            // One more characteristic read, for the address the shared status type has
-            // nowhere to carry — this is what the handoff aims the LAN client at.
-            robotAddress = try? await provisioning.networkStatus().address
+            // From the same read that ended the wait, and what the handoff aims the LAN
+            // client at. Nil replaces the hotspot's address, which the robot has left.
+            robotAddress = address
         case let .gaveUp(last):
             networkStatus = last ?? networkStatus
+            // A failed join removes the network from the robot (`remove_connection`), so
+            // the password it kept is gone too, and the next try needs one.
+            savedNetworks?.removeAll { $0 == ssid }
         }
         return outcome
     }
 
     public func disconnect() {
+        endJoinWait()
         transport.disconnect()
         phase = .idle
     }
@@ -221,17 +264,51 @@ public final class BLELink {
     /// Ends the session for good. The onboarding flow calls this on its way out, which
     /// is also what releases the PIN.
     public func stop() {
+        endJoinWait()
         eventTask?.cancel()
         eventTask = nil
         transport.stopScan()
         transport.disconnect()
         verifiedPIN = nil
         networks = []
+        savedNetworks = nil
         phase = .idle
+    }
+
+    /// Records a failure for the screen. A stale pairing also sets `pairingIsStale`,
+    /// because no retry on this side can clear it.
+    func note(_ error: any Error) {
+        lastError = Self.message(for: error)
+        if (error as? BLETransportError) == .stalePairing {
+            pairingIsStale = true
+        }
     }
 }
 
 private extension BLELink {
+    /// Polls in a task of its own, so that `endJoinWait()` can stop it. Without that, a
+    /// wait that outlives its link reads from the next one, maybe from another robot.
+    func awaitJoinOnThisLink() async throws -> WiFiJoinOutcome {
+        let wait = Task { [provisioning, configuration] in
+            try await WiFiProvisioning.awaitJoin(
+                using: provisioning,
+                timeout: configuration.joinTimeout,
+                pollInterval: configuration.joinPollInterval
+            )
+        }
+        joinWait = wait
+        return try await withTaskCancellationHandler {
+            try await wait.value
+        } onCancel: {
+            wait.cancel()
+        }
+    }
+
+    func endJoinWait() {
+        joinWait?.cancel()
+        joinWait = nil
+    }
+
     func observe() {
         eventTask = Task { [weak self, transport] in
             for await event in transport.events() {
@@ -247,11 +324,16 @@ private extension BLELink {
             availability = value
         case let .discoveredChanged(list):
             discovered = list
-        case let .disconnected(reason):
+        case let .disconnected(reason, failure):
             // The robot drops the PIN session the instant BLE goes; the lockout it keeps.
             pin.invalidate()
             verifiedPIN = nil
             networks = []
+            // The robot lists them only inside the PIN session, which has just ended.
+            savedNetworks = nil
+            if failure == .stalePairing {
+                pairingIsStale = true
+            }
             if phase == .connected {
                 phase = .failed(reason ?? "The robot disconnected.")
             }
@@ -289,6 +371,8 @@ extension BLELink {
             networkStatus: WiFiStatus? = nil,
             robotAddress: String? = nil,
             networks: [String] = [],
+            savedNetworks: [String]? = nil,
+            pairingIsStale: Bool = false,
             lastError: String? = nil,
             failedPINAttempts: Int = 0
         ) -> BLELink {
@@ -302,6 +386,8 @@ extension BLELink {
             link.networkStatus = networkStatus
             link.robotAddress = robotAddress
             link.networks = networks
+            link.savedNetworks = savedNetworks
+            link.pairingIsStale = pairingIsStale
             link.lastError = lastError
             for _ in 0 ..< failedPINAttempts {
                 link.pin.failed()

@@ -3,6 +3,11 @@ import Foundation
 /// The robot's Wi-Fi state, as reported by both `WIFI_STATUS` over BLE and
 /// `GET /wifi/status` over HTTP.
 public struct WiFiStatus: Equatable, Sendable, Decodable {
+    /// The SSID of the access point the robot raises for itself (`HOTSPOT_SSID` in
+    /// `wifi_config.py`). Every robot uses the same one, so a scan near two robots lists
+    /// both, and joining either is never what setting a robot up wants.
+    public static let robotHotspotSSID = "reachy-mini-ap"
+
     public enum Mode: String, Equatable, Sendable {
         case hotspot
         case wlan

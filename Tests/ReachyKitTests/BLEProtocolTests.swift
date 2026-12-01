@@ -196,6 +196,20 @@ struct WiFiNetworkStatusTests {
         #expect(status.address == "192.168.1.42")
     }
 
+    /// The robot reads `CONNECTED` once any interface but the hotspot has an address, so
+    /// the mode alone does not say that `wlan0` has its lease yet.
+    @Test("the LAN address is wlan0's on a joined network, and nothing else's")
+    func readsTheLANAddress() throws {
+        let joined = try #require(WiFiNetworkStatus(parsing: "CONNECTED [usb0] 192.168.7.2 ; [wlan0] 192.168.1.42"))
+        let leasePending = try #require(WiFiNetworkStatus(parsing: "CONNECTED [usb0] 192.168.7.2"))
+        let hotspot = try #require(WiFiNetworkStatus(parsing: "HOTSPOT [wlan0] 10.42.0.1"))
+
+        #expect(joined.lanAddress == "192.168.1.42")
+        #expect(leasePending.lanAddress == nil)
+        #expect(leasePending.address == "192.168.7.2")
+        #expect(hotspot.lanAddress == nil)
+    }
+
     @Test("with no interfaces at all the value is a bare mode, with no bracket section")
     func parsesBareOffline() throws {
         let status = try #require(WiFiNetworkStatus(parsing: "OFFLINE"))

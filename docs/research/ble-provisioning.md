@@ -82,12 +82,29 @@ Daemon 1.14.0 changes what a phone with a stale bond meets (pollen-robotics/reac
 The agent now answers `RequestAuthorization`, and the service forgets every bonded peer that is not an input or audio
 device each time it starts, so a phone's automatic re-pairing goes through.
 Before it, BlueZ refused to pair again with a peer it held keys for, and only forgetting the robot on the phone helped.
-This app has no words for that case: `CoreBluetoothTransport` puts `error.localizedDescription` on the screen.
 An iOS app cannot remove a bond for the person, so on an older robot the way out is Settings → Bluetooth.
 Pollen's mobile app shows a "Forget the old pairing" screen for it (reachy_mini_mobile_app#137), and has not run it on iOS.
 
+This app calls that case a stale pairing.
+`CoreBluetoothTransport.reportsStalePairing` reads three codes as one:
+`CBError.peerRemovedPairingInformation` on a failed connection or a drop,
+and `CBATTError.insufficientAuthentication` or `.insufficientEncryption` on a read, a write or a subscription.
+The robot's GATT service asks for neither authentication nor encryption,
+so on this link those two codes mean the old keys.
+The transport fails every waiter with `BLETransportError.stalePairing`,
+and the drop event carries it, so `BLELink.pairingIsStale` is set wherever it arrives.
+Onboarding and the recovery console then show the steps in Settings in place of whatever step was on screen,
+and "Try again" scans afresh, which clears the flag.
+Which of the three codes iOS really sends is the open half.
+
 - [ ] A stale bond on a 1.14 robot: setup connects with no step in Settings.
-- [ ] A stale bond on a 1.13 robot: what `CBError` arrives, and what the screen says.
+- [ ] A stale bond on a 1.13 robot: which code arrives, and in which callback.
+      Expected: `peerRemovedPairingInformation` in `didDisconnectPeripheral` just after the connection,
+      and the "This phone has an old pairing with the robot" screen in onboarding and in the recovery console.
+      A code that is not one of the three shows the old system sentence instead, and needs a line in
+      `reportsStalePairing`.
+- [ ] Follow the four steps on that screen, tap "Try again", and the robot connects.
+      The (i) row in Settings shows `ReachyMini`, or the name a 1.15 robot advertises.
 - [ ] A factory robot on daemon 1.8.x, which is below `DaemonCompatibilityPolicy.minimumVersion`:
       the connect ends on `DaemonUpdateScreen`, and the update completes.
       Pollen reports that OS image v0.2.6 ships 1.8.2 and v0.2.7 ships 1.8.3, and that sign-in fails on them
@@ -96,6 +113,44 @@ Pollen's mobile app shows a "Forget the old pairing" screen for it (reachy_mini_
 
 If the serial number label no longer matches the board, the PIN comes from `dfu-util -l` on the robot:
 it is the last five digits of the `serial` field of the `Reachy Mini Audio DFU` lines (#1510).
+
+## Since the Bluetooth hardening
+
+Four more changes, written against the stubs and the daemon source only.
+
+- **The robot's own hotspot is not offered.**
+  `WiFiScanResult.joinable` drops `reachy-mini-ap` (`WiFiStatus.robotHotspotSSID`) from the Bluetooth scan,
+  and `RobotConnection.scanNetworks` applies the same filter to `POST /wifi/scan_and_list` for Settings.
+  The saved-network list in Settings is not filtered: it shows what the robot has stored.
+- **A join waits for `wlan0`'s address.**
+  `get_network_status` reads `CONNECTED` as soon as any interface other than the hotspot has an IPv4 address,
+  so the mode can arrive before `wlan0` has its lease.
+  `awaitJoin` now polls until `WiFiNetworkStatus.lanAddress` is there, inside the same 60 s budget,
+  and takes the address from the same read.
+  At the end of the budget a robot without `wlan0`'s address has not joined, and the join gives up.
+  It can read `CONNECTED` all the same, because another interface such as `usb0` has an address,
+  and then the mode says nothing about Wi-Fi.
+  The budget stays at 60 s, so a wrong password still gives up after one minute.
+  The characteristic refreshes only every 10 s (`update_network_status`), so the address can lag the lease by that much.
+- **A switched-off radio parks the scan.**
+  `startScan` throws only for `.unauthorized` and `.unsupported`.
+  With the radio off it keeps `wantsScan`, and the scan starts on `.poweredOn`.
+  The scan step already said to turn Bluetooth on and that the list fills in, and now that is true.
+- **A saved network rejoins with an empty password.**
+  The status characteristic carries no network names, so the network step sends `WIFI_STATUS`,
+  which lists `known` only inside the PIN session (`_wifi_status`).
+  The robot runs `nmcli connection up` for a connection it already has and ignores the password (`setup_wifi_connection`).
+  A reply longer than one notification arrives cut, fails to decode, and the password is asked for again.
+  A join that fails removes the network from the robot (`remove_connection`),
+  so the link drops it from the list, and the next try asks for a password.
+
+- [ ] Scan near a robot in hotspot mode, and near two robots: `reachy-mini-ap` is not in the list, in onboarding or in Settings.
+- [ ] A real join: the handoff carries the robot's DHCP address, and the LAN client connects to it at once.
+- [ ] Turn Bluetooth off, open onboarding, turn Bluetooth on from Control Centre: the list fills in with no tap.
+      The same in the recovery console.
+- [ ] Choose a network the robot has saved, leave the password empty, and send: the robot rejoins it.
+      Choose one it has not saved: "Send to the robot" stays disabled until a password is typed.
+- [ ] How long the `WIFI_STATUS` reply is with five saved networks, against the negotiated MTU.
 
 ## Recovery scripts
 

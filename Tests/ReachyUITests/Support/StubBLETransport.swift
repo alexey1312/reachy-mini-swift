@@ -18,6 +18,8 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     private var connects: [UUID] = []
     private var disconnects = 0
     private var journalStarts = 0
+    private var scanRequests = 0
+    private var queuedStatuses: [String] = []
 
     var availability: BLEAvailability = .ready
     var discovered: [BLEPeripheralSnapshot] = []
@@ -30,6 +32,15 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     /// accepted. Left nil, the robot never comes up — which is what a wrong Wi-Fi
     /// password looks like from here.
     var networkStatusAfterJoin: String?
+    /// Read back one per read of the network-status characteristic once a sealed password
+    /// has been accepted. The last one stays, the way the robot's value stays between refreshes.
+    var networkStatusesAfterJoin: [String] = []
+    /// The networks `WIFI_STATUS` lists. Nil echoes the command back, so the read fails.
+    var savedNetworks: [String]?
+    /// What `connect` throws, the way CoreBluetooth fails a link with a stale pairing.
+    var connectError: (any Error)?
+    /// What every command write throws, the way CoreBluetooth fails one with a stale pairing.
+    var writeError: (any Error)?
     /// Handed out one per `JOURNAL_READ`, then empty — which is what a quiet robot reads
     /// back, not an error.
     var journalChunks: [String] = []
@@ -50,6 +61,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         values[.availableCommands] = availableCommands
     }
 
+    /// The robot this stub is: change it between two connects to stand in for another one.
+    var hardwareID: String? {
+        get { lock.withLock { values[.hardwareID] } }
+        set { lock.withLock { values[.hardwareID] = newValue } }
+    }
+
     var writtenCommands: [String] {
         lock.withLock { writes }
     }
@@ -66,16 +83,38 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         lock.withLock { journalStarts }
     }
 
+    var scanRequestCount: Int {
+        lock.withLock { scanRequests }
+    }
+
+    /// An event emitted before the link subscribes is lost, so a test waits on this first.
+    var isObservingEvents: Bool {
+        lock.withLock { eventContinuation != nil }
+    }
+
+    func emit(_ event: BLETransportEvent) {
+        lock.withLock { eventContinuation }?.yield(event)
+    }
+
     func advertise(_ peripherals: [BLEPeripheralSnapshot]) {
         discovered = peripherals
         lock.withLock { eventContinuation }?.yield(.discoveredChanged(peripherals))
     }
 
-    func startScan() throws {}
+    /// The real adapter's rule, so a test of the flow fails with it.
+    func startScan() throws {
+        guard !CoreBluetoothTransport.refusesScan(in: availability) else {
+            throw BLETransportError.unavailable(availability)
+        }
+        lock.withLock { scanRequests += 1 }
+    }
 
     func stopScan() {}
 
     func connect(_ id: UUID) async throws {
+        if let connectError {
+            throw connectError
+        }
         lock.withLock { connects.append(id) }
     }
 
@@ -86,6 +125,9 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     func setNotify(_: Bool, for _: BLECharacteristicID) async throws {}
 
     func write(_ payload: Data, to _: BLECharacteristicID) async throws {
+        if let writeError {
+            throw writeError
+        }
         let command = String(bytes: payload, encoding: .utf8) ?? ""
         lock.withLock {
             writes.append(command)
@@ -95,6 +137,9 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
 
     func read(_ characteristic: BLECharacteristicID) async throws -> Data {
         try lock.withLock {
+            if characteristic == .networkStatus, !queuedStatuses.isEmpty {
+                values[.networkStatus] = queuedStatuses.removeFirst()
+            }
             let text = characteristic == .response ? response : values[characteristic]
             guard let text else { throw BLETransportError.characteristicMissing(characteristic) }
             return Data(text.utf8)
@@ -152,6 +197,10 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         if command == "WIFI_SCAN" {
             return scanReply
         }
+        if command == "WIFI_STATUS", let savedNetworks {
+            let list = savedNetworks.map { "\"\($0)\"" }.joined(separator: ",")
+            return #"{"mode":"hotspot","connected":null,"known":[\#(list)],"error":null}"#
+        }
         if namesItself, let name = command.dropPrefixIfPresent("SET_NAME ") {
             return "OK: Named \(name)"
         }
@@ -162,6 +211,7 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             if let joined = networkStatusAfterJoin {
                 values[.networkStatus] = joined
             }
+            queuedStatuses = networkStatusesAfterJoin
             return "OK: Connecting"
         }
         return "ECHO: \(command)"

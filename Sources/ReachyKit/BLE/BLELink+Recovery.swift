@@ -14,7 +14,7 @@ public extension BLELink {
             _ = try await pump.send(.journalStart).value()
             return true
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
             return false
         }
     }
@@ -29,7 +29,7 @@ public extension BLELink {
         do {
             return try await pump.send(.journalRead).value()
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
             return nil
         }
     }
@@ -56,7 +56,7 @@ public extension BLELink {
             guard let text = String(bytes: raw, encoding: .utf8) else { return [] }
             return BLERecoveryScript.parse(text)
         } catch {
-            lastError = Self.message(for: error)
+            note(error)
             return []
         }
     }

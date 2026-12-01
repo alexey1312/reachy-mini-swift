@@ -16,11 +16,15 @@ struct BLEConsoleScreen: View {
 
     var body: some View {
         Group {
-            switch model.stage {
-            case .scanning, .connecting:
-                linkSetup
-            case .locked, .unlocked:
-                journal
+            if model.pairingIsStale {
+                stalePairing
+            } else {
+                switch model.stage {
+                case .scanning, .connecting:
+                    linkSetup
+                case .locked, .unlocked:
+                    journal
+                }
             }
         }
         .navigationTitle(.reachy("Recovery"))
@@ -89,6 +93,29 @@ struct BLEConsoleScreen: View {
             if let error = model.errorMessage {
                 Section {
                     Text(error).font(Typography.detail).foregroundStyle(Tone.danger.style)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// The robot can say so on connect or with a drop later, so this replaces either stage.
+    private var stalePairing: some View {
+        Form {
+            Section {
+                Text(
+                    .reachy(
+                        // swiftlint:disable:next line_length
+                        "The robot was reset or reinstalled, so it no longer has the pairing that this phone keeps. The phone and the robot cannot connect until the phone forgets that pairing."
+                    )
+                )
+            } header: {
+                Text(.reachy("This phone has an old pairing with the robot"))
+            }
+            StalePairingSteps()
+            Section {
+                Button(.reachy("Try again")) {
+                    model.scanAgain()
                 }
             }
         }
