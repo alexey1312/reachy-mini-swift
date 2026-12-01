@@ -46,6 +46,10 @@ public extension ConversationRPCClient {
         try await call("conversation.say", params: ["text": .string(text)])
     }
 
+    func history() async throws -> [ConversationLine] {
+        try await call("conversation.history", expecting: ConversationHistoryReply.self).lines
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }

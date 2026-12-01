@@ -196,6 +196,53 @@ struct RemoteConversationTests {
         #expect(listing.lockedTo == "noir_detective")
     }
 
+    /// The relay subscribes per method, so a method left out of the list never arrives.
+    @Test("an ended phase arrives over the relay")
+    func relaysEndedPhase() async {
+        let (conversation, fake) = conversation()
+
+        var events = conversation.events().makeAsyncIterator()
+        #expect(await events.next() == .opened)
+        await waitUntil("the channel is being read") { fake.isListening }
+        fake.emit(#"{"jsonrpc":"2.0","method":"conversation.phase","params":{"phase":"ended","reason":"sleep"}}"#)
+
+        #expect(await events.next() == .ended(reason: "sleep"))
+    }
+
+    @Test("the history is asked for with no parameters and read as lines")
+    func readsHistory() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.history() }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"events":["#
+                + #"{"method":"conversation.transcript","params":{"role":"user","text":"Hello","final":true,"seq":3}}"#
+                + #"]}}"#
+        )
+
+        #expect(try await call.value == [ConversationLine(role: .user, text: "Hello", sequence: 3)])
+        let frame = try #require(fake.sent.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        #expect(object["method"] as? String == "conversation.history")
+    }
+
+    /// An app before 1.2.0 has no such method. The transcript reads that as "keeps no
+    /// record", so it has to arrive as the typed failure and not as a sentence.
+    @Test("an app with no history answers method-not-found")
+    func historyOfAnOlderApp() async {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.history() }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found","#
+                + #""data":{"reason":"method_not_found"}}}"#
+        )
+
+        await #expect(throws: ConversationFailure.methodNotFound) { try await call.value }
+    }
+
     /// `voices.list` answers a bare array, unlike every other verb here.
     @Test("the voice list decodes from a bare array")
     func decodesVoices() async throws {

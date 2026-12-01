@@ -512,16 +512,33 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   `personalities.{list,all,load,avatar,save,delete,apply}`, `voices.{list,current,apply}`,
   `profile_tools.{get,save,reset}` and `tool_spaces.{list,add,remove}`.
   This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`).
-  Upstream `main` adds `memory.*`, `language.*` and `vision.*`, which no release carries yet.
-- **`conversation.phase` is dead.** `_emit_phase` is defined in `console.py` and called from nowhere in the Space, so
-  a client that waits for one waits for ever. It is in the broadcast list above only in the sense that the code to
-  send it exists.
-- **`final` is `true` in every transcript frame the app sends.** Checked across every `.py` in the Space:
-  `_emit_transcript` has exactly two call sites, the completed user transcription and
-  `response.output_audio_transcript.done`, and both pass `True`; the parameter defaults to `True` and nothing passes
-  `False`. So one notification is one whole utterance and appending is correct. Handling `false` defensively —
-  replacing the trailing non-final line of that role — costs a branch and covers a fork that streams deltas; do not
-  shape a model around a state that never occurs.
+- **App 1.2.0 (released 2026-11-04) adds a request each for language, memory, vision and the run's history.**
+  Read from the `v1.2.0` tag, not measured on a robot.
+  `language.get`/`set {language, scope}` (`set` restarts the voice backend),
+  `memory.list` → `{facts: [{id, text, createdAt}], max_facts, enabled}`,
+  `memory.forget {id | query}`, `memory.clear`, `memory.set_enabled {enabled}`,
+  `vision.get`/`set {enabled}` → `{enabled, forced_off}` (registered only when the tool dependencies are there),
+  and `conversation.history` → `{events: [{method, params}]}`.
+  `conversation.status` also answers `personality`, `voice`, `language`, `memory_enabled`, `vision_enabled`
+  and `has_hf_connection`.
+  The app needs `reachy-mini>=1.11.0` in its own venv.
+- **`conversation.phase` is live from app 1.2.0, with one phase.**
+  The go-to-sleep tool sends `{phase: "ended", reason: "sleep"}` before the sleep move and before the app stops
+  (`main.py`, `emit_phase`).
+  Up to 1.1 the emitter existed and nothing called it.
+  `ConversationEvent.ended` carries it, and a phase other than `ended` is ignored.
+- **From app 1.2.0 a transcript frame can be `final: false`.**
+  The user's words are sent while they are spoken, debounced, and each frame carries the whole line so far
+  (`_emit_debounced_partial`).
+  So a caller replaces the trailing non-final line of that role and appends everything else.
+  Up to 1.1 both emission sites passed `True`.
+- **From app 1.2.0 a final line carries `seq`, and `conversation.history` holds the same numbers.**
+  One counter, seeded with wall-clock milliseconds, numbers every recorded event of a run,
+  so the numbers rise and are not consecutive.
+  The history keeps the last 200 final lines and latency readings in memory and loses them when the app stops.
+  A line that is not final has no `seq` and is not recorded.
+  The transcript reads the history on every opening of the feed and joins it to the live lines by `seq`.
+- `conversation.latency` and `conversation.vad` are pushed too, for the app's own page; this client ignores them.
 - **`conversation.say` is not text-to-speech, and it never enters the transcript.** It injects the text as a *user*
   `input_text` item and asks the model to answer it; its own docstring says "Not verbatim TTS (speech-to-speech may
   rephrase)", and only audio transcription emits user transcript entries. So the robot does not read the words out
@@ -545,10 +562,10 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
 - **The error envelope is `{message, data: {reason}}` with a JSON-RPC `code`**, and the `reason` strings are a
   stable contract — `api.js` calls it "the stable reason" and maps about twenty of them to copy. Match those rather
   than inventing any.
-- **There is no initial state to fetch.** `conversation.status` returns backend/connection config, not a turn, and
-  `turn` is push-only and emitted on change. A client attaching mid-conversation legitimately knows nothing until the
-  next transition — `RunningAppCaption` leaves the daemon's "Running" in place, which is the correct answer, not a
-  gap to paper over.
+- **There is no initial turn to fetch.** `conversation.status` returns backend/connection config, not a turn, and
+  `turn` is push-only and emitted on change. A client attaching mid-conversation legitimately knows nothing about the
+  turn until the next transition — `RunningAppCaption` leaves the daemon's "Running" in place, which is the correct
+  answer, not a gap to paper over. The lines said so far are another matter from app 1.2.0: `conversation.history`.
 - **Daemon 1.10.0 relays all of it over the WebRTC DataChannel, and this client uses both paths.**
   `daemon/jsonrpc_relay.py` routes by namespace: `apps.*` it answers itself, **everything else** — `conversation.*`,
   `personalities.*`, `voices.*` — it relays to the running app's `/rpc`. It holds **one** connection to

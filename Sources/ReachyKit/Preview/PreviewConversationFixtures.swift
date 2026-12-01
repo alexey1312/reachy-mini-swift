@@ -48,6 +48,10 @@
 
         func say(_: String) async throws {}
 
+        func history() async throws -> [ConversationLine] {
+            []
+        }
+
         func personalities() async throws -> ConversationPersonalities {
             ConversationPersonalities(
                 choices: ["default", "noir_detective", "victorian_butler"],

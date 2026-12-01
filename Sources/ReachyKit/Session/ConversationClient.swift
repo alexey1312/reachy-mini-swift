@@ -56,6 +56,13 @@ public protocol ConversationChannel: Sendable {
     /// barges in: the app clears whatever is queued for the speaker first.
     func say(_ text: String) async throws
 
+    /// The final lines of this run of the app, oldest first, each with its
+    /// ``ConversationLine/sequence``.
+    ///
+    /// App 1.2.0 and later. An older app answers `-32601`, which arrives as
+    /// ``ConversationFailure/methodNotFound``.
+    func history() async throws -> [ConversationLine]
+
     func personalities() async throws -> ConversationPersonalities
     @discardableResult
     func applyPersonality(named name: String, persist: Bool, force: Bool) async throws -> ConversationApplyResult
@@ -193,6 +200,10 @@ public extension RobotSession {
     /// ``ConversationChannel/say(_:)``.
     func sayInConversation(_ text: String, for app: RobotApp) async throws {
         try await withConversation(for: app) { try await $0.say(text) }
+    }
+
+    func conversationHistory(for app: RobotApp) async throws -> [ConversationLine] {
+        try await withConversation(for: app) { try await $0.history() }
     }
 
     func conversationPersonalities(for app: RobotApp) async throws -> ConversationPersonalities {

@@ -12,12 +12,13 @@ import Foundation
 /// No port is involved either: the daemon derives `ws://127.0.0.1:<port>/rpc` from the
 /// same `custom_app_url` the LAN arm reads, from the other side of the wire.
 struct RemoteConversation: ConversationChannel {
-    /// The three the client consumes. `conversation.activity` and `conversation.phase`
-    /// are deliberately absent — see ``ConversationEvent/decoded(from:)``.
+    /// The four the client consumes. `conversation.activity` is deliberately absent —
+    /// see ``ConversationEvent/decoded(from:)``.
     static let notificationMethods = [
         "conversation.turn",
         "conversation.transcript",
         "conversation.level",
+        "conversation.phase",
     ]
 
     let control: RemoteControlChannel
@@ -54,7 +55,7 @@ struct RemoteConversation: ConversationChannel {
                 }
                 // Every source is drained, unlike `RemoteDaemonLog`, which ends on the
                 // first one because its two are a feed and that feed's own failure.
-                // These three are one conversation: ending on whichever runs dry first
+                // These are one conversation: ending on whichever runs dry first
                 // would take the transcript down at the first quiet moment.
                 await group.waitForAll()
             }
@@ -92,6 +93,10 @@ struct RemoteConversation: ConversationChannel {
 
     func say(_ text: String) async throws {
         try await call("conversation.say", params: ["text": .string(text)])
+    }
+
+    func history() async throws -> [ConversationLine] {
+        try await call("conversation.history", expecting: ConversationHistoryReply.self).lines
     }
 
     func personalities() async throws -> ConversationPersonalities {

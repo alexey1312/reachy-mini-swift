@@ -30,6 +30,9 @@ extension ConversationModel {
         while !Task.isCancelled {
             do {
                 let status = try await readStatus(session, app)
+                // A reading that was on its way when the app ended the conversation
+                // says nothing about now. The ending outranks it.
+                guard !hasEndedItself else { return }
                 backend = status
                 if isStartingUp(status) {
                     phase = .preparing
@@ -37,10 +40,11 @@ extension ConversationModel {
                     continue
                 }
                 isMicrophoneMuted = try await readMicrophone(session, app)
+                guard !hasEndedItself else { return }
                 settle(with: status)
                 return
             } catch {
-                guard !Task.isCancelled, keepWaiting(after: error) else { return }
+                guard !Task.isCancelled, !hasEndedItself, keepWaiting(after: error) else { return }
                 try? await Task.sleep(for: configuration.retryInterval)
             }
         }
@@ -230,6 +234,26 @@ extension ConversationModel {
         offersControls = true
         guard hasTranscript, !isEndedAlready else { return }
         add(TranscriptEntry(kind: .ended(.appStopped), text: String(localized: .reachy("The app stopped here."))))
+    }
+
+    /// The app said that it is ending the conversation itself, before it stops
+    /// (`conversation.phase`, app 1.2.0). The reader learns it now and not from the poll
+    /// that notices the app gone, and learns why.
+    ///
+    /// The phase is the one ``noteAppEnded()`` sets, because the app stops next: when the
+    /// poll then reports it, nothing is left to add.
+    func noteConversationEnded(reason: String?) {
+        endedItselfAt = Date()
+        guard phase != .unavailable(.appStopped) else { return }
+        phase = .unavailable(.appStopped)
+        turn = nil
+        level = nil
+        offersControls = true
+        guard hasTranscript, !isEndedAlready else { return }
+        let text = reason == "sleep"
+            ? String(localized: .reachy("Reachy ended the conversation and went to sleep."))
+            : String(localized: .reachy("Reachy ended the conversation."))
+        add(TranscriptEntry(kind: .ended(.conversationEnded), text: text))
     }
 
     private var isEndedAlready: Bool {
