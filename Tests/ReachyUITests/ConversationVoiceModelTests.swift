@@ -208,6 +208,16 @@ struct ConversationUnavailableViewTests {
         #expect(ConversationUnavailableView.message(for: .live).contains("keeps no transcript"))
     }
 
+    /// The feed can drop before the app answers `conversation.history`. Then nothing is
+    /// known about the lines said since, and the screen claims neither answer.
+    @Test("a drop before the record is known claims nothing about lost lines")
+    func interruptedWithUnknownHistoryClaimsNothing() {
+        let unknown = ConversationUnavailableView.message(for: .interrupted, keepsHistory: nil)
+
+        #expect(unknown != ConversationUnavailableView.message(for: .interrupted, keepsHistory: false))
+        #expect(unknown != ConversationUnavailableView.message(for: .interrupted, keepsHistory: true))
+    }
+
     /// A stopped app is told from an unreachable one, because the actions differ: one is
     /// started again, the other is already running and needs restarting.
     @Test("a stopped app and an unanswering one read differently")

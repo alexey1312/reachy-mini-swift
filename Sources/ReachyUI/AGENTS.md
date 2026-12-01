@@ -1881,6 +1881,9 @@ Clear remembers the last number it removed (`clearedThrough`),
 or the next opening would put the cleared lines back.
 An app that answers `-32601` keeps no record, and `keepsHistory` is then false:
 that is the one case where the empty state still says that the robot keeps no transcript.
+Until the app answers, `keepsHistory` is nil,
+and a feed that drops then says only that it stopped:
+it claims neither that the lines come back nor that they are lost.
 `ConversationHistoryTests` holds the merge, the gaps and Clear.
 
 **The app can say that it ended the conversation itself** (`conversation.phase`, app 1.2.0).
@@ -1888,7 +1891,10 @@ Its go-to-sleep tool sends `ended` before the sleep move,
 so `noteConversationEnded(reason:)` closes the screen before the running-app poll notices the app gone,
 and the record says that Reachy went to sleep.
 Turns and levels that arrive between that word and the exit are dropped,
-and no later frame makes the conversation live again until the feed opens anew.
+and no later frame makes the conversation live again until the feed opens anew,
+or until the app has had `exitBudget` (30 s) to exit.
+The lapse is for the relay: a new run of the same app opens no new feed there,
+and the poll can miss a stop and a start between two of its reads.
 
 **The conversation settings sheet holds the language, the memory and the camera from app 1.2.0.**
 `ConversationSettingsModel` reads each of the three on its own,

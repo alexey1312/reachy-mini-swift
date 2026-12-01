@@ -19,8 +19,10 @@ extension ConversationModel {
             return
         }
         // Each opening owes one reading of the app's own record: the lines said before
-        // this screen listened, and the lines said while the feed was down.
-        var backfill: Task<Void, Never>?
+        // this screen listened, and the lines said while the feed was down. The start
+        // owes one too. The LAN socket says that it opened only with the app's first
+        // frame, and a muted robot that says nothing sends no frame.
+        var backfill: Task<Void, Never>? = Task { await self.backfill(app: app, session: session) }
         defer { backfill?.cancel() }
         for await event in stream {
             guard !Task.isCancelled else { return }
@@ -34,17 +36,44 @@ extension ConversationModel {
 
     /// Reads the lines the app recorded and merges them in.
     ///
-    /// Silent on a failure. An app before 1.2.0 has no such method, and for any other
-    /// failure the feed itself is what reports that the conversation is out of reach.
+    /// An app before 1.2.0 has no such method. A failure on the way (a timeout, a
+    /// dropped socket, a relay that cannot reach the app yet) is tried again a few
+    /// times, because the relay opens its feed only once and no later opening asks
+    /// again. Other failures are silent: the feed itself reports that the conversation
+    /// is out of reach.
     func backfill(app: RobotApp, session: RobotSession) async {
-        do {
-            let history = try await readHistory(session, app)
-            guard !Task.isCancelled else { return }
-            keepsHistory = true
-            merge(history: history)
-        } catch ConversationFailure.methodNotFound {
-            keepsHistory = false
-        } catch {}
+        for attempt in 1 ... Self.historyAttempts {
+            // A reply can be older than a drop that came while it was on its way, so it
+            // can fill only the gaps that were on screen when it was asked for.
+            let gaps = Set(entries.filter { $0.kind == .gap }.map(\.id))
+            do {
+                let history = try await readHistory(session, app)
+                guard !Task.isCancelled else { return }
+                merge(history: history, filling: gaps)
+                keepsHistory = true
+                return
+            } catch ConversationFailure.methodNotFound {
+                keepsHistory = false
+                return
+            } catch {
+                guard attempt < Self.historyAttempts, Self.isLostOnTheWay(error) else { return }
+                do {
+                    try await Task.sleep(for: configuration.retryInterval)
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    /// How many times one opening asks for the record.
+    static let historyAttempts = 5
+
+    private static func isLostOnTheWay(_ error: any Error) -> Bool {
+        switch error as? ConversationFailure {
+        case .timedOut?, .unreachable?, .rejected(_, .appUnavailable?, _)?: true
+        default: false
+        }
     }
 
     /// Puts each recorded line into the transcript once, in the app's order.
@@ -52,39 +81,78 @@ extension ConversationModel {
     /// A line is known by its ``TranscriptEntry/sequence``, which the live frame and the
     /// recorded line share. So a line that arrived live while the history was on its way
     /// is not drawn twice, and a line that Clear removed does not come back.
-    func merge(history: [ConversationLine]) {
+    ///
+    /// The first reading holds what was said before this screen listened. So there, a
+    /// line older than every numbered row on screen goes above all the rows on screen,
+    /// also above a message typed while the reading was on its way. A typed row has no
+    /// number to sort by.
+    ///
+    /// - Parameter gaps: the gap markers this reading can remove, which are the ones on
+    ///   screen when it was asked for. Nil means every marker.
+    func merge(history: [ConversationLine], filling gaps: Set<UUID>? = nil) {
         let recorded = history.compactMap { line in line.sequence.map { (sequence: $0, line: line) } }
         guard !recorded.isEmpty else { return }
         var merged = entries
         let known = Set(merged.compactMap(\.sequence))
+        let olderThanScreen = keepsHistory == true ? nil : merged.compactMap(\.sequence).min() ?? .max
+        var top = 0
         for (sequence, line) in recorded.sorted(by: { $0.sequence < $1.sequence }) {
             guard !known.contains(sequence), sequence > (clearedThrough ?? .min) else { continue }
-            let entry = TranscriptEntry(line)
-            if let index = merged.firstIndex(where: { ($0.sequence ?? .min) > sequence }) {
-                merged.insert(entry, at: index)
-            } else if let last = merged.last, !last.isFinal {
-                // A line still being heard stays last: the recorded one was said before it.
-                merged.insert(entry, at: merged.count - 1)
+            let index: Int
+            if let olderThanScreen, sequence < olderThanScreen {
+                index = top
+                top += 1
             } else {
-                merged.append(entry)
+                index = Self.insertionIndex(for: sequence, in: merged)
             }
+            merged.insert(TranscriptEntry(line), at: index)
         }
-        entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)))
+        merged = Self.withoutCutOffLines(merged)
+        entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)), among: gaps)
         trim()
+    }
+
+    /// Before the first numbered row said after the line. A line still being heard stays
+    /// last, because the recorded line was said before it.
+    static func insertionIndex(for sequence: Int, in entries: [TranscriptEntry]) -> Int {
+        if let index = entries.firstIndex(where: { ($0.sequence ?? .min) > sequence }) {
+            return index
+        }
+        if let last = entries.last, !last.isFinal {
+            return entries.count - 1
+        }
+        return entries.count
+    }
+
+    /// Drops a row still being heard that is not the last row.
+    ///
+    /// Only the last row can be completed by a later frame. A row with rows after it was
+    /// cut off, usually by a feed that dropped mid-sentence, and the app's record holds
+    /// its final line. Kept, it would read as a second utterance beside that line.
+    static func withoutCutOffLines(_ entries: [TranscriptEntry]) -> [TranscriptEntry] {
+        let lastIndex = entries.count - 1
+        return entries.enumerated().compactMap { index, entry in
+            entry.isFinal || index == lastIndex ? entry : nil
+        }
     }
 
     /// Drops a gap marker that the app's record has filled.
     ///
     /// The record is continuous, so when it holds the line before a marker, nothing
     /// final was lost there. A marker whose line before it left the record stays: the
-    /// app keeps 200 events, and what fell out of that window is lost.
-    static func withoutFilledGaps(_ entries: [TranscriptEntry], recorded: Set<Int>) -> [TranscriptEntry] {
+    /// app keeps 200 events, and what fell out of that window is lost. A marker that is
+    /// not among `gaps` stays too: it came after the record was read.
+    static func withoutFilledGaps(
+        _ entries: [TranscriptEntry],
+        recorded: Set<Int>,
+        among gaps: Set<UUID>? = nil
+    ) -> [TranscriptEntry] {
         var lastSequence: Int?
         return entries.filter { entry in
             if let sequence = entry.sequence {
                 lastSequence = sequence
             }
-            guard case .gap = entry.kind, let lastSequence else { return true }
+            guard case .gap = entry.kind, let lastSequence, gaps?.contains(entry.id) ?? true else { return true }
             return !recorded.contains(lastSequence)
         }
     }
@@ -108,7 +176,7 @@ extension ConversationModel {
         case let .level(sample):
             level = sample
         case .opened:
-            hasEndedItself = false
+            endedItselfAt = nil
             settleLive()
         case .closed:
             noteFeedLost()
@@ -160,13 +228,28 @@ extension ConversationModel {
     /// App 1.2.0 sends the user's words while they are spoken, each frame carrying the
     /// whole line so far. Appending those would draw a staircase of growing prefixes
     /// instead of a sentence being written.
+    ///
+    /// A numbered line that the transcript already knows is not new. The app's record can
+    /// arrive before the live frame of the same line, and Clear can remove that line
+    /// between the two. The row still being heard that the line completes goes too.
     func append(_ line: ConversationLine) {
+        if let sequence = line.sequence, isKnown(sequence) {
+            if let last = entries.last, last.isSuperseded(by: line) {
+                entries.removeLast()
+            }
+            return
+        }
         let entry = TranscriptEntry(line)
         if let last = entries.last, last.isSuperseded(by: line) {
             entries[entries.count - 1] = entry
             return
         }
         add(entry)
+    }
+
+    /// Whether the line with this number is on screen, or Clear removed it.
+    private func isKnown(_ sequence: Int) -> Bool {
+        sequence <= (clearedThrough ?? .min) || entries.contains { $0.sequence == sequence }
     }
 
     /// The client's own record of what it sent.
