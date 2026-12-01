@@ -71,7 +71,7 @@ struct ConversationVoiceSheet: View {
                 PersonaListScreen(
                     app: app,
                     session: session,
-                    model: PersonaListModel(avatarStore: .default, didChange: {
+                    model: PersonaListModel(avatarLibrary: .shared, didChange: {
                         await model.refresh(app: app, session: session, onPersonalityChange: refreshLanguage)
                     })
                 )

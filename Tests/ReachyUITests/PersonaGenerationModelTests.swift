@@ -123,9 +123,11 @@ struct PersonaGenerationModelTests {
                 }
                 return Self.png
             },
-            keep: { png, name in
-                kept.pngs.append(png)
-                kept.names.append(name)
+            destination: { name, _ in
+                { png in
+                    kept.pngs.append(png)
+                    kept.names.append(name)
+                }
             }
         )
         if consented, consent == nil {

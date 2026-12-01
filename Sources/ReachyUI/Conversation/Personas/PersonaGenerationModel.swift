@@ -14,7 +14,7 @@ import ReachyKit
 /// and fills the editor; the avatar takes about a minute and may land after the
 /// editor saved, or after it closed. So the draw runs in a task of its own that
 /// holds this model until the Space answers or gives up, and the avatar goes to
-/// whichever personality was saved by then (``saved(as:)``). An avatar that lands
+/// whichever personality was saved by then (``saved(as:robot:)``). An avatar that lands
 /// for nobody is dropped; the Space's gallery copy is gone either way, because the
 /// client discards it as soon as the image is on this device.
 ///
@@ -47,7 +47,8 @@ final class PersonaGenerationModel {
 
     typealias Write = @Sendable (String, [String]) async throws -> GeneratedPersona
     typealias Draw = @Sendable (String, @escaping @Sendable (AvatarProgress) -> Void) async throws -> Data
-    typealias Keep = @MainActor (Data, String) async -> Void
+    typealias Keep = @MainActor (Data) async -> Void
+    typealias Destination = @MainActor (String, String?) -> Keep
 
     var idea = ""
     private(set) var writing: Writing = .idle
@@ -58,11 +59,11 @@ final class PersonaGenerationModel {
     private let consent: PersonaGenerationConsent?
     private let write: Write
     private let draw: Draw
-    private let keep: Keep
+    private let destination: Destination
     /// Counts draws, so the answer to a draw a newer one replaced is dropped.
     private var drawCount = 0
     private var look: String?
-    private var savedName: String?
+    private var keep: Keep?
     private var pending: StickerSpaceClient.PendingAvatar?
     private var isAbandoned = false
 
@@ -71,13 +72,13 @@ final class PersonaGenerationModel {
         consent: PersonaGenerationConsent?,
         write: @escaping Write,
         draw: @escaping Draw,
-        keep: @escaping Keep
+        destination: @escaping Destination
     ) {
         self.signedIn = signedIn
         self.consent = consent
         self.write = write
         self.draw = draw
-        self.keep = keep
+        self.destination = destination
         hasConsented = consent?.isGiven ?? false
     }
 
@@ -86,14 +87,14 @@ final class PersonaGenerationModel {
         signedIn: @escaping @MainActor () -> Bool,
         client: StickerSpaceClient = StickerSpaceClient(),
         consent: PersonaGenerationConsent? = PersonaGenerationConsent(),
-        keep: @escaping Keep
+        destination: @escaping Destination
     ) {
         self.init(
             signedIn: signedIn,
             consent: consent,
             write: { try await client.writePersona(idea: $0, voices: $1) },
             draw: { try await client.drawAvatar(look: $0, progress: $1) },
-            keep: keep
+            destination: destination
         )
     }
 
@@ -153,17 +154,18 @@ final class PersonaGenerationModel {
 
     /// The editor saved the personality under this identifier. An avatar already
     /// here is kept now, and one still being drawn is kept when it lands.
-    func saved(as name: String) async {
-        savedName = name
+    func saved(as name: String, robot: String?) async {
+        let keep = destination(name, robot)
+        self.keep = keep
         if case let .ready(png) = avatar {
-            await keep(png, name)
+            await keep(png)
         }
     }
 
     /// The editor closed without a save. A personality still being written is not
     /// started, and an avatar that lands later is kept for nobody.
     func abandon() {
-        guard savedName == nil else { return }
+        guard keep == nil else { return }
         isAbandoned = true
     }
 
@@ -213,8 +215,8 @@ final class PersonaGenerationModel {
         guard count == drawCount else { return }
         avatar = .ready(png)
         pending = nil
-        if let savedName {
-            await keep(png, savedName)
+        if let keep {
+            await keep(png)
         }
     }
 
@@ -245,7 +247,7 @@ final class PersonaGenerationModel {
                 consent: nil,
                 write: { _, _ in try await Task.sleep(for: .seconds(3600)); throw CancellationError() },
                 draw: { _, _ in try await Task.sleep(for: .seconds(3600)); throw CancellationError() },
-                keep: { _, _ in }
+                destination: { _, _ in { _ in } }
             )
             model.hasConsented = consented
             model.idea = idea

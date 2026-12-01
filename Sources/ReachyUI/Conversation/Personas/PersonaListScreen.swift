@@ -19,7 +19,7 @@ struct PersonaListScreen: View {
     init(app: RobotApp, session: RobotSession, model: PersonaListModel? = nil) {
         self.app = app
         self.session = session
-        _model = State(initialValue: model ?? PersonaListModel(avatarStore: .default))
+        _model = State(initialValue: model ?? PersonaListModel(avatarLibrary: .shared))
     }
 
     var body: some View {
@@ -75,7 +75,7 @@ struct PersonaListScreen: View {
         } message: { _ in
             Text(.reachy("The robot forgets it, and nothing brings it back."))
         }
-        .task {
+        .task(id: session.connectedRobotID) {
             guard !isPreview else { return }
             await model.load(app: app, session: session)
         }
@@ -122,12 +122,12 @@ struct PersonaListScreen: View {
     private func row(_ persona: ConversationPersona, opening mode: PersonaEditorModel.Mode) -> some View {
         let isInUse = model.catalogue?.current == persona.name
         if model.isLocked {
-            PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatars[persona.name])
+            PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatar(named: persona.name))
         } else {
             NavigationLink {
                 editor(mode)
             } label: {
-                PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatars[persona.name])
+                PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatar(named: persona.name))
             }
         }
     }
@@ -159,7 +159,6 @@ struct PersonaListScreen: View {
     /// account, so the editor follows it; the avatar goes to this list's store.
     private func generation() -> PersonaGenerationModel {
         let account = account
-        let list = model
         return PersonaGenerationModel(
             signedIn: {
                 if case .signedIn = account?.state {
@@ -167,7 +166,7 @@ struct PersonaListScreen: View {
                 }
                 return false
             },
-            keep: { png, name in await list.adoptAvatar(png, named: name) }
+            destination: model.avatarLibrary.destination
         )
     }
 

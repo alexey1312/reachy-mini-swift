@@ -1937,7 +1937,7 @@ removing it is one closure in `PersonaListScreen.generation()`.
   The root's account sheet cannot be used either, because the editor is in a sheet already.
 - **The text and the avatar have two lives.** The text fills the draft in seconds; a failure leaves the draft alone.
   The avatar takes about a minute, so its draw is an unstructured task that holds the model until the Space answers,
-  and it goes to whatever `saved(as:)` named by then — after the editor closed, too.
+  and it goes to whatever `saved(as:robot:)` named by then — after the editor closed, too.
   `abandon()` stops a late text from starting an avatar and lets a late avatar land for nobody.
 - **The client discards the Space's gallery copy as soon as the image is here** (`StickerSpaceClient.drawAvatar`),
   so a superseded or abandoned avatar leaves the public gallery the same way a kept one does.
@@ -1945,8 +1945,11 @@ removing it is one closure in `PersonaListScreen.generation()`.
   Bump it when the notice comes to say something materially new.
 - **The avatar is this device's, keyed by the robot and the personality** (`PersonaAvatarStore`, Application Support,
   `JSONCodec.stored`, schema 1, not in the iCloud mirror).
-  The list reads it after each read of the robot, prunes the avatars of personalities the robot no longer has,
-  and removes one with its personality.
+  The list reads avatars for visible personalities.
+  Hidden personalities keep their avatars.
+  The robot does not list a hidden personality, so the list cannot tell it from a deleted one,
+  and the avatar of a personality that another client deleted stays on this device.
+  A successful deletion removes the avatar and prevents a late draw from restoring it.
 - **The previews hand in a generation model parked in a state** (`PersonaGenerationModel.preview`),
   and the avatar in them is drawn in code (`PersonaAvatarDisc.previewPNG`).
   `PersonaEditorModel.preview` gives every new personality a signed-in, agreed section,

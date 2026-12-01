@@ -175,6 +175,7 @@ final class PersonaEditorModel {
         } else {
             false
         }
+        let robot = session.connectedRobotID
         let saved: String
         do {
             saved = try await save(session, app, draft, overwrite)
@@ -185,7 +186,7 @@ final class PersonaEditorModel {
         savedName = saved
         if mode == .create {
             drafts?.clear()
-            await generation?.saved(as: saved)
+            await generation?.saved(as: saved, robot: robot)
         }
         if appliesAfterSaving, offersApplying {
             do {

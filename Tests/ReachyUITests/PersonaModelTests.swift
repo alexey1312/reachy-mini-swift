@@ -8,19 +8,19 @@ import Testing
 @MainActor
 @Suite("Persona models")
 struct PersonaModelTests {
-    private static let app = RobotApp.preview(
+    static let app = RobotApp.preview(
         name: "reachy_mini_conversation_app",
         installed: true,
         customAppURL: "http://0.0.0.0:7860/"
     )
 
-    private func session() -> RobotSession {
+    func session() -> RobotSession {
         .preview(runningApp: RobotAppStatus(app: Self.app, state: .running))
     }
 
-    private static let catalogue = ConversationPersonaCatalogue.preview
+    static let catalogue = ConversationPersonaCatalogue.preview
 
-    private static func persona(_ name: String) throws -> ConversationPersona {
+    static func persona(_ name: String) throws -> ConversationPersona {
         try #require(catalogue.personas.first { $0.name == name })
     }
 
