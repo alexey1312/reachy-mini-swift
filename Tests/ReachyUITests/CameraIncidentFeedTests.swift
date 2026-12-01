@@ -46,6 +46,23 @@ struct CameraIncidentFeedTests {
         )
     }
 
+    /// Over the relay a stall probes three times, and a probe that gets an offer walks
+    /// through `.connecting` on its way back to `.stalled`. That is one outage, and the
+    /// journal says so once; the next one, after a stream, is new.
+    @Test("a probe that stalls too records nothing new")
+    func probeStallIsTheSameOutage() {
+        var feed = CameraIncidentFeed()
+        _ = feed.report(from: .connecting, to: .stalled)
+
+        #expect(feed.report(from: .stalled, to: .connecting) == nil)
+        #expect(feed.report(from: .connecting, to: .stalled) == nil)
+        #expect(feed.report(from: .stalled, to: .waitingForProducer) == nil)
+        #expect(feed.report(from: .waitingForProducer, to: .stalled) == nil)
+
+        #expect(feed.report(from: .stalled, to: .streaming) == .init(.cameraRecovered))
+        #expect(feed.report(from: .streaming, to: .stalled) == .init(.cameraStalled))
+    }
+
     @Test("a probe that gets through after a stall is a recovery")
     func probeRecovers() {
         var feed = CameraIncidentFeed()

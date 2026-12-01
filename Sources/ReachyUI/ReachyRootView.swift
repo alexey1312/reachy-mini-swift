@@ -194,6 +194,8 @@ public struct ReachyRootView<Developer: View>: View {
                 remoteLink: $remoteLink
             )
         )
+        // Over the relay: a check when the app comes back, and a hang-up when it ends.
+        .modifier(RootRelayUpkeep(remoteLink: remoteLink))
         .modifier(RootFirstRunLink(session: session, lan: firstRunLAN))
         .modifier(
             RootCallLifecycle(

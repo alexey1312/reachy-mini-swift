@@ -93,3 +93,32 @@ import SwiftUI
         client: PreviewRemoteRobotClient()
     ))
 }
+
+// The one-tap conversation (`RobotTalkSection`): the button, each step it says, and the
+// two ways it stops short. The conversation itself opens on its own screen.
+#Preview("Robot — talk") {
+    PreviewScene.robotTalk(.preview(), talk: .preview())
+}
+
+#Preview("Robot — talk, installing") {
+    PreviewScene.robotTalk(.preview(), talk: .preview(.installing))
+}
+
+#Preview("Robot — talk, another app holds the robot") {
+    PreviewScene.robotTalk(.preview(), talk: .preview(.busy(.previewInstalled[0])))
+}
+
+#Preview("Robot — talk failed") {
+    PreviewScene.robotTalk(
+        .preview(),
+        talk: .preview(.failed("The robot's app catalogue has no conversation app to install."))
+    )
+}
+
+// The conversation app already holds the robot, so the row opens it at once.
+#Preview("Robot — conversation running") {
+    PreviewScene.robotTalk(
+        .preview(runningApp: RobotAppStatus(app: .previewConversation, state: .running)),
+        talk: .preview()
+    )
+}

@@ -54,8 +54,31 @@ Modelled in `Sources/ReachyKit/Transport/SignalingMessage.swift`, shared with th
 - **1200 requests a minute per token.** Retrying through a `429` turns a limit into a ban, so `rateLimited` is its own
   failure rather than another `http(Int)`.
 - **60 s of silence ends the stream.** Central keepalives well inside that; `readTimeout` matches the robot's budget.
+- **The end of the stream is not the end of a session.**
+  Once the robot has offered, the session's media and data go between the peers,
+  and from daemon 1.13.0 the robot keeps it through a drop of central on either side.
+  So `CentralSignalingTransport` opens its stream again behind a live session (1, 2, 4, then 8 s apart),
+  and only the peer connection decides that the session is over (#237).
+  The new stream gets a new peer id, so the transport cannot count on central to bring the old session's messages to it.
+  That is why a drop before the offer still ends the attempt: the offer goes to the stream that dropped.
 - **`unauthorized` is not worth retrying** — the same token will be refused again. It is the signal to ask for a fresh
   sign-in, which is what `YourReachiesModel.State.needsSignIn` renders.
+- **A stalled camera probes central three times, not for ever.**
+  On the LAN a stalled camera probes until the robot answers, because the robot's own socket costs nothing to ask.
+  Over the relay each probe is an ask to central,
+  so `CameraSession` probes three times, 15, 30 and 60 s apart, and then asks for the robot to be switched off and on.
+  A probe that finds the robot absent from the listing asks nothing:
+  the transport waits, and the robot's return to central is what starts the session.
+  `robot_stopping` is waited for in the same way, because the daemon that sends it comes back.
+  `extendRecovery(for:)` keeps the probes going for a robot that is known to restart for minutes.
+- **A client that ends must hang up.**
+  If the app ends without `client_stop`, daemon 1.13.0 sees a peer link that still looks live and keeps the session.
+  It then refuses the next launch as `robot_busy_local` for up to 12 s.
+  So the app hangs up as it terminates, and it waits at most 2 s for the POST to go out.
+- **A link can die while the app is in the background, and still read as connected.**
+  ICE consent fails about 30 s after the path goes, and only then does the peer connection report it.
+  So when the app comes back to a stream, it asks the robot one `get_version` over the data channel,
+  and it dials again with `client_redial` if the robot stays silent for the reply budget.
 - **Central lists more than Reachy Minis.**
   Since September 2026 a Micro Duck (`pollen-robotics/microduck`) registers on the same server,
   under the same Hugging Face account, with `kind: "microduck"` in its `meta`.
@@ -74,3 +97,7 @@ Modelled in `Sources/ReachyKit/Transport/SignalingMessage.swift`, shared with th
 exercises any of this. Both ends are unit-tested against stubs — `CentralRelayClient` and `CentralSignalingTransport`
 over `StubURLProtocol` — but the joint needs a live `RTCDataChannel`, which does not exist outside a real peer
 connection. That part is verified by hand, on hardware.
+The hang-up at termination is one more such part.
+Its token comes from the main actor while the termination holds the main thread,
+and under `swift test` the main run loop does not serve the main actor,
+so only a quit and an immediate relaunch on a device shows that the hang-up got through.

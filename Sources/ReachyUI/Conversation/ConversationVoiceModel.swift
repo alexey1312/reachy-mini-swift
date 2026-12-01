@@ -79,11 +79,18 @@ final class ConversationVoiceModel {
         await refresh(app: app, session: session)
     }
 
-    func refresh(app: RobotApp, session: RobotSession) async {
+    func refresh(app: RobotApp, session: RobotSession, onPersonalityChange: () async -> Void = {}) async {
         failure = nil
         do {
-            personalities = try await readPersonalities(session, app)
-            persists = personalities?.current == personalities?.startup
+            let latest = try await readPersonalities(session, app)
+            let currentChanged = personalities?.current != latest.current
+            if personalities == nil || currentChanged || personalities?.startup != latest.startup {
+                persists = latest.current == latest.startup
+            }
+            personalities = latest
+            if hasLoaded, currentChanged {
+                await onPersonalityChange()
+            }
         } catch {
             failure.recordDaemonFailure(error)
         }
@@ -98,16 +105,23 @@ final class ConversationVoiceModel {
 
     /// Applies a personality.
     ///
-    /// `force` is never offered: the app locked the profile deliberately, so
-    /// `profile_locked` is reported rather than overridden.
-    func apply(personality: String, app: RobotApp, session: RobotSession) async {
+    /// `force` is never sent. It makes the app apply a personality that is already the
+    /// current one, which a reader who picks a row has no use for. It does not pass a
+    /// lock: the app refuses a locked profile with `profile_locked` either way, and that
+    /// refusal is reported.
+    func apply(
+        personality: String,
+        app: RobotApp,
+        session: RobotSession,
+        onPersonalityChange: () async -> Void = {}
+    ) async {
         // **Only re-read when it took.** A refresh clears the failure slot before it
         // starts, so refreshing after a refusal would wipe the very sentence the refusal
         // just wrote — a `profile_locked` that reported nothing at all.
         guard await run({ try await self.applyPersonality(session, app, personality, self.persists) }) else {
             return
         }
-        await refresh(app: app, session: session)
+        await refresh(app: app, session: session, onPersonalityChange: onPersonalityChange)
     }
 
     func apply(voice: String, app: RobotApp, session: RobotSession) async {

@@ -56,7 +56,48 @@ public protocol ConversationChannel: Sendable {
     /// barges in: the app clears whatever is queued for the speaker first.
     func say(_ text: String) async throws
 
+    /// The final lines of this run of the app, oldest first, each with its
+    /// ``ConversationLine/sequence``.
+    ///
+    /// App 1.2.0 and later. An older app answers `-32601`, which arrives as
+    /// ``ConversationFailure/methodNotFound``.
+    func history() async throws -> [ConversationLine]
+
+    // App 1.2.0 and later; an older app answers each with `-32601`.
+
+    /// `language.get`.
+    func languages() async throws -> ConversationLanguages
+    /// `language.set`. The app restarts its voice backend.
+    ///
+    /// - Parameter scope: which personalities the language is saved for. Send
+    ///   ``ConversationLanguages/scopeOfChange``, as the app's own page does.
+    /// - Returns: what the app settled on, which is what a caller should render.
+    @discardableResult
+    func setLanguage(_ code: String, scope: ConversationLanguages.Scope) async throws -> ConversationLanguages
+    /// `memory.list`.
+    func memory() async throws -> ConversationMemory
+    /// `memory.forget` by the fact's id.
+    func forgetMemory(id: String) async throws
+    /// `memory.clear`. The app forgets every fact, and nothing brings them back.
+    func clearMemory() async throws
+    @discardableResult
+    func setMemoryEnabled(_ enabled: Bool) async throws -> Bool
+    /// `vision.get`.
+    func vision() async throws -> ConversationVision
+    @discardableResult
+    func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision
+
     func personalities() async throws -> ConversationPersonalities
+    /// `personalities.all`: every personality, read in full.
+    func personas() async throws -> ConversationPersonaCatalogue
+    /// `personalities.save`. With `overwrite` false the app refuses a name it has
+    /// (`profile_exists`); with it true the personality is changed in place.
+    ///
+    /// - Returns: the saved personality's identifier, `user_personalities/<name>`.
+    @discardableResult
+    func savePersona(_ draft: ConversationPersonaDraft, overwrite: Bool) async throws -> String
+    /// `personalities.delete`, by the identifier `personas()` answered.
+    func deletePersona(named name: String) async throws
     @discardableResult
     func applyPersonality(named name: String, persist: Bool, force: Bool) async throws -> ConversationApplyResult
 
@@ -193,6 +234,10 @@ public extension RobotSession {
     /// ``ConversationChannel/say(_:)``.
     func sayInConversation(_ text: String, for app: RobotApp) async throws {
         try await withConversation(for: app) { try await $0.say(text) }
+    }
+
+    func conversationHistory(for app: RobotApp) async throws -> [ConversationLine] {
+        try await withConversation(for: app) { try await $0.history() }
     }
 
     func conversationPersonalities(for app: RobotApp) async throws -> ConversationPersonalities {

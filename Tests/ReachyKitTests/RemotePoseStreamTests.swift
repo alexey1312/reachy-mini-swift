@@ -55,6 +55,31 @@ struct RemotePoseStreamTests {
         #expect(seen == [0.1, 0.3, 0.4])
     }
 
+    /// A daemon that stops closes the channel, and the session that heals opens it
+    /// again for the same viewer. The stream waits for it, asks the robot again, and
+    /// takes the new publisher's frames, which count from zero.
+    @Test("a session that heals brings the pose back on the same stream")
+    func resumesWhenTheChannelOpensAgain() async throws {
+        let control = FakeDataChannel()
+        let pose = FakeDataChannel()
+        let stream = RemotePoseStream(
+            connection: RemoteRobotConnection(channel: control, timeout: .seconds(5)),
+            channel: pose
+        )
+        var frames = stream.updates(.visualization).makeAsyncIterator()
+        pose.emit(frame(seq: 9, yaw: 0.1))
+        #expect(await frames.next()?.frame?.bodyYaw == 0.1)
+
+        pose.losePeer()
+        pose.close()
+        pose.regainPeer()
+        pose.emit(frame(seq: 1, yaw: 0.6))
+
+        let update = try #require(await frames.next())
+        #expect(update.frame?.bodyYaw == 0.6)
+        #expect(control.sent.count(where: { $0.contains("subscribe_pose") && !$0.contains("unsubscribe") }) == 2)
+    }
+
     /// A frame this build cannot read must not stop the stream: the next one is a
     /// thirtieth of a second away.
     @Test("an unreadable frame is counted and stepped over")

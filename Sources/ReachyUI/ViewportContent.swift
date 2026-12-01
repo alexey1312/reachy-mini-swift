@@ -25,6 +25,9 @@ struct ViewportContent: View {
     /// Travels beside `makeTeleop` and is `nil` in the same places: only the host that
     /// offers a joystick has anything to hand the head over from.
     var standDown: TeleopStandDown?
+    /// The robot behind the picture, for the stopped camera's caption: whether an app
+    /// took the robot's media, and which app. Both hosts have one; a preview may not.
+    var robot: RobotSession?
 
     var body: some View {
         if let setupError = model.setupError {
@@ -47,7 +50,7 @@ struct ViewportContent: View {
                 }
             case .camera:
                 if let session = model.cameraSession {
-                    CameraViewport(session: session, makeTeleop: makeTeleop, standDown: standDown)
+                    CameraViewport(session: session, makeTeleop: makeTeleop, standDown: standDown, robot: robot)
                 } else {
                     ViewportStatus.loading("Connecting…", progress: nil)
                 }

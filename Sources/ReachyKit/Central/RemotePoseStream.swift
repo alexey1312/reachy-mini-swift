@@ -91,56 +91,33 @@ public final class RemotePoseStream: RobotStateStreaming, @unchecked Sendable {
         generation += 1
         let generation = generation
         reader = Task { [weak self, connection, channel] in
-            do {
-                // Subscribed before the stream is read, not after: the daemon starts
-                // publishing the moment it is asked, and a reader set up afterwards
-                // would drop the first frames on the floor.
-                try await connection.subscribeToPose()
-            } catch {
-                // Nothing is coming, so end the streams. Left open they would hold
-                // the scene on a neutral pose it can never move off, which reads as
-                // a robot standing still rather than as a subscription that failed.
-                self?.finishAll()
-                return
-            }
-
-            var diagnostics = StateStreamDiagnostics()
-            var newest = Int.min
-            var staleRun = 0
-            for await text in channel.messages() {
-                guard !Task.isCancelled else { break }
-                diagnostics.receivedFrames += 1
-                guard let frame = try? JSONCodec.daemon.decode(
-                    RemotePoseFrame.self,
-                    from: Data(text.utf8)
-                ) else {
-                    diagnostics.decodeFailures += 1
-                    // A channel that talks and says nothing this build can read is
-                    // the one failure here that is invisible: the model would stop
-                    // moving, which looks like a still robot rather than a bug.
-                    // Give up on it and ask instead — polling is slower and works.
-                    if diagnostics.decodedFrames == 0, diagnostics.decodeFailures >= Self.patience {
-                        await self?.pollInstead(diagnostics: diagnostics)
+            var resubscribing = false
+            while !Task.isCancelled {
+                do {
+                    // Subscribed before the stream is read, not after: the daemon starts
+                    // publishing the moment it is asked, and a reader set up afterwards
+                    // would drop the first frames on the floor.
+                    try await connection.subscribeToPose()
+                } catch {
+                    // Nothing is coming, so end the streams. Left open they would hold
+                    // the scene on a neutral pose it can never move off, which reads as
+                    // a robot standing still rather than as a subscription that failed.
+                    guard resubscribing else {
+                        self?.finishAll()
                         return
                     }
+                    // A session that closed again before the ask: wait for the next one.
+                    guard await Self.waitUntilOpen(channel) else { break }
                     continue
                 }
-                if frame.seq <= newest {
-                    // Out of order, which this channel is allowed to be — until it
-                    // stays that way. A re-negotiated publisher numbers from zero
-                    // again, and dropping every frame of it freezes the model for
-                    // the rest of the session.
-                    diagnostics.staleFrames += 1
-                    staleRun += 1
-                    guard staleRun > Self.restartRun else { continue }
-                }
-                staleRun = 0
-                newest = frame.seq
-                diagnostics.decodedFrames += 1
-                self?.broadcast(StateStreamUpdate(
-                    frame: frame.state.frame,
-                    diagnostics: diagnostics
-                ))
+                guard let polled = await self?.read(channel), !polled else { return }
+                guard !Task.isCancelled else { break }
+                // The channel ended, and with it the robot's subscription: a session over,
+                // or one that heals. A session that heals opens the same channel again, for
+                // the same viewer, so the stream waits for it and asks again rather than
+                // ending. Ended, it would hold the scene on its last pose for good.
+                guard await Self.waitUntilOpen(channel) else { break }
+                resubscribing = true
             }
             self?.finishAll()
             // Here rather than in a `defer`, and only while this reader is still
@@ -150,6 +127,64 @@ public final class RemotePoseStream: RobotStateStreaming, @unchecked Sendable {
                 try? await connection.unsubscribeFromPose()
             }
         }
+    }
+
+    /// How often a reader whose channel ended asks whether it is open again.
+    static let reopenPoll: Duration = .milliseconds(500)
+
+    /// False when the reader was cancelled: the last viewer went away.
+    private static func waitUntilOpen(_ channel: any RemoteDataChannel) async -> Bool {
+        while !channel.isOpen {
+            guard await (try? Task.sleep(for: reopenPoll)) != nil else { return false }
+        }
+        return !Task.isCancelled
+    }
+
+    /// Reads one session's frames until the channel ends. True when the channel spoke
+    /// nothing this build can read and the subscribers went over to polling.
+    ///
+    /// Each session counts its frames from zero: a publisher that starts again numbers
+    /// from zero too.
+    private func read(_ channel: any RemoteDataChannel) async -> Bool {
+        var diagnostics = StateStreamDiagnostics()
+        var newest = Int.min
+        var staleRun = 0
+        for await text in channel.messages() {
+            guard !Task.isCancelled else { break }
+            diagnostics.receivedFrames += 1
+            guard let frame = try? JSONCodec.daemon.decode(
+                RemotePoseFrame.self,
+                from: Data(text.utf8)
+            ) else {
+                diagnostics.decodeFailures += 1
+                // A channel that talks and says nothing this build can read is
+                // the one failure here that is invisible: the model would stop
+                // moving, which looks like a still robot rather than a bug.
+                // Give up on it and ask instead — polling is slower and works.
+                if diagnostics.decodedFrames == 0, diagnostics.decodeFailures >= Self.patience {
+                    await pollInstead(diagnostics: diagnostics)
+                    return true
+                }
+                continue
+            }
+            if frame.seq <= newest {
+                // Out of order, which this channel is allowed to be — until it
+                // stays that way. A re-negotiated publisher numbers from zero
+                // again, and dropping every frame of it freezes the model for
+                // the rest of the session.
+                diagnostics.staleFrames += 1
+                staleRun += 1
+                guard staleRun > Self.restartRun else { continue }
+            }
+            staleRun = 0
+            newest = frame.seq
+            diagnostics.decodedFrames += 1
+            broadcast(StateStreamUpdate(
+                frame: frame.state.frame,
+                diagnostics: diagnostics
+            ))
+        }
+        return false
     }
 
     /// Hands every subscriber over to the polled stream and keeps them there: a
