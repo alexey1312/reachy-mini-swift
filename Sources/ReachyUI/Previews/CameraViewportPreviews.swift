@@ -71,6 +71,28 @@ import SwiftUI
     }
 }
 
+// The media is released and the session knows no app: the app poll is behind, or a program
+// that is not an app holds the camera. The caption names no app, and Try again still asks.
+#Preview("Camera — in use, no app known") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled),
+            robot: .preview(status: .preview(mediaReleased: true))
+        )
+    }
+}
+
+// The camera did not start while an app holds the released media. No probe follows, so the
+// caption keeps the robot's sentence, names the app, and promises no video.
+#Preview("Camera — did not start, an app holds the media") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.mediaDidNotStart),
+            robot: .preview(status: .preview(mediaReleased: true), runningApp: .previewConversation)
+        )
+    }
+}
+
 // Daemon 1.15.0 answers the acquire with 500 when its pipeline does not start.
 #Preview("Camera — did not start") {
     PreviewScene.pane {

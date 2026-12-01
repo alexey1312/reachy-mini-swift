@@ -1587,7 +1587,7 @@ The other phases keep the status they had.
 - **The dialog captures as nothing**, so `CameraStopCaptionTests` holds its copy and the choice for each combination.
   `Camera — app holds the media` and `Camera — gave up, an app ran` capture the two captions that name an app.
   A caption with no app keeps the single `Text` it had, so no older `Camera —` reference is expected to move.
-  The released media with no app known and the held media that did not start have no preview yet.
+  `Camera — in use, no app known` and `Camera — did not start, an app holds the media` capture the other two.
 
 ## Driving the Live Activity
 
