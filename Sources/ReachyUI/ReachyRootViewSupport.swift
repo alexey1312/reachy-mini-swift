@@ -75,6 +75,10 @@ enum RobotPowerMirror {
 /// The link owns signaling, the peer connection and potentially an open
 /// microphone. Recoverable states keep it; leaving remote mode and terminal
 /// connection failures end it.
+///
+/// The update gate is terminal only for a robot that cannot update itself. A Wireless
+/// on daemon 1.8.2 or later updates over the link's own data channel, so the gate
+/// keeps the link while the update runs and while the robot restarts.
 enum RemoteLinkLifetime {
     static func shouldKeepAlive(
         isRemote: Bool,
@@ -88,7 +92,9 @@ enum RemoteLinkLifetime {
             switch step {
             case .handshaking, .checkingBackend, .backendUnavailable:
                 true
-            case .needsDaemonUpdate, .failed:
+            case let .needsDaemonUpdate(_, requirement):
+                requirement.canSelfUpdate
+            case .failed:
                 false
             }
         case .idle:

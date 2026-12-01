@@ -47,9 +47,16 @@ here.
    - The description must state it is an unofficial client for Reachy Mini by
      Pollen Robotics. A public TestFlight link goes through Beta App Review, so
      the name is checked before any App Store submission.
-   - App Privacy: no data collected. The app talks to the robot on the local
-     network and to Hugging Face with the user's own OAuth session; nothing is
-     sent to the developer.
+   - App Privacy: **User Content → Other User Content**, from the release that
+     ships personality generation.
+     That feature sends the reader's idea and the generated look words to
+     Pollen's sticker Space, whose AI providers handle them,
+     and the Space keeps every image and its prompt in a public dataset.
+     Purpose: App Functionality. Not linked to the user. Not used for tracking.
+     Nothing else is collected: the app talks to the robot on the local network
+     and to Hugging Face with the user's own OAuth session, and nothing is sent
+     to the developer.
+     Before that release the answer stays "no data collected".
    - Encryption: answered in the Info.plist (`ITSAppUsesNonExemptEncryption`),
      ASC asks nothing per build.
 

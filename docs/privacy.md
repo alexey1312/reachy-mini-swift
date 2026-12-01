@@ -6,7 +6,7 @@ permalink: /privacy.html
 
 # Privacy Policy — Hey Reachy
 
-Last updated: 6 November 2026.
+Last updated: 30 November 2026.
 
 **Hey Reachy collects nothing.** There is no server behind this app, no account with the developer, no analytics, no
 crash reporting SDK and no advertising. Nothing you do in the app is sent anywhere the app does not need to reach to
@@ -33,11 +33,41 @@ your Hugging Face identity, hardware ids, logs, camera or audio.
 The robot sends them, not the app, and the switch **Share anonymous usage data** in Settings turns them off.
 See [Pollen's telemetry documentation](https://huggingface.co/docs/reachy_mini/SDK/telemetry).
 
-**Hugging Face, only if you sign in.** Signing in is optional and drives three features: installing robot apps from
-Hugging Face Spaces, listing robots your account has linked, and reaching a robot outside its network through the
-Hugging Face relay. The session is between your device and huggingface.co under your own account; the token is stored
+**Hugging Face, only if you sign in.**
+Signing in is optional and drives four features:
+installing robot apps from Hugging Face Spaces,
+listing robots your account has linked,
+reaching a robot outside its network through the Hugging Face relay,
+and generating a personality (below).
+The session is between your device and huggingface.co under your own account;
+the token is stored
 in the system Keychain on your device and can be removed by signing out. See
 [Hugging Face's privacy policy](https://huggingface.co/privacy) for what they do with it.
+
+**The conversation app on the robot.**
+The conversation app is a robot app that runs on the robot, not in this app.
+From its version 1.2.0 it can remember short facts about the people it talks to,
+and it keeps them in its own folder on the robot.
+This app shows those facts in the conversation settings, and can ask the robot to forget one or all of them.
+It keeps no copy of them.
+The same settings switch the memory off,
+and switch off the conversation's use of the robot's camera.
+The personalities you write are saved on the robot, in the conversation app's folder.
+A new personality you close without saving stays on this device until you save it or start again.
+
+**Pollen's personality Space, only when you generate a personality.**
+In the personality editor, Generate sends the idea you type and the names of the robot's voices
+to [Reachy Sticker Generator](https://huggingface.co/spaces/pollen-robotics/reachy-sticker-generator),
+a public Hugging Face Space that Pollen Robotics runs.
+The Space gives them to fal.ai, and an AI model from Google or OpenAI writes the personality.
+The Space then draws an avatar with fal.ai from a few words about how the character looks, which that model wrote.
+The Space puts each avatar and those words in a public gallery on Hugging Face, and publishes the gallery every five minutes.
+When the avatar is on your device, the app asks the Space to remove it from the gallery.
+A copy that the gallery published before that stays in the gallery's history on Hugging Face.
+The app sends the Space no Hugging Face token and no cookie.
+Like any website, the Space sees your device's IP address, and it uses that address to limit how often one device can ask.
+Generate needs a Hugging Face sign-in, and it asks you to agree before its first use.
+The avatar is kept on this device beside the personality, and the robot does not get it.
 
 **Apple, for the platform features you use.** TestFlight feedback and crash reports go to Apple and are governed by
 Apple's own terms. The app itself sends nothing to Apple beyond what any app does.
@@ -45,7 +75,9 @@ Apple's own terms. The app itself sends nothing to Apple beyond what any app doe
 ## What stays on your device
 
 Robot addresses and identities, your preferences, the Hugging Face token (in the Keychain) and any files you download
-from the robot. Deleting the app removes them.
+from the robot.
+The avatars of the personalities you generated are kept here too, and deleting a personality removes its avatar.
+Deleting the app removes them.
 
 ## Permissions
 

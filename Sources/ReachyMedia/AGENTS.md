@@ -254,6 +254,9 @@ it is the phase that waits.
   The extension ends when the stream connects or the session stops.
   Try again keeps it, because the outage is the same.
   On the LAN it does nothing.
+  The update over the relay is the caller: `RemoteRobotLink` hands the client
+  `RelayUpdateSupport(expectRestart:)`, which calls this, and the session's return after an update asks for 240 s.
+  `RemoteRobotLink` is the one place that holds both the camera and the client, so the wiring is there.
 - **Back in the foreground, a relay stream that streamed when the app left is checked** (`RelayLinkUpkeep` in ReachyUI).
   A path that died while the app was in the background reads as connected until ICE consent fails, about 30 s later.
   So `RemoteRobotLink.confirmLink()` sends one `get_version` past the cached identity.
@@ -410,6 +413,9 @@ after a call, and this entry is where to start.
 - Over the relay, put the app in the background for two minutes while the camera streams, then bring it back.
   A dead link dials again within about 10 s, and Settings › Advanced › Diagnostics notes that the robot did not answer.
   A live link shows no change.
+- Over the relay, update a Wireless robot from Settings › System update.
+  The log fills, the robot restarts, the camera shows "Reconnecting…" for longer than its three probes,
+  and the picture comes back within four minutes with the new version in Settings.
 - Over the relay, quit the app while the camera streams, and open it again at once:
   the camera connects, and the robot does not refuse it as in use.
   This is the check that the termination's hang-up got its token from the main actor in time.

@@ -35,7 +35,9 @@ public final class RemoteRobotLink {
             ),
             // Central knows the robot's name and the channel does not, so the
             // listing the user picked from is where it comes from.
-            robotName: robot.displayName
+            robotName: robot.displayName,
+            // And whether it is a Wireless, which decides the update over the relay.
+            transport: robot.transport
         )
     }
 
@@ -49,12 +51,22 @@ public final class RemoteRobotLink {
     /// them; what it does not have is the first wake-up flag, and that is what this
     /// exists for (#169).
     public convenience init(address: RobotAddress) throws {
-        try self.init(camera: CameraSession(address: address), robotName: nil)
+        try self.init(camera: CameraSession(address: address), robotName: nil, transport: nil)
     }
 
-    private init(camera: CameraSession, robotName: String?) {
+    /// The camera's recovery is what the client's update waits on: after the robot restarts
+    /// to finish an update, the probes go on past their limit until the robot is back
+    /// (`CameraSession.extendRecovery(for:)`). This is the one place that holds both.
+    private init(camera: CameraSession, robotName: String?, transport: CentralRobot.Transport?) {
         self.camera = camera
-        client = RemoteRobotConnection(channel: camera.dataChannel, robotName: robotName)
+        client = RemoteRobotConnection(
+            channel: camera.dataChannel,
+            robotName: robotName,
+            transport: transport,
+            updateSupport: RelayUpdateSupport(expectRestart: { [weak camera] budget in
+                await camera?.extendRecovery(for: budget)
+            })
+        )
     }
 
     /// Opens the relay stream and asks central for a session. Nothing reaches the
@@ -105,7 +117,7 @@ public final class RemoteRobotLink {
         /// Inert, like `CameraSession.preview`: nothing is negotiated until
         /// `start()`, which no preview calls.
         static func preview(camera: CameraSession = .preview(.waitingForProducer)) -> RemoteRobotLink {
-            RemoteRobotLink(camera: camera, robotName: "Reachy Mini")
+            RemoteRobotLink(camera: camera, robotName: "Reachy Mini", transport: .wifi)
         }
     }
 #endif

@@ -24,6 +24,8 @@ struct ConversationScreen: View {
     var body: some View {
         content
             .navigationTitle(.reachy("Conversation"))
+            // A transcript is read while the robot talks, with no touch on the screen.
+            .keepsScreenAwake(model.isLive)
             .toolbar { toolbar }
             .reachyOverflowMenu(fallbackPlacement: .secondaryAction) { moreItems }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
@@ -59,7 +61,8 @@ struct ConversationScreen: View {
             ConversationUnavailableView(
                 phase: model.phase,
                 settingsURL: settingsURL,
-                backendError: model.backend?.error
+                backendError: model.backend?.error,
+                keepsHistory: model.keepsHistory
             )
         }
     }
@@ -127,7 +130,7 @@ struct ConversationScreen: View {
             Button {
                 isShowingVoices = true
             } label: {
-                Label(.reachy("Voice & personality"), systemImage: "person.wave.2")
+                Label(.reachy("Conversation settings"), systemImage: "person.wave.2")
             }
             .disabled(!model.isLive)
         }
