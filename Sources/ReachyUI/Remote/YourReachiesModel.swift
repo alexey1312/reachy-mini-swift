@@ -153,7 +153,14 @@ public final class YourReachiesModel {
         }
         guard case let .listed(online, offline) = state else { return }
         let remaining = offline.filter { $0.hardwareID != record.hardwareID }
-        state = online.isEmpty && remaining.isEmpty ? .empty : .listed(online, offline: remaining)
+        if online.isEmpty, remaining.isEmpty {
+            // `.empty` says central answered. After a failed refresh it did not, so
+            // the failure replaces the list, as it does over a list with no robots.
+            state = lastRefreshError.map(State.failed) ?? .empty
+            lastRefreshError = nil
+        } else {
+            state = .listed(online, offline: remaining)
+        }
     }
 
     /// "Offline · seen 3 days ago". A date after now reads as now: that is a clock

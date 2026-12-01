@@ -150,6 +150,27 @@ struct YourReachiesMemoryTests {
         #expect(store.records(for: "alice").isEmpty)
     }
 
+    /// The empty state says that central answered. After a failed refresh it did not,
+    /// so the screen showed the error over "None … are online".
+    @Test("forgetting the last row after a failed refresh shows the failure")
+    func forgetsLastRowAfterFailure() async throws {
+        let model = try model(
+            [.success(Self.robots(Self.kitchen)), .success([]), .failure(CentralRelayClient.Failure.http(503))],
+            store: makeStore(),
+            surroundings: Surroundings()
+        )
+        await model.load()
+        await model.refresh()
+        await model.refresh()
+        let reason = try #require(model.lastRefreshError)
+        let record = try #require(offline(model).first)
+
+        model.forget(record)
+
+        #expect(model.state == .failed(reason))
+        #expect(model.lastRefreshError == nil)
+    }
+
     /// A forgotten robot is not banned: the next listing that carries it remembers it
     /// again, because it is online and this account's.
     @Test("a forgotten robot comes back when central lists it again")
