@@ -292,6 +292,73 @@ extension PersonaModelTests {
         #expect(list.catalogue?.current == guide.name)
     }
 
+    @Test("retry after an apply failure sends only the apply request")
+    func retriesApply() async {
+        var saves = 0
+        var attempts = 0
+        let editor = PersonaEditorModel(
+            mode: .create,
+            drafts: nil,
+            save: { _, _, _, _ in
+                saves += 1
+                return "user_personalities/guide"
+            },
+            apply: { _, _, _, _ in
+                attempts += 1
+                if attempts == 1 {
+                    throw ConversationFailure.timedOut
+                }
+            }
+        )
+        let list = PersonaListModel(read: { _, _ in Self.catalogue })
+        editor.draft = ConversationPersonaDraft(name: "guide", instructions: "Show the way.")
+
+        await list.save(editor, app: Self.app, session: session())
+        #expect(list.failure != nil)
+        await list.retry(app: Self.app, session: session())
+
+        #expect(saves == 1)
+        #expect(attempts == 2)
+        #expect(list.failure == nil)
+    }
+
+    @Test("retry deletes the confirmed personality and keeps other rows busy until the list returns")
+    func retriesDeletion() async throws {
+        let quiz = try Self.persona("user_personalities/quiz_host")
+        let other = ConversationPersona(name: "user_personalities/guide", instructions: "Show the way.")
+        let (gate, signal) = AsyncStream<Void>.makeStream()
+        var deleted: [String] = []
+        var reading = false
+        let list = PersonaListModel(
+            read: { _, _ in
+                if deleted.count == 2 {
+                    reading = true
+                    for await _ in gate {}
+                    return ConversationPersonaCatalogue(personas: [other])
+                }
+                return ConversationPersonaCatalogue(personas: [quiz, other])
+            },
+            delete: { _, _, name in
+                deleted.append(name)
+                if deleted.count == 1 {
+                    throw ConversationFailure.timedOut
+                }
+            }
+        )
+        await list.load(app: Self.app, session: session())
+        await list.remove(quiz, app: Self.app, session: session())
+        #expect(list.failure != nil)
+        let task = Task { await list.retry(app: Self.app, session: session()) }
+        await waitUntil("the list reads the robot after the deletion") { reading }
+        #expect(!list.canDelete(other))
+        signal.finish()
+        await task.value
+
+        #expect(deleted == [quiz.name, quiz.name])
+        #expect(list.canDelete(other))
+        #expect(list.failure == nil)
+    }
+
     @Test("a voice lookup failure keeps the draft and clears after a successful retry")
     func retriesVoices() async {
         var attempts = 0

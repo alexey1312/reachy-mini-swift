@@ -18,6 +18,13 @@ final class PersonaListModel {
     var failure: String?
     var isBusy = false
 
+    private enum Retry {
+        case read
+        case apply(PersonaEditorModel)
+        case delete(ConversationPersona)
+    }
+
+    private var failedAction = Retry.read
     let read: Read
     let delete: Delete
 
@@ -49,7 +56,7 @@ final class PersonaListModel {
     }
 
     func canDelete(_ persona: ConversationPersona) -> Bool {
-        guard let catalogue, !catalogue.isLocked, persona.isUserMade else { return false }
+        guard !isBusy, let catalogue, !catalogue.isLocked, persona.isUserMade else { return false }
         return !catalogue.isInUse(persona)
     }
 
@@ -58,7 +65,8 @@ final class PersonaListModel {
         await refresh(app: app, session: session)
     }
 
-    func refresh(app: RobotApp, session: RobotSession) async {
+    private func refresh(app: RobotApp, session: RobotSession) async {
+        failedAction = .read
         do {
             catalogue = try await read(session, app)
             failure = nil
@@ -70,7 +78,7 @@ final class PersonaListModel {
     }
 
     func remove(_ persona: ConversationPersona, app: RobotApp, session: RobotSession) async {
-        guard canDelete(persona), !isBusy else { return }
+        guard canDelete(persona) else { return }
         isBusy = true
         defer { isBusy = false }
         failure = nil
@@ -78,6 +86,7 @@ final class PersonaListModel {
             try await delete(session, app, persona.name)
         } catch {
             failure = PersonaFailureCaption.message(for: error) ?? failure
+            failedAction = .delete(persona)
             return
         }
         await refresh(app: app, session: session)
@@ -94,6 +103,30 @@ final class PersonaListModel {
         await refresh(app: app, session: session)
         if let applyFailure = editor.failure {
             failure = applyFailure
+            failedAction = .apply(editor)
+        }
+    }
+
+    /// Repeats what failed: the read, the apply after a save, or the deletion.
+    func retry(app: RobotApp, session: RobotSession) async {
+        guard !isBusy else { return }
+        switch failedAction {
+        case .read:
+            isBusy = true
+            defer { isBusy = false }
+            await refresh(app: app, session: session)
+        case let .delete(persona):
+            await remove(persona, app: app, session: session)
+        case let .apply(editor):
+            isBusy = true
+            defer { isBusy = false }
+            do {
+                try await editor.applySaved(app: app, session: session)
+            } catch {
+                failure = PersonaFailureCaption.message(for: error) ?? failure
+                return
+            }
+            await refresh(app: app, session: session)
         }
     }
 }

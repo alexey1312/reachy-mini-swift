@@ -36,7 +36,7 @@ struct PersonaListScreen: View {
                 if let failure = model.failure {
                     Section {
                         ReachyErrorRow(failure) {
-                            Task { await model.refresh(app: app, session: session) }
+                            Task { await model.retry(app: app, session: session) }
                         }
                     }
                 }
@@ -46,6 +46,7 @@ struct PersonaListScreen: View {
                 }
             }
         }
+        .disabled(model.isBusy)
         .formStyle(.grouped)
         .navigationTitle(.reachy("Personalities"))
         .toolbar {
@@ -56,6 +57,7 @@ struct PersonaListScreen: View {
                     } label: {
                         Label(.reachy("New personality"), systemImage: "plus")
                     }
+                    .disabled(model.isBusy)
                 }
             }
         }
