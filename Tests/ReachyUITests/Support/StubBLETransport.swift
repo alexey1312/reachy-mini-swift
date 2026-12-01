@@ -50,6 +50,8 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     var sessionEnded = false
     /// What `connect` throws, the way CoreBluetooth fails a link with a stale pairing.
     var connectError: (any Error)?
+    /// What every command write throws, the way CoreBluetooth fails one with a stale pairing.
+    var writeError: (any Error)?
     /// Handed out one per `JOURNAL_READ`, then empty — which is what a quiet robot reads
     /// back, not an error.
     var journalChunks: [String] = []
@@ -68,6 +70,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         values[.hardwareID] = hardwareID
         values[.networkStatus] = networkStatus
         values[.availableCommands] = availableCommands
+    }
+
+    /// The robot this stub is: change it between two connects to stand in for another one.
+    var hardwareID: String? {
+        get { lock.withLock { values[.hardwareID] } }
+        set { lock.withLock { values[.hardwareID] = newValue } }
     }
 
     var writtenCommands: [String] {
@@ -128,6 +136,9 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     func setNotify(_: Bool, for _: BLECharacteristicID) async throws {}
 
     func write(_ payload: Data, to _: BLECharacteristicID) async throws {
+        if let writeError {
+            throw writeError
+        }
         let command = String(bytes: payload, encoding: .utf8) ?? ""
         lock.withLock {
             writes.append(command)

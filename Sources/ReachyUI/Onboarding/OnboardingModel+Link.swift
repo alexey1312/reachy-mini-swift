@@ -10,7 +10,9 @@ extension OnboardingModel {
     var showsStalePairing: Bool {
         guard session?.pairingIsStale == true else { return false }
         switch step {
-        case .scan, .pin, .name, .network, .joining: return true
+        case .scan, .pin, .name, .network: return true
+        // After a join the robot is on the network, and the rest needs no Bluetooth.
+        case .joining: return joinState != .joined
         // Nothing is linked yet on the welcome screen, and the handoff needs no Bluetooth.
         case .welcome, .handoff: return false
         }

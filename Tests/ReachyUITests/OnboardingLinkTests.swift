@@ -175,9 +175,10 @@ struct OnboardingLinkTests {
         #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
     }
 
-    /// A join without an address is still a join: Bonjour and the hardware id find the robot.
-    @Test("a robot that never reports its address still counts as joined")
-    func joinsWithoutAnAddress() async {
+    /// The robot reads `CONNECTED` while only `usb0` has an address, and `wlan0` may never
+    /// get one. That is not a join, and the flow must not offer to finish.
+    @Test("a robot whose only address is not wlan0's has not joined")
+    func doesNotJoinOnAnotherInterface() async {
         let transport = StubBLETransport()
         transport.networkStatusesAfterJoin = ["CONNECTED [usb0] 192.168.7.2"]
         let model = await unlockedModel(transport, timeout: .milliseconds(200))
@@ -185,9 +186,122 @@ struct OnboardingLinkTests {
         model.password = "hunter2"
         await model.join()
 
+        #expect(model.joinState == .gaveUp)
+        #expect(model.password == "hunter2")
+    }
+
+    // MARK: - After a join
+
+    /// The robot removes a network it could not join (`remove_connection`), so the password
+    /// it kept for that network is gone too.
+    @Test("a failed join asks for the password of the network the robot removed")
+    func forgetsASavedNetworkAfterAFailedJoin() async {
+        let transport = StubBLETransport()
+        transport.savedNetworks = ["Home"]
+        // The stub joins any network it is not told to fail on, and says so by name.
+        transport.unjoinable = ["Home": "Secrets were required, but not provided."]
+        let model = await unlockedModel(transport, timeout: .milliseconds(100))
+        #expect(model.canJoin)
+
+        await model.join()
+        #expect(model.joinState == .gaveUp)
+        model.editNetwork()
+
+        #expect(model.selectedSSID == "Home")
+        #expect(model.robotHasSavedNetwork == false)
+        #expect(model.canJoin == false)
+    }
+
+    /// The robot lists its saved networks only inside the PIN session, which a drop ends.
+    @Test("a drop forgets which networks the robot has saved")
+    func forgetsTheSavedNetworksOnADrop() async {
+        let transport = StubBLETransport()
+        transport.savedNetworks = ["Home"]
+        let model = await unlockedModel(transport)
+        #expect(model.robotHasSavedNetwork)
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil))
+
+        await waitUntil("the saved networks are forgotten") { model.robotHasSavedNetwork == false }
+        #expect(model.canJoin == false)
+    }
+
+    /// The robot is on the network and the handoff needs no Bluetooth, so a late drop
+    /// must not put pairing steps in front of "Continue".
+    @Test("a stale pairing after a join leaves the way to the handoff open")
+    func keepsTheHandoffAfterAJoin() async {
+        let transport = StubBLETransport()
+        transport.networkStatusAfterJoin = "CONNECTED [wlan0] 192.168.1.42"
+        let model = await unlockedModel(transport)
+        model.password = "hunter2"
+        await model.join()
         #expect(model.joinState == .joined)
-        let outcome = model.finish()
-        #expect(outcome.address == nil)
-        #expect(outcome.hardwareID == "a1b2c3d4e5f60718")
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the link has the stale pairing") { model.session?.pairingIsStale == true }
+
+        #expect(model.showsStalePairing == false)
+        model.continueAfterJoin()
+        #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
+    }
+
+    // MARK: - A stale pairing that a command reports
+
+    /// CoreBluetooth can report the old keys on a write, with no drop after it.
+    @Test("a stale pairing that the rename reports shows how to remove it")
+    func showsAStalePairingFromTheRename() async {
+        let transport = StubBLETransport()
+        let model = makeModel(transport)
+        model.beginScan()
+        await model.connect(to: UUID())
+        model.pinInput = transport.pin
+        await model.submitPIN()
+        #expect(model.step == .name)
+
+        transport.writeError = BLETransportError.stalePairing
+        model.nameInput = "Rex"
+        await model.submitName()
+
+        #expect(model.showsStalePairing)
+    }
+
+    @Test("a stale pairing that the join reports shows how to remove it")
+    func showsAStalePairingFromTheJoin() async {
+        let transport = StubBLETransport()
+        let model = await unlockedModel(transport)
+        model.password = "hunter2"
+
+        transport.writeError = BLETransportError.stalePairing
+        await model.join()
+
+        #expect(model.step == .joining)
+        #expect(model.showsStalePairing)
+    }
+
+    /// A join that runs on after "Try again" reads from the next link, maybe from another
+    /// robot, and two reads of one characteristic at once leave one of them unanswered.
+    /// Waiting out the budget ends the join too, so the time is the assertion (rule 7).
+    @Test("Try again ends the wait of the join it interrupted")
+    func endsTheJoinOnTryAgain() async {
+        let transport = StubBLETransport()
+        let budget = Duration.seconds(20)
+        let model = await unlockedModel(transport, timeout: budget)
+        model.password = "hunter2"
+
+        let start = ContinuousClock.now
+        let join = Task { await model.join() }
+        await waitUntil("the password is sent") {
+            transport.writtenCommands.contains { $0.hasPrefix("WIFI_CONNECT_ENC") }
+        }
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the stale pairing is shown") { model.showsStalePairing }
+        model.scanAgain()
+        await join.value
+
+        #expect(ContinuousClock.now - start < budget / 2)
+        #expect(model.step == .scan)
     }
 }

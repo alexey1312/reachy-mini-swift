@@ -22,6 +22,8 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     var reportsAddress = false
     /// Reports `wlan0`'s address once this many status reads have happened.
     var addressAfterReads = Int.max
+    /// What every join reading throws, the way the Bluetooth read fails with a stale pairing.
+    var readingError: (any Error)?
     /// Join readings handed out one per poll, in place of the counters above. The last one
     /// stays, the way the robot's value stays between refreshes.
     var scriptedReadings: [WiFiJoinReading] = []
@@ -74,6 +76,9 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     }
 
     func joinReading() async throws -> WiFiJoinReading {
+        if let readingError {
+            throw readingError
+        }
         let scripted = lock.withLock { () -> WiFiJoinReading? in
             guard let first = scriptedReadings.first else { return nil }
             statusReads += 1
