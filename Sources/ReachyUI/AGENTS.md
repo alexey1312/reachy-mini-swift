@@ -1687,6 +1687,43 @@ The other phases keep the status they had.
   A caption with no app keeps the single `Text` it had, so no older `Camera —` reference is expected to move.
   `Camera — in use, no app known` and `Camera — did not start, an app holds the media` capture the other two.
 
+## The robot's sound, muted on this device
+
+`CameraRobotAudioButton` in the viewport's chrome, and the **Sound from the robot** switch in `TelepresenceSheet`.
+`ReachyMedia/AGENTS.md` has the mechanism: a disabled remote track, and nothing else.
+
+- **Both controls write `ViewportModel.isRobotAudioMuted`, never the session.**
+  The model gives the flag to every camera session that it starts or adopts, the way it gives `callMicVolume`.
+  So a suspend, a switch to the 3D model and a borrowed relay camera all keep the mute.
+  The relay's camera plays on every tab and under the 3D model, so it takes the flag when it is made,
+  when the viewport attaches to it, and on each change, not only when the viewport adopts it.
+  The switch and the button read the same model, so they cannot disagree.
+- **The flag is in memory only, unlike `callMicVolume`.**
+  A mute kept across launches would open the next camera silent, and that reads as a broken robot.
+- **This is not the dock's "Mute the robot".**
+  That button stops the robot's microphone, so an app on the robot hears nothing.
+  This one stops this device playing the robot's sound, and the robot still hears.
+  The keys differ for that reason (`Mute sound from the robot`), and a translation of one must not use the words of the other.
+- **The button stays enabled while the stream is down**, unlike the microphone beside it.
+  A mute before the robot's sound starts is the useful case, and the flag waits for the track.
+- **The chrome row has one more 36 pt control, and the narrow hosts pay for it.**
+  On an iPhone in portrait with a call up, the row is the switcher and four buttons, so the switcher gets about 180 pt.
+  The iPad column is narrower: at its first width of 280 pt, the switcher, the microphone, the speaker,
+  Presence and Close leave the switcher about 58 pt.
+  This is arithmetic, not a measurement.
+  Read `Viewport — on a call` and the iPad pair of `Root — relay live tab` for a truncated or crushed switcher.
+  If one is there, the fallback is the sheet's switch alone in that host.
+  **The iPad column during a call already takes that fallback.**
+  The hang-up button is a fifth one there, and at the column's 260 pt minimum the switcher got no width at all.
+  So the column drops the speaker button while a call is up, and the sheet's switch mutes there.
+  No capture shows it: a preview passes no call.
+- **Two previews show the mute**: `Viewport — robot muted` and `Telepresence — robot muted`.
+  Every other capture shows the sound on.
+  The button moves each reference that draws the camera's chrome:
+  the `Viewport —` captures with a camera session, and the root captures whose viewport shows the relay's camera.
+  The switch moves `Telepresence — your voice` and `— voice turned down`,
+  and no `Presence —` capture, because those have no viewport.
+
 ## Driving the Live Activity
 
 `Apps/RunningAppActivityPlan.swift` (+ `Reading`), `RunningAppActivityController.swift` and

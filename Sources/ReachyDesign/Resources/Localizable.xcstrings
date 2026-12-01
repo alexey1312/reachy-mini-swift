@@ -26014,6 +26014,122 @@
         }
       }
     },
+    "Sound from the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton vom Roboter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio del robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son venant du robot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук с робота"
+          }
+        }
+      }
+    },
+    "Mute sound from the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton vom Roboter stummschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar el audio del robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper le son venant du robot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить звук с робота"
+          }
+        }
+      }
+    },
+    "Unmute sound from the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stummschaltung des Tons vom Roboter aufheben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reactivar el audio del robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réactiver le son venant du robot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить звук с робота"
+          }
+        }
+      }
+    },
+    "This device plays what the robot hears. When this is off, the sound stops on this device only. The robot still hears, and your microphone does not change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät spielt ab, was der Roboter hört. Ist dies aus, endet der Ton nur auf diesem Gerät. Der Roboter hört weiter, und Ihr Mikrofon ändert sich nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo reproduce lo que oye el robot. Si lo desactivas, el sonido se detiene solo en este dispositivo. El robot sigue oyendo y tu micrófono no cambia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil diffuse ce que le robot entend. Désactivé, le son s'arrête sur cet appareil uniquement. Le robot entend toujours, et votre microphone ne change pas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство воспроизводит то, что слышит робот. Если выключить, звук пропадёт только на этом устройстве. Робот по-прежнему слышит, а ваш микрофон не меняется."
+          }
+        }
+      }
+    },
     "Anger": {
       "extractionState": "manual",
       "localizations": {

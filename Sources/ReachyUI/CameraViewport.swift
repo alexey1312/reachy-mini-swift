@@ -255,3 +255,41 @@ struct CameraMicButton: View {
         return session.isMicEnabled ? Tone.danger.style : Tone.quiet.style
     }
 }
+
+/// Mutes what the robot's microphone sends, on this device only. It sits beside the
+/// microphone because the two are the halves of one conversation: what you say and
+/// what you hear.
+///
+/// **A different mute from the running-app dock's "Mute the robot".** That one stops the
+/// robot's microphone, so an app on the robot hears nothing. This one stops this device
+/// playing the robot's sound, and the robot still hears. Their strings differ for that
+/// reason.
+///
+/// It goes through `ViewportModel` rather than straight to the session, so the mute
+/// outlives the session: a suspend, a switch to the 3D model and a renegotiation each
+/// bring a new track, and each takes the flag. Not disabled while the stream is down,
+/// unlike the microphone: a mute before the robot's sound starts is the case that
+/// matters most, in a quiet room.
+struct CameraRobotAudioButton: View {
+    let model: ViewportModel
+
+    var body: some View {
+        Button {
+            model.isRobotAudioMuted.toggle()
+        } label: {
+            Label(title, systemImage: model.isRobotAudioMuted ? "speaker.slash" : "speaker.wave.2")
+                .labelStyle(.iconOnly)
+                // Muted reads like the muted microphone beside it: quiet, with a slash.
+                .foregroundStyle(model.isRobotAudioMuted ? Tone.quiet.style : AnyShapeStyle(.primary))
+        }
+        .buttonStyle(ViewportControlButtonStyle())
+        .help(Text(title))
+    }
+
+    /// The glyph is icon-only, so this is also what a screen reader announces.
+    private var title: String {
+        model.isRobotAudioMuted
+            ? String(localized: .reachy("Unmute sound from the robot"))
+            : String(localized: .reachy("Mute sound from the robot"))
+    }
+}
