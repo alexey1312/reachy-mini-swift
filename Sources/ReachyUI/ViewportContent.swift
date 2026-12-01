@@ -158,6 +158,11 @@ struct TeleopPadCluster: View {
                         .reachySurface(.chrome, in: .circle)
                     }
                 }
+                // On the pad and not on the cluster: a pad hidden under a picture that
+                // does not stream would hold its visit, and no parking could follow.
+                .onAppear { connectTeleop() }
+                // Hands the visit back, which parks the robot once no other surface drives it.
+                .onDisappear { driver.stop() }
                 .padding()
                 .animation(Motion.stateChange, value: driver.isBodyTurned)
                 .animation(Motion.stateChange, value: standDownCaption)
@@ -175,9 +180,6 @@ struct TeleopPadCluster: View {
             isActive: isVisible && headTrackingMayDrive && drivesFreely,
             hub: headphones
         )
-        .onAppear { connectTeleop() }
-        // Hands the visit back, which parks the robot once no other surface drives it.
-        .onDisappear { driver.stop() }
         // A move, a wake or an app left the head somewhere else.
         .onChange(of: drivesFreely) { _, drives in
             if drives {

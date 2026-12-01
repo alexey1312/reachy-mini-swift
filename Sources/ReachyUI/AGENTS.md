@@ -856,6 +856,8 @@ A review against Pollen's app found four gaps, and each one is a rule now.
 - **Leaving parks the robot, once, when the last surface lets go** (`RobotSession.endTeleop`).
   Pollen's app parks the head when its controller closes.
   A visit opens at `start(_:session:)` and closes at `stop()`.
+  The pad over the picture opens it while the pad is on screen, not while the picture is:
+  a pad hidden under a camera that does not stream held its visit, and nothing parked.
   The robot parks only after the last visit closes and `teleopHandOverGrace` (1 s) passes with no new one,
   because pushing the Controller screen over the camera's pad ends one visit around the moment the next one begins,
   and SwiftUI does not promise the order.
