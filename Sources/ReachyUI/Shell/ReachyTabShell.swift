@@ -54,6 +54,9 @@ struct ReachyTabShell: View {
     /// about the robot's own microphone, and two models would remember two answers about
     /// one microphone — a disagreement nothing on screen could resolve.
     @State private var conversation = ConversationModel()
+    /// The Robot tab's one-tap conversation. It installs through `install`, so the
+    /// Apps tab sees the same job and its log.
+    @State private var talk: TalkModel
 
     /// `shared` for the reason `RootCallLifecycle`'s inbox is: the intent that fills
     /// it runs with no initialiser to inject through.
@@ -77,8 +80,11 @@ struct ReachyTabShell: View {
         self.remoteLink = remoteLink
         self.call = call
         self.findRobot = findRobot
-        _store = State(initialValue: AppStoreModel(session: session))
-        _install = State(initialValue: AppInstallModel(session: session))
+        let store = AppStoreModel(session: session)
+        _store = State(initialValue: store)
+        let install = AppInstallModel(session: session)
+        _install = State(initialValue: install)
+        _talk = State(initialValue: TalkModel(install: TalkModel.install(with: install, store: store)))
     }
 
     var body: some View {
@@ -86,7 +92,7 @@ struct ReachyTabShell: View {
         return TabView(selection: $router.tab) {
             Tab(value: ReachyRouter.Tab.robot) {
                 docked {
-                    RobotTab(session: session, router: router)
+                    RobotTab(session: session, router: router, talk: talk, conversation: conversation)
                 }
             } label: {
                 Label(.reachy("Robot"), systemImage: "figure.wave")

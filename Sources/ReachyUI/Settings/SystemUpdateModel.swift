@@ -83,7 +83,18 @@ final class SystemUpdateModel {
         }
     }
 
+    private var activeOperations = 0
+
+    /// True while a check or an install runs. The screens hold the display on with
+    /// this and not with ``isBusy``: an install that ran out of budget stops polling
+    /// and still shows `.installing`, and nothing will change that state again.
+    var isMonitoring: Bool {
+        activeOperations > 0
+    }
+
     func check(preRelease: Bool) async {
+        activeOperations += 1
+        defer { activeOperations -= 1 }
         state = .checking
         do {
             state = switch try await session.availableUpdate(preRelease: preRelease) {
@@ -100,6 +111,8 @@ final class SystemUpdateModel {
     /// closing is treated as "installed, now rebooting" rather than as a failure.
     func install(preRelease: Bool) async {
         guard case let .available(current, _) = state else { return }
+        activeOperations += 1
+        defer { activeOperations -= 1 }
         // Before the assignment, so the identity is the one the job began on rather
         // than whatever a reconnection later produces.
         pending = JobNotificationPlan.Notice(

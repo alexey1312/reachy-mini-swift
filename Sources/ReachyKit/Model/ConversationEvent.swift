@@ -23,14 +23,19 @@ public enum ConversationEvent: Sendable, Equatable {
     case transcript(ConversationLine)
     /// `conversation.level` — the audio meter, about 15 frames a second.
     case level(ConversationLevel)
+    /// `conversation.phase` with `phase: "ended"` — the app ended the conversation
+    /// itself, and says so before it stops. `reason` is the app's own word; `sleep`
+    /// is the one it sends, from its go-to-sleep tool (app 1.2.0).
+    case ended(reason: String?)
     /// A transport seam, not a frame the app sent.
     ///
     /// Today's `turns()` reconnects silently, which is right for a caption — a
     /// caption that flickered on every blip would be worse than one that lags. It is
-    /// wrong for a record: the robot keeps no transcript, so anything said while the
-    /// socket was down is gone, and a reader who is not told simply reads two
+    /// wrong for a record: an app before 1.2.0 keeps no transcript, so anything said
+    /// while the socket was down is gone, and a reader who is not told simply reads two
     /// unrelated utterances as consecutive. These are what let a transcript draw the
-    /// gap it cannot fill.
+    /// gap, and what tell it when to ask a later app for the lines it missed
+    /// (`conversation.history`).
     case opened
     case closed
 }
@@ -55,27 +60,31 @@ public enum ConversationRole: Sendable, Equatable, Decodable {
 
 /// One utterance, as the app reported it.
 ///
-/// **`isFinal` is `true` in every frame the app sends today**, and that is not an
-/// assumption — `_emit_transcript` has exactly two call sites in the Space, the
-/// completed user transcription and `response.output_audio_transcript.done`, and both
-/// pass `True`. So one notification is one whole utterance and appending is correct.
-/// The flag is still read, and a caller should still replace a trailing non-final
-/// line of the same role, because it costs a branch and a fork or a later version may
-/// start streaming deltas — but nothing here is *shaped* around a state that never
-/// occurs.
+/// **`isFinal` is `false` for a line that is still being heard.** Up to app 1.1 both
+/// emission sites passed `True`. App 1.2.0 also sends the user's words while they are
+/// spoken, debounced, each frame carrying the whole line so far
+/// (`_emit_debounced_partial`). So a caller replaces a trailing non-final line of the
+/// same role, and appends everything else.
 ///
-/// No identity. The wire carries none, and minting one here would put a value in a
-/// domain type that two decodes of the same frame disagree about. A screen that needs
-/// row identity wraps this and mints its own.
+/// **`sequence` is the app's own number for a final line, from app 1.2.0.** The same
+/// number is on the live frame and on that line in `conversation.history`, which is
+/// what lets a reader join the two without a duplicate. One counter numbers every
+/// recorded event of a run, so the numbers rise and are not consecutive. A line that
+/// is not final has none, and neither has any line of an older app.
+///
+/// No identity beyond that. A screen that needs row identity wraps this and mints its
+/// own, because a line with no `sequence` has nothing two decodes agree on.
 public struct ConversationLine: Sendable, Equatable, Decodable {
     public let role: ConversationRole
     public let text: String
     public let isFinal: Bool
+    public let sequence: Int?
 
-    public init(role: ConversationRole, text: String, isFinal: Bool = true) {
+    public init(role: ConversationRole, text: String, isFinal: Bool = true, sequence: Int? = nil) {
         self.role = role
         self.text = text
         self.isFinal = isFinal
+        self.sequence = sequence
     }
 
     public init(from decoder: any Decoder) throws {
@@ -85,12 +94,14 @@ public struct ConversationLine: Sendable, Equatable, Decodable {
         // Absent means final: the app's own parameter defaults to `True`, so a frame
         // that omits it is a whole utterance rather than a fragment of one.
         isFinal = try container.decodeIfPresent(Bool.self, forKey: .isFinal) ?? true
+        sequence = try container.decodeIfPresent(Int.self, forKey: .sequence)
     }
 
     private enum CodingKeys: String, CodingKey {
         case role
         case text
         case isFinal = "final"
+        case sequence = "seq"
     }
 }
 
@@ -145,45 +156,86 @@ public extension ConversationEvent {
     ///   that mapping done server-side, and the comment beside it in `console.py`
     ///   says it exists "for clients without that mapping (mobile)" — which is this
     ///   one. Consuming both would be reading the same fact twice, out of step.
-    /// - `conversation.phase` is dead. `_emit_phase` is defined in `console.py` and
-    ///   called from nowhere in the app, so a client that waits for one waits forever.
+    /// - `conversation.latency` and `conversation.vad` (app 1.2.0) are measurements for
+    ///   the app's own page. No screen here draws them.
+    /// - A `conversation.phase` other than `ended`. The app sends no other today, and
+    ///   an unknown phase must not read as an ending.
     /// - A reply carries an `id` and belongs to a caller, not to this stream.
     static func decoded(from data: Data) -> ConversationEvent? {
         guard let frame = try? JSONCodec.daemon.decode(Frame.self, from: data) else { return nil }
-        switch frame.method {
-        case "conversation.turn":
-            return frame.params?.state.map(ConversationEvent.turn)
-        case "conversation.transcript":
-            return frame.params?.line.map(ConversationEvent.transcript)
-        case "conversation.level":
-            return frame.params?.level.map(ConversationEvent.level)
-        default:
-            return nil
-        }
+        return frame.event
     }
 
-    /// Just enough of a notification to route it. `params` is decoded three ways
+    /// Just enough of a notification to route it. `params` is decoded four ways
     /// because one `method` chooses which of them is meaningful, and a shape that
     /// does not fit decodes to nil rather than throwing the whole frame away.
-    private struct Frame: Decodable {
+    ///
+    /// `conversation.history` answers a list of these same frames, so its reply
+    /// decodes through this type too (`ConversationHistoryReply`).
+    internal struct Frame: Decodable {
         struct Parameters: Decodable {
             let state: ConversationTurn?
             let line: ConversationLine?
             let level: ConversationLevel?
+            let phase: String?
+            let reason: String?
 
             init(from decoder: any Decoder) throws {
-                state = try? decoder.container(keyedBy: CodingKeys.self)
-                    .decodeIfPresent(ConversationTurn.self, forKey: .state)
+                let keyed = try? decoder.container(keyedBy: CodingKeys.self)
+                state = try? keyed?.decodeIfPresent(ConversationTurn.self, forKey: .state)
+                phase = try? keyed?.decodeIfPresent(String.self, forKey: .phase)
+                reason = try? keyed?.decodeIfPresent(String.self, forKey: .reason)
                 line = try? ConversationLine(from: decoder)
                 level = try? ConversationLevel(from: decoder)
             }
 
             private enum CodingKeys: String, CodingKey {
                 case state
+                case phase
+                case reason
             }
         }
 
         let method: String?
         let params: Parameters?
+    }
+}
+
+extension ConversationEvent.Frame {
+    var event: ConversationEvent? {
+        switch method {
+        case "conversation.turn":
+            params?.state.map(ConversationEvent.turn)
+        case "conversation.transcript":
+            params?.line.map(ConversationEvent.transcript)
+        case "conversation.level":
+            params?.level.map(ConversationEvent.level)
+        case "conversation.phase":
+            params?.phase == "ended" ? .ended(reason: params?.reason) : nil
+        default:
+            nil
+        }
+    }
+}
+
+/// The reply to `conversation.history` (app 1.2.0): the final lines of this run of the
+/// app, oldest first.
+///
+/// The app keeps the last 200 recorded events in memory and loses them when it stops.
+/// It records final transcript lines and latency readings, and this keeps the lines.
+struct ConversationHistoryReply: Decodable {
+    let lines: [ConversationLine]
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let frames = try container.decodeIfPresent([ConversationEvent.Frame].self, forKey: .events) ?? []
+        lines = frames.compactMap { frame in
+            guard case let .transcript(line) = frame.event else { return nil }
+            return line
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case events
     }
 }

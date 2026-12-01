@@ -65,6 +65,15 @@ public actor RemoteTeleopChannel: TeleopChannel {
         goal = target
     }
 
+    public func hold() {
+        goal = emitted
+    }
+
+    public func adopt(_ pose: TeleopTarget) {
+        goal = pose
+        emitted = pose
+    }
+
     /// Internal so transport tests can advance one deterministic frame without a
     /// duration-based assertion. Production calls it only from `pacerTask`.
     func tick() async {

@@ -27,6 +27,8 @@ struct OnboardingFlow: View {
         NavigationStack {
             step
                 .navigationTitle(.reachy("Set up a robot"))
+                // The scan and the join are each a wait of up to a minute.
+                .keepsScreenAwake()
                 .toolbarTitleStyle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

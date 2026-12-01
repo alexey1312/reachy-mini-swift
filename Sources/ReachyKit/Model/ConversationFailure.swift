@@ -54,21 +54,53 @@ public enum ConversationReason: Equatable, Sendable {
     case unknownProfile
     case missingVoice
     case voiceApplyFailed
+    /// `language.set` with a value that is neither `auto` nor a two-letter code.
+    case invalidLanguage
+    /// The app could not read or write its memory file.
+    case memoryUnavailable
+    /// The app was started with `--no-camera`, and `vision.set` refuses to switch it on.
+    case cameraForcedOff
+    /// `personalities.save` without `overwrite`, for a name the app has.
+    case profileExists
+    /// A personality name outside letters, digits, `-` and `_`.
+    case invalidName
+    /// Instructions that are empty or only white space.
+    case invalidInstructions
+    /// `personalities.delete` of the personality in use or the one the app starts with.
+    case profileInUse
+    /// `personalities.delete` of a personality that ships with the app.
+    case notDeletable
+    /// The app could not write or delete the profile on the robot's disk.
+    case profileSaveFailed
+    case profileDeleteFailed
     case unknown(String)
 
     init(_ wire: String) {
-        switch wire {
-        case "not_running": self = .notRunning
-        case "app_unavailable": self = .appUnavailable
-        case "loop_unavailable": self = .loopUnavailable
-        case "invalid_params": self = .invalidParameters
-        case "profile_locked": self = .profileLocked
-        case "unknown_profile": self = .unknownProfile
-        case "missing_voice": self = .missingVoice
-        case "voice_apply_failed": self = .voiceApplyFailed
-        case let other: self = .unknown(other)
-        }
+        self = Self.known[wire] ?? .unknown(wire)
     }
+
+    /// A table rather than a `switch`: one arm per reason put the initialiser past
+    /// SwiftLint's cyclomatic limit.
+    private static let known: [String: ConversationReason] = [
+        "not_running": .notRunning,
+        "app_unavailable": .appUnavailable,
+        "loop_unavailable": .loopUnavailable,
+        "invalid_params": .invalidParameters,
+        "profile_locked": .profileLocked,
+        "unknown_profile": .unknownProfile,
+        "missing_voice": .missingVoice,
+        "voice_apply_failed": .voiceApplyFailed,
+        "invalid_language": .invalidLanguage,
+        "memory_unavailable": .memoryUnavailable,
+        "camera_forced_off": .cameraForcedOff,
+        "profile_exists": .profileExists,
+        "invalid_name": .invalidName,
+        "invalid_instructions": .invalidInstructions,
+        "profile_in_use": .profileInUse,
+        "not_deletable": .notDeletable,
+        "profile_save_failed": .profileSaveFailed,
+        "profile_delete_failed": .profileDeleteFailed,
+    ]
 }
 
 public extension ConversationFailure {

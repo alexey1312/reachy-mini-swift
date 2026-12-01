@@ -8,7 +8,8 @@ final class MovesUIClient: RobotAPIClient, MovePlaybackClient, @unchecked Sendab
     private let lock = NSLock()
     private(set) var listCalls = 0
     private(set) var played: [(String, String)] = []
-    private let movesByDataset: [String: [String]]
+    private let beforePlay: @MainActor @Sendable (String) async -> Void
+    private var movesByDataset: [String: [String]]
     private var failingDatasets: Set<String> = []
     /// Whether this transport carries an index route at all. False is the relay's
     /// case, and the one the session answers from its kept index.
@@ -27,8 +28,16 @@ final class MovesUIClient: RobotAPIClient, MovePlaybackClient, @unchecked Sendab
         lock.withLock { playFailure = error }
     }
 
-    init(movesByDataset: [String: [String]] = [:]) {
+    init(
+        movesByDataset: [String: [String]] = [:],
+        beforePlay: @escaping @MainActor @Sendable (String) async -> Void = { _ in }
+    ) {
+        self.beforePlay = beforePlay
         self.movesByDataset = movesByDataset
+    }
+
+    func setMoves(_ moves: [String], in dataset: String) {
+        lock.withLock { movesByDataset[dataset] = moves }
     }
 
     struct ListFailure: Error {}
@@ -80,7 +89,8 @@ final class MovesUIClient: RobotAPIClient, MovePlaybackClient, @unchecked Sendab
     }
 
     func playMove(dataset: String, move: String) async throws -> String {
-        try lock.withLock {
+        await beforePlay(move)
+        return try lock.withLock {
             if let playFailure {
                 throw playFailure
             }
@@ -270,7 +280,7 @@ struct MovesModelTests {
 
         await model.play("joy", session: session)
 
-        #expect(!model.startingMove)
+        #expect(model.rowsAreEnabled(session))
         #expect(client.played.first?.0 == "pollen-robotics/reachy-mini-emotions-library")
         #expect(client.played.first?.1 == "joy")
         session.disconnect()

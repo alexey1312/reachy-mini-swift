@@ -74,3 +74,13 @@ import SwiftUI
         .preview(content: .camera, cameraSession: camera, source: .remote(camera, connection: .preview()))
     )
 }
+
+// The speaker button beside the microphone, muted. Every other camera capture shows it
+// unmuted, so without this one nothing shows that its glyph and its tone follow the model.
+#Preview("Viewport — robot muted") {
+    let camera = CameraSession.preview(.streaming, micPermission: .granted)
+    return PreviewScene.viewport(
+        .preview(content: .camera, cameraSession: camera, isRobotAudioMuted: true),
+        makeTeleop: PreviewScene.teleopFactory
+    )
+}

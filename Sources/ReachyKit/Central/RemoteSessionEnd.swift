@@ -48,6 +48,15 @@ public struct RemoteSessionEnd: Equatable, Sendable {
         reason == "ice_negotiation_timeout" || reason == "peer_connection_failed"
     }
 
+    /// The robot's daemon is stopping, and it ends every session as it stops (daemon
+    /// 1.13.0). Not a refusal either: nobody took the robot, and the daemon comes back
+    /// after an update or a restart. So the camera waits and probes instead of showing
+    /// the code. It is still not ``isWorthRetrying``, because a retry sent at once
+    /// reaches a daemon that answers nothing.
+    public var isRobotStopping: Bool {
+        reason == "robot_stopping"
+    }
+
     /// Whether trying again in a moment could work. A robot busy with something
     /// that ends will free itself; one that was deliberately taken will not, and
     /// retrying is how two devices fight over it.

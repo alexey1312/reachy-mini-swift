@@ -39,7 +39,7 @@
             )
         }
 
-        /// The sheet the root presents, if one is up. `RootSheets` mounts the three.
+        /// The sheet the root presents, if one is up. `RootSheets` mounts the four.
         var sheetNode: IntrospectionNode? {
             if showsAccount {
                 IntrospectionNode(
@@ -55,6 +55,11 @@
                 IntrospectionNode(
                     name: "Permissions",
                     actions: [IntrospectionAction("close") { [self] in showsPermissions = false }]
+                )
+            } else if showsHelp {
+                IntrospectionNode(
+                    name: "Help",
+                    actions: [IntrospectionAction("close") { [self] in showsHelp = false }]
                 )
             } else {
                 nil

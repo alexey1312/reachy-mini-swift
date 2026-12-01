@@ -23,6 +23,10 @@ public final class CameraSession {
     public internal(set) var phase: Phase = .connecting
     public private(set) var videoTrack: RTCVideoTrack?
     public internal(set) var isMicEnabled = false
+    /// Whether this device plays what the robot's microphone sends. A mute changes that
+    /// track alone: the stream, a call and this device's microphone stay as they are
+    /// (`CameraSession+RobotAudio.swift`).
+    public internal(set) var isRobotAudioMuted = false
 
     /// Gain applied to this device's microphone before the robot hears it, where 1 is
     /// unchanged. libwebrtc takes 0…10 and clamps outside that.
@@ -85,20 +89,24 @@ public final class CameraSession {
     /// How long an attempt has to connect. A `var` for the tests, which shorten the
     /// stalls they cause and lengthen the attempts they expect to go through.
     @ObservationIgnored var negotiationDeadline: Duration
-    /// The wait from `.stalled` to a probe; nil, and no probe, off the LAN. A `var` for the tests.
+    /// The wait from `.stalled` to a probe; nil for no probe. A `var` for the tests.
     @ObservationIgnored var probeDelay: Duration?
+    /// The relay's limit on probes and its journal; empty on the LAN (`+Recovery`). Observed for `recovery`.
+    var recoveryPlan = RecoveryPlan()
     private(set) var peerConnection: RTCPeerConnection?
     private var delegateAdapter: PeerConnectionDelegateAdapter?
     private var micTrack: RTCAudioTrack?
     /// Held so ``micVolume`` can move after the track is attached. The peer owns the
     /// track; nothing else keeps the source alive.
     private var micSource: RTCAudioSource?
+    /// The robot's microphone as this device plays it. Each peer brings a new one.
+    @ObservationIgnored var robotAudio: (any RobotAudioOutput)?
     /// `@ObservationIgnored` because `deinit` reads it: the macro would turn a
     /// tracked property into a MainActor-isolated accessor, which a nonisolated
     /// `deinit` may not call — a stored property it may.
     @ObservationIgnored private(set) var isStarted = false
     /// The current signaling subscription. Nil before `start()`, after `stop()`, and
-    /// while `.stalled` — a session that gave up asks only in a LAN probe. Ignored by
+    /// while `.stalled` — a session that gave up asks only in a probe. Ignored by
     /// observation for the reason `isStarted` is.
     @ObservationIgnored var eventsTask: Task<Void, Never>?
     /// The carrier's half of the last subscription, still being ended. A new
@@ -129,9 +137,10 @@ public final class CameraSession {
     }
 
     /// Anywhere else: whatever is carrying signaling — over the Hugging Face relay
-    /// there is no HTTP API to reach, and nothing to acquire.
+    /// there is no HTTP API to reach, nothing to acquire, and a limit on probes.
     public convenience init(signaling: any RobotSignaling) {
         self.init(signaling: signaling, negotiationDeadline: Self.defaultNegotiationDeadline)
+        adoptRelayRecovery()
     }
 
     /// For the tests alone: they stall on purpose and cannot wait the real deadline out,
@@ -179,6 +188,7 @@ public final class CameraSession {
         unsubscribe(.stop)
         disarmDeadline()
         stalledAttempts = 0
+        recoveryPlan.endOutage()
         teardownPeer()
         dataChannel.close()
         poseChannel.close()
@@ -232,32 +242,16 @@ public final class CameraSession {
         case let .sessionEnded(reason):
             teardownPeer()
             // On the LAN the client re-negotiates on its own, so this is a lull
-            // rather than an ending. Over the relay central says why, and there is
-            // nothing further coming — which is also the line the control channel
-            // is drawn on: a lull leaves its commands waiting, an ending fails them.
+            // rather than an ending. Over the relay central says why (`+Recovery`).
             guard let reason else {
                 phase = .connecting
                 // Still one attempt, on the clock it already had, if any.
                 armDeadlineIfIdle()
                 return
             }
-            let end = RemoteSessionEnd(reason: reason)
-            // The robot's own watchdog gave up on this attempt — the same stall,
-            // seen from the other end, and as worth one more try.
-            guard !end.isNegotiationStall else {
-                negotiationStalled()
-                return
-            }
-            disarmDeadline()
-            dataChannel.close()
-            poseChannel.close()
-            phase = .failed(end.message)
+            remoteSessionEnded(RemoteSessionEnd(reason: reason))
         case let .failed(message):
-            disarmDeadline()
-            teardownPeer()
-            dataChannel.close()
-            poseChannel.close()
-            phase = .failed(message)
+            signalingFailed(message)
         }
     }
 
@@ -290,6 +284,7 @@ public final class CameraSession {
             try await peer.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: offerSDP))
             guard peer === peerConnection else { return }
             attachMicTrack(to: peer)
+            adoptRobotAudio(Self.robotAudio(of: peer))
             let answer = try await peer.answer(for: Self.noConstraints)
             try await peer.setLocalDescription(answer)
             guard peer === peerConnection else { return }
@@ -375,6 +370,7 @@ public final class CameraSession {
         delegateAdapter = nil
         micTrack = nil
         micSource = nil
+        robotAudio = nil
         videoTrack = nil
         answerSent = false
         pendingLocalCandidates = []
