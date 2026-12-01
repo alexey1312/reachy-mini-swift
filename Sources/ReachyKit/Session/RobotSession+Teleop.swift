@@ -127,12 +127,31 @@ public extension RobotSession {
     /// (`daemonParksAfterRequestedStop`), and the surfaces stand down for that
     /// transition like any other.
     ///
-    /// Throws the stop's own refusal. Answers whether the slot was seen clear.
+    /// **`name` is the app the reader agreed to stop.** Another device can replace that
+    /// app while the question is open, and the daemon's stop names no app. So the
+    /// daemon is read again first, and an app with another name is not stopped.
+    ///
+    /// Throws the stop's own refusal, and then the promise to sleep the robot stays:
+    /// the app still runs, and its end is still owed that sleep.
+    /// Answers whether the slot was seen clear.
     @discardableResult
-    func takeRobotFromApp() async throws -> Bool {
+    func takeRobotFromApp(named name: String? = nil) async throws -> Bool {
         guard runningApp?.isBusy == true else { return true }
+        let attempt = connectionAttemptID
+        try await refreshCurrentApp()
+        guard isAttemptLive(attempt) else { return false }
+        guard let running = runningApp, running.isBusy else { return true }
+        guard name == nil || running.app.name == name else { return false }
+        let owner = appLifecycle.wakeOwner
         appLifecycle.releaseWakeOwnership()
-        try await stopCurrentApp()
+        do {
+            try await stopCurrentApp()
+        } catch {
+            if let owner, appLifecycle.wakeOwner == nil, runningApp?.app.name == owner {
+                appLifecycle.claimWakeOwnership(of: owner)
+            }
+            throw error
+        }
         return await waitForRunningAppToStop()
     }
 }

@@ -63,7 +63,7 @@ struct TeleopOwnershipTests {
     @Test("Confirm stops the app through the session and clears the answer")
     func confirmTakesTheRobot() async {
         let stops = Counter()
-        let ownership = TeleopOwnership { _ in stops.value += 1 }
+        let ownership = TeleopOwnership { _, _ in stops.value += 1 }
         let session = running()
         _ = ownership.mayDrive(session)
 
@@ -82,7 +82,7 @@ struct TeleopOwnershipTests {
     /// action; the confirm must still win.
     @Test("Confirm wins over the dismissal that declined just before it")
     func confirmAfterTheDismissal() async {
-        let ownership = TeleopOwnership { _ in }
+        let ownership = TeleopOwnership { _, _ in }
         let session = running()
         _ = ownership.mayDrive(session)
 
@@ -94,7 +94,7 @@ struct TeleopOwnershipTests {
 
     @Test("a stop that failed is shown in the daemon's words, and the pad stays inert")
     func aFailedStopIsShown() async {
-        let ownership = TeleopOwnership { _ in throw Refused() }
+        let ownership = TeleopOwnership { _, _ in throw Refused() }
         let session = running()
         _ = ownership.mayDrive(session)
 

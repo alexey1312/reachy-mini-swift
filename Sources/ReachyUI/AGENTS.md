@@ -869,9 +869,12 @@ A review against Pollen's app found four gaps, and each one is a rule now.
   Each skip is a test in `RobotSessionTeleopParkingTests`, checked by deleting its guard.
 - **A surface asks before it takes the robot from an app** (`Stop <app>?`).
   The Controller screen asks as it opens, and the pad over the picture at the first touch, which moves nothing.
-  Confirm calls `RobotSession.takeRobotFromApp()`, which waits until the daemon stops naming the app,
+  Confirm calls `RobotSession.takeRobotFromApp(named:)`, which waits until the daemon stops naming the app,
   and gives up a wake this session made for the app:
   without that, the parking after the stop puts the robot to sleep under the pad the reader asked to drive.
+  It reads the daemon first and stops nothing when another app replaced the one the dialog named,
+  because the daemon's stop names no app.
+  A stop that fails keeps the wake's promise, because the app still runs.
   Cancel leaves the surface inert with a caption naming the app, and it does not ask again for that app.
   The Controller screen keeps a Stop the app button under that caption, so a Cancel is not a dead end.
   The game controller and the headphones never take the robot from an app: only a touch asks.

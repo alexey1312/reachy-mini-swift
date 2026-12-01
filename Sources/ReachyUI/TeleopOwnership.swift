@@ -15,7 +15,8 @@ import SwiftUI
 @MainActor
 @Observable
 final class TeleopOwnership {
-    typealias TakeOver = @MainActor (RobotSession) async throws -> Void
+    /// The session, and the name of the app the dialog asked about.
+    typealias TakeOver = @MainActor (RobotSession, String) async throws -> Void
 
     /// The app the dialog asks about while it is up.
     private(set) var asking: RobotApp?
@@ -28,7 +29,7 @@ final class TeleopOwnership {
 
     private let takeOver: TakeOver
 
-    init(takeOver: @escaping TakeOver = { try await $0.takeRobotFromApp() }) {
+    init(takeOver: @escaping TakeOver = { try await $0.takeRobotFromApp(named: $1) }) {
         self.takeOver = takeOver
     }
 
@@ -86,7 +87,7 @@ final class TeleopOwnership {
         return Task {
             defer { isTakingOver = false }
             do {
-                try await takeOver(session)
+                try await takeOver(session, app.name)
             } catch {
                 failure = RobotSession.message(for: error)
                 declined = app.name

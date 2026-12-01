@@ -118,6 +118,30 @@ struct RobotSessionTeleopTests {
         #expect(client.recordedSteps == woken + [.stopApp])
         session.disconnect()
     }
+
+    @Test("A takeover checks which app the daemon currently runs")
+    func replacementKeepsControl() async throws {
+        let client = AppLifecycleClient(daemonVersion: "1.14.0")
+        let session = await AppLifecycle.connected(client)
+        _ = try await session.startApp(named: AppLifecycle.installedApp)
+        client.setRunning(.init(app: .preview(name: "replacement"), state: .running))
+
+        #expect(try await !session.takeRobotFromApp(named: AppLifecycle.installedApp))
+        #expect(!client.recordedSteps.contains(.stopApp))
+        session.disconnect()
+    }
+
+    @Test("A refused takeover preserves the obligation to put the robot to sleep")
+    func refusedTakeoverKeepsWakeOwner() async throws {
+        let client = AppLifecycleClient(motorMode: .disabled, refuseStop: true, daemonVersion: "1.14.0")
+        let session = await AppLifecycle.connected(client)
+        _ = try await session.startApp(named: AppLifecycle.installedApp)
+        await #expect(throws: ReachyKitError.appsUnavailable) { try await session.takeRobotFromApp() }
+        try await session.stopCurrentApp()
+        await AppLifecycle.waitUntil(client.recordedSteps.contains(.gotoSleep))
+        #expect(client.recordedSteps.contains(.gotoSleep))
+        session.disconnect()
+    }
 }
 
 /// One row of the gate's truth table: what the robot is doing, and what holds teleop back.
