@@ -191,12 +191,16 @@ extension PreviewScene {
     /// presentation itself captures as nothing.
     static func conversationVoices(
         _ model: ConversationVoiceModel,
+        settings: ConversationSettingsModel? = nil,
         session: RobotSession? = nil
     ) -> some View {
         let session = session ?? .preview(
             runningApp: RobotAppStatus(app: .previewConversation, state: .running)
         )
-        return ConversationVoiceSheet(app: .previewConversation, session: session, model: model)
+        // An app before 1.2.0 unless a preview says otherwise, so the references taken
+        // before the settings existed show only the two pickers.
+        let settings = settings ?? .preview(languages: nil, memory: nil, vision: nil)
+        return ConversationVoiceSheet(app: .previewConversation, session: session, model: model, settings: settings)
             .preview()
     }
 

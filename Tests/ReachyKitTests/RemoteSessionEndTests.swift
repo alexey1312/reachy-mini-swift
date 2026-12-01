@@ -49,14 +49,29 @@ struct RemoteSessionEndTests {
         #expect(end.isWorthRetrying == false)
     }
 
-    /// A daemon that is stopping will not answer a retry sent at once.
-    @Test("a robot shutting down says so, and is not retried at once")
+    /// A daemon that is stopping will not answer a retry sent at once, but it comes back:
+    /// the camera waits for it and probes, rather than show an ending.
+    @Test("a robot shutting down says so, is not retried at once, and is waited for")
     func explainsAStoppingRobot() {
         let end = RemoteSessionEnd(reason: "robot_stopping")
 
         #expect(end.message.localizedCaseInsensitiveContains("shutting down"))
         #expect(end.isWorthRetrying == false)
         #expect(end.isNegotiationStall == false)
+        #expect(end.isRobotStopping)
+    }
+
+    /// Only the daemon stopping comes back on its own. A robot somebody took does not,
+    /// and waiting for it to is how two devices fight over it.
+    @Test("nothing but a stopping daemon is waited for")
+    func onlyAStoppingDaemonIsWaitedFor() {
+        let others = [
+            "robot_busy", "robot_busy_local", "local_app_started", "install_id_takeover", "superseded",
+            "ice_negotiation_timeout", "peer_connection_failed", "gremlins",
+        ]
+        for reason in others {
+            #expect(RemoteSessionEnd(reason: reason).isRobotStopping == false, "\(reason)")
+        }
     }
 
     /// The robot's negotiation watchdog ending a session is a stall, not a refusal:

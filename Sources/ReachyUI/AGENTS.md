@@ -399,6 +399,14 @@ Shared SwiftUI views for all platforms (macOS/iPadOS/iOS). Depends on ReachyKit 
   `ConnectionScreen.privacySection`, outside the route segments, for the reason `setUpSection` is: it used
   to sit in `NetworkRobotsSection`, where only one of the three routes could show it, while the manual
   address — where a blocked user goes next — failed just as silently.
+- **Help & support is one screen with two ways in, for the reason the permissions screen has two.**
+  `Settings/HelpSupportScreen.swift` lists Pollen's pages about the robot and this app's own pages
+  in two sections, because a robot problem belongs to Pollen and an app problem to this repository's issues.
+  Settings pushes it, and the gate presents it as a root sheet (`router.showsHelp`),
+  because the reader whose robot never answered has no Settings tab.
+  Every address is in `SupportLinks`, and `SupportLinksTests` checks that the two pages of this app's site
+  still have a source in `docs/`.
+  `PreviewScene.connection` passes no `showHelp`, so the gate's references did not move.
 - **The gate has three segments and it had four; the typed address is not one of them.** `Local`, `HF`, `Simulator` —
   short because four segments of prose truncate on an iPhone, and a segment nobody can read is a segment nobody
   opens. What went was `Manual`, into the foot of `Local`, and the argument is that it was never a fourth _way_ to
@@ -1630,6 +1638,39 @@ so a layout that waits for an inset to clear it waits for ever.
   standalone `Direction of arrival —` set covers the badge itself. **None of it can be verified against
   `sim-daemon`** — that sends `doa: null` — so the mapping is a hardware check.
 
+## The stopped camera's caption
+
+`CameraStopCaption` decides what a stopped camera says, and `CameraViewport` draws it.
+A stopped camera is a phase that offers Try again: `.stalled` and `.mediaDidNotStart`.
+The other phases keep the status they had.
+
+- **An app on the robot can release the robot's media and use the camera itself.**
+  The daemon then stops its pipeline and reports `media_released`, and the camera stalls.
+  Try again sends `POST /api/media/acquire`, which takes the media back from that app (`ReachyMedia/AGENTS.md`).
+  So while the media is released, the caption says that the camera is in use, and Try again asks first.
+  It names the app when the robot session knows one.
+  It asks with no app known too, because the app poll can be 15 s behind an app that started a moment ago,
+  and a program that is not an app can release the media as well.
+- **A camera that did not start promises nothing** (`heldMediaDidNotStart`).
+  At `.mediaDidNotStart` no probe follows, so the video does not come back by itself when the app lets go.
+  With the media released, that caption names the app, keeps the robot's sentence, and Try again asks.
+- **Over the relay the gave-up caption names the app that was running when the session ended.**
+  That is `RobotSession.runningApp`, which a failed reading leaves as it was.
+  That Try again does not ask, because the relay acquires nothing.
+- **The app's title is a line of its own, and no sentence holds it.**
+  So every sentence stays in the catalogue, and only the title is runtime text.
+  The dialog does not name the app, because the caption behind it does.
+- **The camera reads the robot session only while it is stopped.**
+  `ViewportContent` hands the session down from both hosts, and `CameraViewport` reads it in the stopped arm alone.
+  A host that read it would run its body again at every status poll.
+  The first run hands in its session too, so on the LAN its Try again asks as the Live tab's does.
+  The Apple TV app (`TVDriveScreen`) calls `retry()` directly and does not ask:
+  it links no ReachyUI, and no task here builds it.
+- **The dialog captures as nothing**, so `CameraStopCaptionTests` holds its copy and the choice for each combination.
+  `Camera — app holds the media` and `Camera — gave up, an app ran` capture the two captions that name an app.
+  A caption with no app keeps the single `Text` it had, so no older `Camera —` reference is expected to move.
+  `Camera — in use, no app known` and `Camera — did not start, an app holds the media` capture the other two.
+
 ## Driving the Live Activity
 
 `Apps/RunningAppActivityPlan.swift` (+ `Reading`), `RunningAppActivityController.swift` and
@@ -1885,8 +1926,9 @@ windowing, the fence, and every state the sheet can be in.
 
 `ConversationModel` is owned by `ReachyTabShell`, beside `store` and `install`, and the
 usual reason applies — the dock expands from every tab, so a model built inside a
-destination closure dies with the sheet. The sharper reason is the transcript: **the
-robot keeps no history**, so a record dropped when a screen unmounted is gone for good.
+destination closure dies with the sheet. The sharper reason is the transcript: **an
+app before 1.2.0 keeps no history**, and a later one keeps only the last 200 events of its
+run, so a record dropped when a screen unmounted is mostly gone for good.
 Living at the shell is what makes it survive a Back, a tab switch and a dismissed sheet.
 One instance is also the only truthful shape — the mute flag is a _remembered_ answer
 about the robot's own microphone, and two models would remember two answers about one
@@ -1943,6 +1985,107 @@ late. The geometry reader answers the same question with a tolerance, so a one-p
 overscroll cannot flicker the Jump button. The log console is deliberately **not**
 migrated in the same change — that would move a dozen references for no behaviour.
 
+**From app 1.2.0 each opening of the feed reads the app's own record (`conversation.history`).**
+`ConversationModel.merge(history:)` joins it to the lines on screen by `TranscriptEntry.sequence`,
+the number the live frame and the recorded line share,
+so a line that arrived live while the history was on its way is drawn once.
+Recorded lines take their place by number, and a line still being heard stays last.
+A gap marker goes when the record holds the line before it,
+because the record is continuous; a marker whose line fell out of the 200-event window stays.
+Clear remembers the last number it removed (`clearedThrough`),
+or the next opening would put the cleared lines back.
+An app that answers `-32601` keeps no record, and `keepsHistory` is then false:
+that is the one case where the empty state still says that the robot keeps no transcript.
+Until the app answers, `keepsHistory` is nil,
+and a feed that drops then says only that it stopped:
+it claims neither that the lines come back nor that they are lost.
+`ConversationHistoryTests` holds the merge, the gaps and Clear.
+
+**The app can say that it ended the conversation itself** (`conversation.phase`, app 1.2.0).
+Its go-to-sleep tool sends `ended` before the sleep move,
+so `noteConversationEnded(reason:)` closes the screen before the running-app poll notices the app gone,
+and the record says that Reachy went to sleep.
+Turns and levels that arrive between that word and the exit are dropped,
+and no later frame makes the conversation live again until the feed opens anew,
+or until the app has had `exitBudget` (30 s) to exit.
+The lapse is for the relay: a new run of the same app opens no new feed there,
+and the poll can miss a stop and a start between two of its reads.
+
+**The conversation settings sheet holds the language, the memory and the camera from app 1.2.0.**
+`ConversationSettingsModel` reads each of the three on its own,
+because an app can have one without another: `vision.*` exists only where the camera tool's dependencies do.
+A `-32601` is an app without that setting, its section is not drawn, and nothing is reported.
+Every write shows what the app answered, never what was asked for, the rule the mute button follows.
+A fact leaves the list only after the app forgot it, and the copy of "Forget all" lives on the model,
+because the dialog captures as nothing.
+A language belongs to a personality when that personality has one of its own (`profile_language`).
+So `language.set` takes the scope the app's own page picks (`ConversationLanguages.scopeOfChange`):
+`profile` for such a personality, and `all` otherwise, which also drops every personality's own language.
+A new personality makes the sheet read the language again.
+The sheet's title is "Conversation settings" now; its previews keep their old names,
+and `PreviewScene.conversationVoices` hands an app with none of the three unless a preview asks,
+so the references taken before them show only the two pickers.
+`docs/privacy.md` says what the memory is and where it lives.
+
+**"Talk to Reachy" on the Robot tab is one tap to a conversation** (`RobotTalkSection`, `TalkModel`).
+The order of its steps is `ConversationLaunch` in ReachyKit, so a later Shortcut and the tests share it:
+attach to a conversation that holds the robot, refuse when another app holds it,
+clear an app that ended in `error` (once only, because a slot that stays taken is the daemon's `stopping` wedge),
+start over an app that is `done`, which the daemon allows and which it refuses to stop,
+install the conversation app when the robot does not list it, then start it.
+**It never stops another app.** Taking the robot from an app somebody started is not a tap's decision,
+so the caption names the app and the reader stops it from the dock.
+The install goes through the shell's `AppInstallModel`, so the Apps tab shows the same job and its log.
+The relay before daemon 1.13 cannot list what is installed, so the start goes first there,
+and a refusal that says the app is not installed is what starts the install (`apps.install` by name).
+The screen opens as soon as the app holds the robot, and `ConversationScreen` waits for the voice backend itself.
+The section needs `canControlConversation` and `canControlRunningApp`, so a robot on 1.9.x and the in-app simulator have none.
+Not measured: whether a fresh install of conversation app 1.2.0 runs on a daemon below 1.11.0,
+because the app's own venv asks for `reachy-mini>=1.11.0`.
+
+**The personalities are the robot's, and the editor writes them there** (`Conversation/Personas/`).
+`personalities.all` lists every personality in full, `personalities.save` writes one and `personalities.delete` removes it.
+The app keeps the ones it ships read-only, so a change to one of them is saved under a new name:
+the list opens such a row as a copy, `<name>_copy`.
+A copy sends the source profile's `tools_text`, including an empty list.
+An edit omits this key to preserve the profile's tools.
+Every change is followed by a read of the robot, and no change waits on this device for a robot that is away.
+**The app reads a profile only when it applies one**, so a change to the personality in use is applied
+with `force`, which is the one thing `force` does; a new personality is applied as a plain switch.
+The one thing on this device is `PersonaDraftStore`: a new personality closed unsaved, one record,
+out of the iCloud mirror's key list.
+The disc beside each row is `PersonaAvatarDisc`: the avatar this device keeps, or `MonogramDisc`, which `HFAvatar` draws too.
+`personalities.avatar` is not called, so the robot never gets an avatar.
+
+**Generate writes a new personality through Pollen's Space, and it sends no token** (`PersonaGenerationModel`).
+The Space reads no `Authorization` on any route and is public (revision 8b118c2, `GET /api/queue` answered without one),
+so the account's `write-repos manage-repos` token stays on this device.
+The sign-in it asks for is Pollen's own condition for the feature, not something the Space checks;
+removing it is one closure in `PersonaListScreen.generation()`.
+
+- **The sign-in is a sheet over the editor, never a push.**
+  A push fires the editor's `onDisappear`, which keeps the draft and abandons the generation as if the editor had closed.
+  The root's account sheet cannot be used either, because the editor is in a sheet already.
+- **The text and the avatar have two lives.** The text fills the draft in seconds; a failure leaves the draft alone.
+  The avatar takes about a minute, so its draw is an unstructured task that holds the model until the Space answers,
+  and it goes to whatever `saved(as:robot:)` named by then — after the editor closed, too.
+  `abandon()` stops a late text from starting an avatar and lets a late avatar land for nobody.
+- **The client discards the Space's gallery copy as soon as the image is here** (`StickerSpaceClient.drawAvatar`),
+  so a superseded or abandoned avatar leaves the public gallery the same way a kept one does.
+- **The agreement is versioned** (`PersonaGenerationConsent.version`), like `AppModerationStore.noticeVersion`.
+  Bump it when the notice comes to say something materially new.
+- **The avatar is this device's, keyed by the robot and the personality** (`PersonaAvatarStore`, Application Support,
+  `JSONCodec.stored`, schema 1, not in the iCloud mirror).
+  The list reads avatars for visible personalities.
+  Hidden personalities keep their avatars.
+  The robot does not list a hidden personality, so the list cannot tell it from a deleted one,
+  and the avatar of a personality that another client deleted stays on this device.
+  A successful deletion removes the avatar and prevents a late draw from restoring it.
+- **The previews hand in a generation model parked in a state** (`PersonaGenerationModel.preview`),
+  and the avatar in them is drawn in code (`PersonaAvatarDisc.previewPNG`).
+  `PersonaEditorModel.preview` gives every new personality a signed-in, agreed section,
+  because that is what the app shows after the first use.
+
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never
 return as a transcript line. The control is "Type to Reachy", and the client appends its
@@ -1991,3 +2134,166 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## Keeping the display on
+
+`ScreenAwake.swift` holds the hub and the `keepsScreenAwake(_:hub:)` modifier.
+
+- **One hub writes the system setting, and a surface only claims it.**
+  The idle timer is a process global.
+  Two surfaces that each wrote it would let the second one's disappearance switch off the first one's claim.
+  The hub has `HeadphoneTeleop`'s shape:
+  the first claim switches the display on, and the last release gives it back.
+- **A claim lives while its surface is in front.**
+  The modifier holds one only while `isActive` is true, the scene is `.active` and `reachyPreviewMode` is off.
+  So no preview and no snapshot changes the setting of the simulator it runs on.
+- **Eight surfaces hold a claim:**
+  the conversation while it is live, the camera while it streams, the Controller screen while the robot is awake,
+  the two update surfaces while a job runs, the two setup flows for as long as they are on screen,
+  and the connect gate while the session reconnects after an update.
+  The gate needs its own claim because the first reconnect attempt replaces the update screen.
+  A call holds none of its own:
+  with the picture in front the camera's claim covers it,
+  and a call that continues behind another tab does not need the display.
+- **An update claim follows `isMonitoring`, not `isBusy`.**
+  An install that runs out of polling budget still shows `.installing`, and nothing changes that state again.
+- **A claim sits on a whole page, not on a row of a `Form`.**
+  A row that scrolls out of view cancels its task, and the claim with it.
+  So `SettingsScreen` owns the update model and holds the claim, and `SystemUpdateCard` only draws the model.
+- **macOS has no idle timer.**
+  The hub starts a `ProcessInfo` activity with `.idleDisplaySleepDisabled` there, and ends it on the last release.
+- **The TV app writes `isIdleTimerDisabled` itself**, in `TVDriveScreen`, because it does not link this target.
+  It holds the setting only while the picture streams or the controls drive the robot,
+  so a camera error over a sleeping robot does not keep the screen saver away.
+- **No reference covers this, and none can.**
+  The setting draws nothing.
+  `ScreenAwakeTests` holds the hub's arithmetic and the modifier's gate.
+  Whether the display stays on is a device check.
+
+## The connection journal
+
+`Diagnostics/` holds `RootIncidentFeed`, `CameraIncidentFeed`, `DiagnosticsScreen`, `IncidentJournalExport`,
+`ConnectionIncidentCaption` and `AppVersion`.
+The journal itself is `ConnectionJournal` in `ReachyKit`, and `Sources/ReachyKit/AGENTS.md` has its rules:
+memory only, 50 incidents, and a scrub before the 300-character cap.
+The screen is "About & diagnostics", pushed from Settings › Advanced.
+
+- **Two pure reducers decide, and the root modifier only records.**
+  `SessionIncidentFeed` reads a change of `RobotSession.phase`,
+  and `CameraIncidentFeed` reads a change of `CameraSession.Phase`.
+  `RootIncidentFeed` hangs off `ReachyRootView` and hands their reports to `ConnectionJournal.shared`.
+  It is a modifier of its own, because `RootLifecycle` has no cyclomatic budget left.
+- **The camera feed is a value with one flag, not a function of two phases.**
+  `.connecting → .streaming` is a first connect or a recovery,
+  and only a drop, a stall or a failure since the last stream makes it a recovery.
+  A camera that goes away forgets the flag.
+  A different camera starts from no phase at all,
+  so a relay session replaced by the next one reports neither a redial nor a recovery.
+- **Over the relay the feed watches the link's camera, and on the LAN the viewport's.**
+  The viewport borrows the relay camera only while the camera is on screen,
+  but that peer connection is the session, and it can stall on any tab.
+  On the LAN the viewport drops its own camera when it goes off screen, and the feed reads that as no camera.
+  So on the LAN a camera incident is recorded only while somebody looks at the camera.
+  The first run on the LAN has a link of its own for its camera step,
+  and the feed watches that link while `offersFirstRun` is true.
+- **Each connect writes a note with the kind of link and the daemon version** (`SessionIncidentFeed.connectNote`).
+  The journal outlives a session, and the export's header names only the session at the time of the export,
+  so the note is what ties an earlier robot's incidents to that robot.
+- **Nothing is recorded under `reachyPreviewMode`.**
+  The journal is shared, so a snapshot run or the storybook would otherwise write into it.
+  The previews hand the screen a journal of their own (`ConnectionJournal.preview`) at fixed times,
+  with the time zone pinned to UTC and a fixed app version,
+  because a reference that drew the real version would move at every release.
+- **The export is a log, not copy.**
+  It prints each kind's raw value (`link-degraded`) and UTC times,
+  and its header names the app version, the daemon version and the kind of link.
+  It names no address: the link is `lan`, `relay`, `simulator` or `none`,
+  and every detail was scrubbed when the journal recorded it.
+  The screen shows the kind of link for the same reason (`ConnectionLinkCaption.kind(for:)`),
+  never the address that the Settings screen shows.
+  Copy and Export share one text, and the file name takes `LogExport.stamp`.
+- **No model.** The screen calls nothing, reports no failure and reads nothing back,
+  so it does not meet the threshold above.
+  `IncidentJournalExportTests` holds the text directly.
+- **Not covered by any test:** `RootIncidentFeed` itself —
+  the two `onChange` hooks, the choice between the link's camera and the viewport's, and the preview guard.
+  Which phases a real drop walks through is a device check.
+  The row on the Advanced screen moves every `Advanced —` reference.
+
+## The robot's update over the relay
+
+The LAN updates the robot through `/update/*`, and the relay through `start_update` on the data channel.
+`SystemUpdateModel`, `SystemUpdateCard` and `DaemonUpdateScreen` are the same for both.
+The session picks the transport, and `Sources/ReachyKit/AGENTS.md` has its rules.
+
+- **The card is drawn for a Wireless over the relay**, although its status says `wireless_version: false`.
+  `SettingsScreen` asks `supportsWirelessFeatures || canUpdateOverRelay`.
+  Wi-Fi and maintenance stay LAN-only, so they keep the first test alone.
+- **The pre-release switch is off over the relay**, and its footer says why.
+  The relay sends stable releases only in this first version, so `PreReleaseToggle` reads
+  `RobotSession.offersPreReleaseUpdates`, and its note names the relay before the 1.10 floor.
+- **The gate keeps the relay link while the robot can update itself.**
+  `RemoteLinkLifetime` keeps it for `.needsDaemonUpdate` when `canSelfUpdate` is true,
+  because the update and the return both go over that link.
+  A robot that needs the Flasher or the desktop app releases it, as before.
+- **The gate's footer is a caption, and over the relay it can carry a link.**
+  `SystemUpdateCaption.remedy(for:)` answers in three ways:
+  the robot updates itself, a Wireless over the relay below 1.8.2 needs the Reachy Mini Flasher,
+  and a Lite robot needs the desktop app over USB.
+  Only the Flasher answer carries a page, and `DaemonUpdateScreen` draws it as a link under the sentence.
+  That sentence names the same network first, because there the app updates the robot with no reset,
+  and the Flasher resets it to its factory settings.
+  The two other sentences did not change, so no reference of a LAN robot moves.
+- **The model needs no relay branch.** Its default log is `RobotSession.updateLog(jobID:)`,
+  and its default return is `reconnectAfterUpdate()`, and both choose the relay inside the session.
+  `SystemUpdateModelTests+Relay.swift` drives the model through a relayed session with nothing stubbed in the model.
+- **Previews:** `Settings — update over the relay`, `Daemon update — over the relay` and
+  `Daemon update — needs the Flasher` (`PreviewRelayUpdateScenes.swift`).
+  Their session holds `PreviewRelayUpdateClient`, which is inert.
+- **A device check is the only proof of the whole path.**
+  The update, the restart, the camera's probes and the return need a Wireless robot over the relay.
+
+## Robots central no longer lists
+
+`Remote/YourReachiesModel.swift`, `Remote/OfflineRobotsSection.swift`,
+and `RelayRobotStore` in `ReachyKit/Model/RelayRobotRecord.swift`.
+Central lists only the robots that are online, so a robot that is off had no row at all,
+and an account whose robots were all off read "No Reachy online".
+This device now remembers each robot central listed, and shows a remembered robot that central does not list
+as a greyed-out row, "Offline · seen …".
+Pollen's own app does the same; nothing of its code is used here (rule 1).
+
+- **Identity is the hardware id, and a robot without one is not remembered** (rule 4).
+  `RelayRobotRecord(listing:at:)` answers `nil` for it.
+  The record is under a key of its own, `ReachyKit.relayRobots`, and not in `KnownRobotStore.knownRobotsKey`:
+  `KnownRobot.address` is not optional, so an older build would read an address-less record there
+  as a list that does not decode, and show no known robots at all.
+- **The records are per Hugging Face account**, as one JSON object from account name to records.
+  `YourReachiesModel` takes the account as a closure (`HFAccount.username`)
+  and reads it before the request, so an answer is filed under the account that asked.
+  An empty or absent name remembers nothing,
+  because records filed under no name would appear for the next account that signs in.
+- **The store is not mirrored to iCloud**, unlike the known robots.
+  `lastSeen` changes on every listing, so a mirror would write to iCloud on every refresh,
+  and the value carries the Hugging Face account name, which the mirrored list does not.
+  `KnownRobots.persistedKeys` is not the mirror list, and the key is not in it either:
+  that list is the one-time move into the App Group,
+  and a key born after the move was never in `.standard` to be moved.
+- **`lastSeen` moves on every listing**, and it subtracts `last_seen_age_seconds` from now,
+  so it is the moment central last heard from the robot.
+  The caption reads the model's own clock, which a preview fixes at `RelayRobotRecord.previewNow`.
+- **A failed request shows no offline rows.** A failure says nothing about which robots are on,
+  so `.failed` stays the failure and nothing else.
+  A failed refresh over rows already on screen annotates them, as it always did,
+  because `hasRobots` counts the offline rows too.
+- **An offline row opens nothing.** Its one action is Forget, as a swipe and in the context menu,
+  with no confirmation: the row comes back by itself when central lists the robot again.
+  The section's footer carries the tips — power and Wi-Fi, the robot's own `reachy-mini-ap` network,
+  and a robot linked to another account.
+- **The empty state now means nothing online and nothing remembered**, and it carries the hint for Lite owners:
+  a Lite robot never registers with central, and it is reached from Nearby.
+  So the four references of `Your Reachies — none online` change, and that preview is the capture of the hint.
+  A second preview of the same state would record the same image again.
+- `Your Reachies — one offline` and `— all offline` are the two new captures.
+  The row layout moved into `RelayRobotRowLayout` with the same modifiers in the same order,
+  so the online rows are expected not to move.

@@ -5,10 +5,11 @@ import ReachyTeleop
 import SwiftUI
 
 // The video layer is a Metal-backed `RTCMTLVideoView` and captures as an empty rectangle, so the
-// five phases that draw an overlay carry this screen's cover. `.streaming` is here anyway, twice:
-// its chrome is not the video and does render, and the return-to-neutral button is conditional —
-// a reference for the turned state alone could not tell it apart from a permanent one. Expect a
-// black frame with controls on it, which is exactly what is under test.
+// phases that draw an overlay carry this screen's cover — `.stalled` once per caption.
+// `.streaming` is here anyway, twice: its chrome is not the video and does render, and the
+// return-to-neutral button is conditional — a reference for the turned state alone could not tell
+// it apart from a permanent one. Expect a black frame with controls on it, which is exactly what
+// is under test.
 
 #Preview("Camera — connecting") {
     PreviewScene.pane {
@@ -31,6 +32,65 @@ import SwiftUI
 #Preview("Camera — stalled") {
     PreviewScene.pane {
         CameraViewport(session: .preview(.stalled))
+    }
+}
+
+// Over the relay a stalled camera probes a few times, then gives up and asks for the robot to
+// be switched off and on. Only a relay session reaches either, so the recovery is handed in.
+#Preview("Camera — reconnecting") {
+    PreviewScene.pane {
+        CameraViewport(session: .preview(.stalled, recovery: .reconnecting))
+    }
+}
+
+#Preview("Camera — gave up") {
+    PreviewScene.pane {
+        CameraViewport(session: .preview(.stalled, recovery: .gaveUp))
+    }
+}
+
+// The same give-up, from a relay session whose last reading named a running app. The caption
+// names it on a line of its own.
+#Preview("Camera — gave up, an app ran") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled, recovery: .gaveUp),
+            robot: .preview(address: nil, link: .remote, runningApp: .previewConversation)
+        )
+    }
+}
+
+// On the LAN an app released the robot's media to use the camera itself. The caption names the
+// app, and Try again asks before it takes the camera back. The dialog captures as nothing, so
+// `CameraStopCaptionTests` holds its copy.
+#Preview("Camera — app holds the media") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled),
+            robot: .preview(status: .preview(mediaReleased: true), runningApp: .previewConversation)
+        )
+    }
+}
+
+// The media is released and the session knows no app: the app poll is behind, or a program
+// that is not an app holds the camera. The caption names no app, and Try again still asks.
+#Preview("Camera — in use, no app known") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.stalled),
+            robot: .preview(status: .preview(mediaReleased: true))
+        )
+    }
+}
+
+// The camera did not start while an app holds the released media. No probe follows, so the
+// caption keeps the robot's sentence, names the app, and promises no video.
+#Preview("Camera — did not start, an app holds the media") {
+    PreviewScene.pane {
+        CameraViewport(
+            session: .preview(.mediaDidNotStart),
+            robot: .preview(status: .preview(mediaReleased: true), runningApp: .previewConversation)
+        )
     }
 }
 

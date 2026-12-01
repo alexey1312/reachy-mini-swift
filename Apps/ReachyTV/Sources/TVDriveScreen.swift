@@ -4,6 +4,7 @@ import ReachyMedia
 import ReachySimulator
 import ReachyTeleop
 import SwiftUI
+import UIKit
 
 /// The robot's camera, full screen, and a game controller or the Siri Remote to drive it.
 ///
@@ -75,7 +76,14 @@ struct TVDriveScreen: View {
             hasFocus = true
             start()
         }
+        // The picture streams with no press on the remote, and the screen saver
+        // would cover it. The TV app has one such screen, so it writes the setting
+        // itself (`ScreenAwake` is ReachyUI's, which tvOS does not link).
+        .onChange(of: keepsScreenAwake, initial: true) { _, isOn in
+            UIApplication.shared.isIdleTimerDisabled = isOn
+        }
         .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
             // Hands the visit back, which parks the robot if this screen moved its head.
             driver.stop()
             camera?.stop()
@@ -105,6 +113,12 @@ struct TVDriveScreen: View {
     /// half: the TV offers no way to stop an app, so it does not ask to.
     private var drives: Bool {
         session.isAwake && session.teleopMayDrive
+    }
+
+    /// Only while there is a picture to watch or a robot to drive. A camera error over
+    /// a sleeping robot is a still image, and the screen saver may cover it.
+    private var keepsScreenAwake: Bool {
+        camera?.phase == .streaming || (drives && setupError == nil)
     }
 
     private var hud: some View {

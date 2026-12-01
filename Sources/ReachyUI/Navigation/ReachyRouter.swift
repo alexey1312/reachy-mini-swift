@@ -35,6 +35,10 @@ final class ReachyRouter {
     /// connecting takes — and the Settings tab, which also offers it, does not exist
     /// until a robot has answered.
     var showsPermissions = false
+    /// Help and support. Presented from the root, because the reader who needs it
+    /// most is the one whose robot never answered, and the Settings tab, which also
+    /// offers it, does not exist until a robot has.
+    var showsHelp = false
 
     init(tab: Tab = .robot) {
         self.tab = tab

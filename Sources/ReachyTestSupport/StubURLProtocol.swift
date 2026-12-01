@@ -30,6 +30,14 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             staysOpen = false
         }
 
+        /// Bytes that are not text, such as an image.
+        public init(statusCode: Int, data: Data) {
+            self.statusCode = statusCode
+            body = data
+            chunks = []
+            staysOpen = false
+        }
+
         /// A server-sent-event stream. Each line is delivered as its own chunk,
         /// newline included.
         public init(statusCode: Int, lines: [String], staysOpen: Bool = false) {
@@ -46,13 +54,30 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     /// wins, so a table can pin one variant and let the bare path cover the rest —
     /// without it, `pre_release=true` and `false` collapse onto a single stub.
     public static func makeSession(_ stubs: [String: Stub]) -> URLSession {
+        makeSession(stubs, sequences: [:])
+    }
+
+    /// The same, plus routes whose answer changes from one request to the next: the
+    /// first request to such a path gets the first stub, and each request past the
+    /// end of the list gets the last one. A path here wins over the same path in
+    /// `stubs`. A relay stream that drops and is opened again is the reason: the
+    /// second stream must not repeat the first one's offer.
+    public static func makeSession(_ stubs: [String: Stub], sequences: [String: [Stub]]) -> URLSession {
         let token = UUID().uuidString
-        lock.withLock { sessions[token] = stubs }
+        lock.withLock {
+            sessions[token] = stubs
+            self.sequences[token] = sequences.filter { !$0.value.isEmpty }
+        }
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         configuration.httpAdditionalHeaders = [tokenHeader: token]
         return URLSession(configuration: configuration)
+    }
+
+    public static func setStub(_ stub: Stub, for path: String, in session: URLSession) {
+        guard let token = session.configuration.httpAdditionalHeaders?[tokenHeader] as? String else { return }
+        lock.withLock { sessions[token]?[path] = stub }
     }
 
     /// What this session was actually asked for, in order. The sealed Wi-Fi payload is
@@ -91,6 +116,9 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     private static let tokenHeader = "X-Stub-Session"
     private nonisolated(unsafe) static var sessions: [String: [String: Stub]] = [:]
     private nonisolated(unsafe) static var served: [String: [Served]] = [:]
+    private nonisolated(unsafe) static var sequences: [String: [String: [Stub]]] = [:]
+    /// Requests answered so far per sequenced path, per session.
+    private nonisolated(unsafe) static var sequenceCounts: [String: [String: Int]] = [:]
     private static let lock = NSLock()
 
     private static func record(_ request: URLRequest) {
@@ -118,10 +146,23 @@ public final class StubURLProtocol: URLProtocol, @unchecked Sendable {
               let table = lock.withLock({ sessions[token] })
         else { return nil }
 
+        if let next = nextInSequence(token: token, path: url.path) {
+            return next
+        }
+
         if let query = url.query(), let narrow = table["\(url.path)?\(query)"] {
             return narrow
         }
         return table[url.path]
+    }
+
+    private static func nextInSequence(token: String, path: String) -> Stub? {
+        lock.withLock {
+            guard let list = sequences[token]?[path] else { return nil }
+            let served = sequenceCounts[token, default: [:]][path, default: 0]
+            sequenceCounts[token, default: [:]][path] = served + 1
+            return list[min(served, list.count - 1)]
+        }
     }
 
     override public static func canInit(with _: URLRequest) -> Bool {
