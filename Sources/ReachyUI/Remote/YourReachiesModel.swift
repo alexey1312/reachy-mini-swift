@@ -2,10 +2,14 @@ import Foundation
 import ReachyDesign
 import ReachyKit
 
-/// Which of this account's robots central can see right now.
+/// Which of this account's robots central can see right now, and which it saw before.
 ///
-/// The list is the online signal — central sweeps a peer whose lease lapsed, so
-/// a robot that is off is simply absent rather than listed as offline.
+/// Central's list is the online signal: central sweeps a peer whose lease lapsed,
+/// so a robot that is off is absent from it. This device remembers every robot
+/// central listed with a hardware id (`RelayRobotStore`, per account), and a
+/// remembered robot that central does not list is shown greyed out, as offline,
+/// with the date central last listed it. A robot with no hardware id cannot be
+/// told apart from the next one, so it is never remembered (rule 4).
 @MainActor
 @Observable
 public final class YourReachiesModel {
@@ -15,9 +19,12 @@ public final class YourReachiesModel {
         /// No Hugging Face account, so there is nothing to ask central with.
         case signedOut
         case loading
-        /// Central answered and this account owns nothing that is online.
+        /// Central answered: nothing of this account's is online, and this device
+        /// remembers none of its robots.
         case empty
-        case listed([CentralRobot])
+        /// What central lists, and the remembered robots it does not list. Never both
+        /// empty — that is `.empty`.
+        case listed([CentralRobot], offline: [RelayRobotRecord] = [])
         /// The token was refused. Retrying spends a round trip to be refused
         /// again; only a fresh sign-in changes anything.
         case needsSignIn
@@ -36,6 +43,12 @@ public final class YourReachiesModel {
 
     private let listing: any CentralRobotListing
     private let isSignedIn: @MainActor () -> Bool
+    /// The Hugging Face account the remembered robots belong to. `nil` or empty
+    /// remembers nothing: robots of an account this model cannot name could appear
+    /// under the next account.
+    private let account: @MainActor () -> String?
+    private let memory: RelayRobotStore?
+    private let now: @MainActor () -> Date
     private var attemptedLoad = false
     /// Which request is allowed to write back, and whether one is running.
     ///
@@ -54,9 +67,18 @@ public final class YourReachiesModel {
     private var latestAttempt = 0
     private var isFetching = false
 
-    public init(listing: any CentralRobotListing, isSignedIn: @escaping @MainActor () -> Bool) {
+    public init(
+        listing: any CentralRobotListing,
+        isSignedIn: @escaping @MainActor () -> Bool,
+        account: @escaping @MainActor () -> String? = { nil },
+        memory: RelayRobotStore? = nil,
+        now: @escaping @MainActor () -> Date = { Date() }
+    ) {
         self.listing = listing
         self.isSignedIn = isSignedIn
+        self.account = account
+        self.memory = memory
+        self.now = now
     }
 
     /// Drops account-scoped data before another Hugging Face session can see it.
@@ -103,6 +125,8 @@ public final class YourReachiesModel {
         if showingSpinner {
             state = .loading
         }
+        // Read before the request: the answer belongs to the account that asked.
+        let rememberingAs = rememberingAccount
         latestAttempt += 1
         let attempt = latestAttempt
         isFetching = true
@@ -114,12 +138,55 @@ public final class YourReachiesModel {
         do {
             let robots = try await listing.robots()
             guard attempt == latestAttempt else { return }
-            state = robots.isEmpty ? .empty : .listed(robots)
+            show(robots, rememberingAs: rememberingAs)
             lastRefreshError = nil
         } catch {
             guard attempt == latestAttempt else { return }
             report(error)
         }
+    }
+
+    /// Removes a remembered robot. It comes back only when central lists it again.
+    public func forget(_ record: RelayRobotRecord) {
+        if let account = rememberingAccount {
+            memory?.forget(record.hardwareID, for: account)
+        }
+        guard case let .listed(online, offline) = state else { return }
+        let remaining = offline.filter { $0.hardwareID != record.hardwareID }
+        if online.isEmpty, remaining.isEmpty {
+            // `.empty` says central answered. After a failed refresh it did not, so
+            // the failure replaces the list, as it does over a list with no robots.
+            state = lastRefreshError.map(State.failed) ?? .empty
+            lastRefreshError = nil
+        } else {
+            state = .listed(online, offline: remaining)
+        }
+    }
+
+    /// "Offline · seen 3 days ago". A date after now reads as now: that is a clock
+    /// that moved, not a robot seen in the future.
+    func offlineCaption(for record: RelayRobotRecord) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        let reference = now()
+        let seen = formatter.localizedString(for: min(record.lastSeen, reference), relativeTo: reference)
+        return String(localized: .reachy("Offline · seen \(seen)"))
+    }
+
+    private var rememberingAccount: String? {
+        guard memory != nil, let name = account(), !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// Records what central listed, then shows it beside the remembered robots it
+    /// did not list. Without an account to remember for, only central's list shows.
+    private func show(_ robots: [CentralRobot], rememberingAs account: String?) {
+        var offline: [RelayRobotRecord] = []
+        if let account, let memory {
+            let online = Set(robots.compactMap(\.hardwareID))
+            offline = memory.remember(robots, for: account, at: now()).filter { !online.contains($0.hardwareID) }
+        }
+        state = robots.isEmpty && offline.isEmpty ? .empty : .listed(robots, offline: offline)
     }
 
     /// A failure over an existing list annotates it; a failure over nothing
@@ -179,10 +246,14 @@ public extension YourReachiesModel.State {
         ///
         /// `refreshFailure` is the one combination `load()` cannot reach on its
         /// own: a list already on screen, and a refresh that failed over it.
+        ///
+        /// The clock is `RelayRobotRecord.previewNow`, so an offline row's "seen …" is
+        /// the same words in every capture.
         static func preview(_ state: State = .signedOut, refreshFailure: String? = nil) -> YourReachiesModel {
             let model = YourReachiesModel(
                 listing: PreviewListing(state: state, refreshFailure: refreshFailure),
-                isSignedIn: { state != .signedOut }
+                isSignedIn: { state != .signedOut },
+                now: { RelayRobotRecord.previewNow }
             )
             model.state = state
             model.attemptedLoad = state != .loading && state != .signedOut
@@ -199,7 +270,7 @@ public extension YourReachiesModel.State {
                 throw PreviewFailure(errorDescription: refreshFailure)
             }
             switch state {
-            case let .listed(robots):
+            case let .listed(robots, _):
                 return robots
             case .empty, .signedOut:
                 return []

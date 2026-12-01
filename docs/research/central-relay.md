@@ -46,7 +46,14 @@ Modelled in `Sources/ReachyKit/Transport/SignalingMessage.swift`, shared with th
   relay registers as a producer before flipping its state to connected. A listener that reports itself connected
   before sending `setPeerStatus` is visible to nothing.
 - **Presence in the listing _is_ the online signal.** Central sweeps a peer whose lease lapsed, so a robot that is off
-  is absent rather than listed as offline. The UI shows an empty list, never a greyed-out robot.
+  is absent rather than listed as offline.
+  So this app remembers each robot central listed with a hardware id, per Hugging Face account and on this device only
+  (`RelayRobotStore`).
+  A remembered robot that central does not list is a greyed-out row, "Offline · seen …", with a Forget action.
+  "Seen" is `last_seen_age_seconds` before the listing that carried the robot last.
+  A robot with no hardware id cannot be told apart from the next listing, so it is never remembered (rule 4).
+  The empty list is left for an account with nothing online and nothing remembered,
+  and it says that a Lite robot never registers with central.
 - **Rejections carry short reason codes**, and they mean genuinely different things — `robot_busy` (something is
   running on it, worth retrying), `local_app_started` (somebody walked up to the robot; retrying takes it from them),
   `install_id_takeover` (the same account opened it elsewhere; retrying starts a bouncing match). Modelled in

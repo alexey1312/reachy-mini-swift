@@ -112,7 +112,11 @@ public struct ReachyRootView<Developer: View>: View {
                 } else {
                     false
                 }
-            }
+            },
+            // The robots this device saw listed, kept per account so that a robot
+            // that is off is shown as offline rather than not at all.
+            account: { [account] in account.username },
+            memory: RelayRobotStore()
         )
     }
 
