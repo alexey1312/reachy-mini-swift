@@ -1930,9 +1930,11 @@ and a row on that tab that is always there.
 - **A claim lives while its surface is in front.**
   The modifier holds one only while `isActive` is true, the scene is `.active` and `reachyPreviewMode` is off.
   So no preview and no snapshot changes the setting of the simulator it runs on.
-- **Seven surfaces hold a claim:**
+- **Eight surfaces hold a claim:**
   the conversation while it is live, the camera while it streams, the Controller screen while the robot is awake,
-  the two update surfaces while a job runs, and the two setup flows for as long as they are on screen.
+  the two update surfaces while a job runs, the two setup flows for as long as they are on screen,
+  and the connect gate while the session reconnects after an update.
+  The gate needs its own claim because the first reconnect attempt replaces the update screen.
   A call holds none of its own:
   with the picture in front the camera's claim covers it,
   and a call that continues behind another tab does not need the display.
