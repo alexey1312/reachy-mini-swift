@@ -24,6 +24,11 @@ struct SettingsScreen: View {
     @State private var telemetry = RobotTelemetryModel()
     @FocusState private var nameFocused: Bool
     @Environment(\.reachyPreviewMode) private var previewMode
+    /// Here and not in `SystemUpdateCard`, because the card is rows of this form.
+    /// A row that scrolls out of view cancels its tasks, and its claim on the display
+    /// stopped with them while the update continued.
+    @State private var update: SystemUpdateModel?
+
     private var identity: RobotIdentity? {
         switch session.phase {
         case let .connected(identity), let .unreachable(identity): identity
@@ -46,7 +51,7 @@ struct SettingsScreen: View {
                 AudioSettingsSection(session: session)
             }
             if session.supportsWirelessFeatures {
-                SystemUpdateCard(session: session)
+                SystemUpdateCard(session: session, model: update)
             }
             AppearanceSection()
             // Between appearance and privacy because all three are about the app
@@ -63,9 +68,17 @@ struct SettingsScreen: View {
             AcknowledgementsSection()
         }
         .formStyle(.grouped)
+        // An update runs for minutes, and the reconnect after the restart needs this
+        // app in front.
+        .keepsScreenAwake(update?.isMonitoring == true)
         .readablePage()
         .navigationTitle(.reachy("Settings"))
         .onAppear { nameDraft = identity?.name ?? "" }
+        .task {
+            // In a task, as the card built it before, so a capture draws the same card.
+            guard update == nil else { return }
+            update = SystemUpdateModel(session: session)
+        }
         .task {
             guard !previewMode, session.canShareTelemetry else { return }
             await telemetry.load(session: session)
