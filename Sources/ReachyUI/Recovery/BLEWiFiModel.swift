@@ -203,6 +203,18 @@ final class BLEWiFiModel {
         statusIsCurrent = false
     }
 
+    /// The console linked another robot. Nothing the reader chose for the first robot is
+    /// meant for this one, so the form starts again.
+    func reset() {
+        stop()
+        selected = nil
+        manualSSID = ""
+        previousNetwork = nil
+        readFailure = nil
+        scanFailure = nil
+        hasScanned = false
+    }
+
     // MARK: - Internals
 
     private func send(ssid: String, password: String, leaving current: String?) async {

@@ -41,8 +41,9 @@ final class BLEConsoleModel {
     var pinInput = ""
 
     private let link: BLELink
-    /// The robot whose journal `log` holds. After "Try again" the reader can link another
-    /// robot, and its hardware id must not label the lines of the first.
+    /// The robot whose journal `log` and whose Wi-Fi form `wifi` hold. After "Try again"
+    /// the reader can link another robot, and its hardware id must not label the lines of
+    /// the first, nor its editor send what the reader chose for the first.
     private var logRobot: String?
     private var journalTask: Task<Void, Never>?
     /// Held while a script is being dispatched. The pump serialises anyway; this only
@@ -117,6 +118,7 @@ final class BLEConsoleModel {
         if link.hardwareID == nil || link.hardwareID != logRobot {
             log.clear()
             journalFailure = nil
+            wifi.reset()
         }
         logRobot = link.hardwareID
         wifi.forgetStatus()

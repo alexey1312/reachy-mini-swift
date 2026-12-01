@@ -124,4 +124,31 @@ struct BLEWiFiChangeEdgeTests {
         #expect(wifi.password.isEmpty)
         #expect(wifi.chosenNetworkIsSaved)
     }
+
+    // MARK: - Another robot
+
+    @Test("a robot linked after Try again does not get the form of the first robot")
+    func startsTheFormAgainForAnotherRobot() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.unjoinable = ["Office": "Secrets were required, but not provided."]
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+        wifi.password = "office-password"
+        await wifi.join()
+        #expect(wifi.previousNetwork == "Home")
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the stale pairing is shown") { model.pairingIsStale }
+        model.scanAgain()
+        transport.hardwareID = "ffeeddccbbaa0099"
+        await model.connect(to: UUID())
+
+        #expect(wifi.phase == .editing)
+        #expect(wifi.password.isEmpty)
+        #expect(wifi.selected == nil)
+        #expect(wifi.previousNetwork == nil)
+        #expect(wifi.canGoBack == false)
+    }
 }
