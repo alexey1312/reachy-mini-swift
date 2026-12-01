@@ -24,6 +24,9 @@ Base: `http://<host>:8000/api`. Port is configurable in our client (upstream har
   `hf-auth/oauth/device/*`. Diff against the robot itself (`curl http://<host>:8000/openapi.json`) before building a
   screen on a route, and gate the feature on a probe rather than on the version — `RobotConnection.handshake` reads
   `robot-name` for the display name and takes its 404 as `supportsRename = false`.
+  `RobotConnection.startAppWithoutEvictingRemote` takes a 404 or a 405 for `no-evict` as the plain `start-app`,
+  so Talk reads the robot-app lock before it starts.
+  The route's own refusal is a 400 (`The robot app slot is already in use`), and it never falls back.
 - WebSockets are NOT in the spec (FastAPI omits them). Known endpoints (from
   `reachy_mini/src/reachy_mini/daemon/app/routers/`):
   - `/api/state/ws/full` — full robot state (primary; take everything from here, REST `state/*` is fallback).
