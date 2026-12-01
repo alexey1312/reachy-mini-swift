@@ -517,6 +517,20 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`),
   and from app 1.2.0 also `conversation.history`, `language.get`/`set`, `memory.list`/`forget`/`clear`/
   `set_enabled` and `vision.get`/`set` (`ConversationSettingsModel`).
+  The personality editor calls `personalities.all`, `save` and `delete` (`Conversation/Personas/`).
+- **`personalities.save {name, instructions, voice?, greeting?, tools_text?, overwrite?}`** answers
+  `{ok, value: "user_personalities/<name>", choices}`.
+  `name` is the bare name, `[a-zA-Z0-9_-]+` after a trim (`invalid_name`),
+  and the instructions may not be blank (`invalid_instructions`).
+  `overwrite` defaults to whether `tools_text` was sent, so an edit sends `overwrite: true` itself;
+  without it a name that exists is refused as `profile_exists`.
+  Without `tools_text`, the app keeps the existing profile's tools
+  or uses the packaged defaults for a new profile.
+  A copy sends the source profile's `tools_text`.
+  Without `voice`, the app writes its default voice.
+  `personalities.delete {name}` takes the identifier as listed, and refuses the personality in use
+  or the startup one as `profile_in_use`, and one the app ships as `not_deletable`.
+  All of them answer `profile_locked` while the app is locked to one profile.
 - **App 1.2.0 (released 2026-11-04) adds a request each for language, memory, vision and the run's history.**
   Read from the `v1.2.0` tag, not measured on a robot.
   `language.get`/`set {language, scope}` (`set` restarts the voice backend),

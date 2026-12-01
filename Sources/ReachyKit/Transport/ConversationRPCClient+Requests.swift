@@ -97,6 +97,23 @@ public extension ConversationRPCClient {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }
 
+    func personas() async throws -> ConversationPersonaCatalogue {
+        try await call("personalities.all", expecting: ConversationPersonaCatalogue.self)
+    }
+
+    @discardableResult
+    func savePersona(_ draft: ConversationPersonaDraft, overwrite: Bool) async throws -> String {
+        try await call(
+            "personalities.save",
+            params: draft.saveParameters(overwrite: overwrite),
+            expecting: ConversationPersonaSaveReply.self
+        ).value
+    }
+
+    func deletePersona(named name: String) async throws {
+        try await call("personalities.delete", params: ["name": .string(name)])
+    }
+
     @discardableResult
     func applyPersonality(named name: String, persist: Bool, force: Bool) async throws -> ConversationApplyResult {
         try await call(

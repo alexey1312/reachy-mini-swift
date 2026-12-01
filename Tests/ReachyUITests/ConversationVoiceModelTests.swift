@@ -138,6 +138,20 @@ struct ConversationVoiceModelTests {
         #expect(model.personalities != nil)
     }
 
+    @Test("reading the same startup and current personality preserves the next switch")
+    func keepsThePersistChoice() async {
+        var sent: [Bool] = []
+        let model = model(apply: { _, _, _, persist in sent.append(persist) })
+        await model.load(app: Self.app, session: session())
+        #expect(model.persists)
+        model.persists = false
+
+        await model.refresh(app: Self.app, session: session())
+        await model.apply(personality: "noir_detective", app: Self.app, session: session())
+
+        #expect(sent == [false])
+    }
+
     /// The app locked the profile deliberately, so `force` is not offered and the refusal
     /// is reported.
     @Test("a refused personality is reported rather than forced")

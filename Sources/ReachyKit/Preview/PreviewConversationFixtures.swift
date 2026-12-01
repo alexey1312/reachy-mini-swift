@@ -91,6 +91,17 @@
             )
         }
 
+        func personas() async throws -> ConversationPersonaCatalogue {
+            ConversationPersonaCatalogue.preview
+        }
+
+        @discardableResult
+        func savePersona(_ draft: ConversationPersonaDraft, overwrite _: Bool) async throws -> String {
+            ConversationPersona.userPrefix + draft.name
+        }
+
+        func deletePersona(named _: String) async throws {}
+
         @discardableResult
         func applyPersonality(named _: String, persist _: Bool, force _: Bool) async throws
             -> ConversationApplyResult

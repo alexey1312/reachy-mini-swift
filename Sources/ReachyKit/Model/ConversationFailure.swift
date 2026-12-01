@@ -60,6 +60,19 @@ public enum ConversationReason: Equatable, Sendable {
     case memoryUnavailable
     /// The app was started with `--no-camera`, and `vision.set` refuses to switch it on.
     case cameraForcedOff
+    /// `personalities.save` without `overwrite`, for a name the app has.
+    case profileExists
+    /// A personality name outside letters, digits, `-` and `_`.
+    case invalidName
+    /// Instructions that are empty or only white space.
+    case invalidInstructions
+    /// `personalities.delete` of the personality in use or the one the app starts with.
+    case profileInUse
+    /// `personalities.delete` of a personality that ships with the app.
+    case notDeletable
+    /// The app could not write or delete the profile on the robot's disk.
+    case profileSaveFailed
+    case profileDeleteFailed
     case unknown(String)
 
     init(_ wire: String) {
@@ -80,6 +93,13 @@ public enum ConversationReason: Equatable, Sendable {
         "invalid_language": .invalidLanguage,
         "memory_unavailable": .memoryUnavailable,
         "camera_forced_off": .cameraForcedOff,
+        "profile_exists": .profileExists,
+        "invalid_name": .invalidName,
+        "invalid_instructions": .invalidInstructions,
+        "profile_in_use": .profileInUse,
+        "not_deletable": .notDeletable,
+        "profile_save_failed": .profileSaveFailed,
+        "profile_delete_failed": .profileDeleteFailed,
     ]
 }
 

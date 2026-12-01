@@ -41,4 +41,22 @@ public extension RobotSession {
     func setConversationVisionEnabled(_ enabled: Bool, for app: RobotApp) async throws -> ConversationVision {
         try await withConversation(for: app) { try await $0.setVisionEnabled(enabled) }
     }
+
+    /// Every personality in full (`personalities.all`).
+    func conversationPersonas(for app: RobotApp) async throws -> ConversationPersonaCatalogue {
+        try await withConversation(for: app) { try await $0.personas() }
+    }
+
+    @discardableResult
+    func saveConversationPersona(
+        _ draft: ConversationPersonaDraft,
+        overwrite: Bool,
+        for app: RobotApp
+    ) async throws -> String {
+        try await withConversation(for: app) { try await $0.savePersona(draft, overwrite: overwrite) }
+    }
+
+    func deleteConversationPersona(named name: String, for app: RobotApp) async throws {
+        try await withConversation(for: app) { try await $0.deletePersona(named: name) }
+    }
 }
