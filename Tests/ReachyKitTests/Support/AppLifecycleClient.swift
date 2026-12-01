@@ -33,6 +33,9 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     /// Refuses the next stop once, as a daemon that could not stop the app.
     private var refuseStop: Bool
     private let startFailure: (any Error)?
+    /// What `stop-current-app` answers instead of a 200, for the caller that has to
+    /// report a refusal itself.
+    private let stopFailure: (any Error)?
     /// How long `gotoNeutral` takes to answer. The parking must not be awaited by
     /// whoever asked for the stop, and only a slow one can prove that.
     private let neutralDelay: Duration
@@ -46,13 +49,17 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     private let cameraSpecsName: String?
     private let mediaReleased: Bool?
     private var statusReads = 0
+    private var appReads = 0
+    private var sleepMoveReads: Int
 
     init(
         running: RobotAppStatus? = nil,
         state: Components.Schemas.DaemonState = .running,
         motorMode: Components.Schemas.MotorControlMode = .enabled,
         stoppingReads: Int = 0,
+        sleepMoveReads: Int = 0,
         startFailure: (any Error)? = nil,
+        stopFailure: (any Error)? = nil,
         neutralDelay: Duration = .zero,
         refuseStop: Bool = false,
         daemonVersion: String? = nil,
@@ -64,8 +71,10 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
         self.state = state
         self.motorMode = motorMode
         self.stoppingReads = stoppingReads
+        self.sleepMoveReads = sleepMoveReads
         self.startFailure = startFailure
         self.refuseStop = refuseStop
+        self.stopFailure = stopFailure
         self.neutralDelay = neutralDelay
         self.daemonVersion = daemonVersion
         self.noMedia = noMedia
@@ -160,15 +169,24 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     }
 
     func runningMoveUUIDs() async throws -> Set<String> {
-        []
+        lock.withLock {
+            guard sleepMoveReads > 0, steps.contains(.gotoSleep) else { return [] }
+            sleepMoveReads -= 1
+            return ["sleep-uuid"]
+        }
     }
 
     func installedApps() async throws -> [RobotApp] {
         RobotApp.previewInstalled
     }
 
+    var appReadCount: Int {
+        lock.withLock { appReads }
+    }
+
     func currentAppStatus() async throws -> RobotAppStatus? {
         lock.withLock { () -> RobotAppStatus? in
+            appReads += 1
             guard remainingStoppingReads > 0 else { return runningStatus }
             remainingStoppingReads -= 1
             return RobotAppStatus.preview(.stopping)
@@ -197,6 +215,9 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     }
 
     func stopCurrentApp() async throws {
+        if let stopFailure {
+            throw stopFailure
+        }
         try lock.withLock {
             steps.append(.stopApp)
             if refuseStop {

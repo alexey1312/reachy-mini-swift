@@ -10,6 +10,12 @@ import SwiftUI
 /// wrong author a moment ago finds them where the app went missing.
 struct HiddenAuthorsScreen: View {
     let moderation: AppModeration
+    /// What hiding does, said for the list the screen was opened from. The list of
+    /// authors is one for both catalogues, so the web apps' list says that it
+    /// covers Discover too.
+    var footer: LocalizedStringResource = .reachy(
+        "Their apps are left out of Discover on this device. Apps already on the robot stay installed."
+    )
     let done: () -> Void
 
     var body: some View {
@@ -27,9 +33,7 @@ struct HiddenAuthorsScreen: View {
                 }
             } footer: {
                 if !moderation.hiddenAuthors.isEmpty {
-                    Text(.reachy(
-                        "Their apps are left out of Discover on this device. Apps already on the robot stay installed."
-                    ))
+                    Text(footer)
                 }
             }
         }

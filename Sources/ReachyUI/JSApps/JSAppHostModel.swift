@@ -165,4 +165,16 @@ import ReachyKit
             }
         }
     }
+
+    extension JSAppHostModel {
+        /// Parked in one phase, for a preview: no page loads, so the phase is the one
+        /// the screen draws on its first frame. The address is the Space's own origin
+        /// with no credentials in it, because nothing dials it.
+        static func preview(_ phase: Phase, app: JSApp = .previewHelloWorld) -> JSAppHostModel {
+            let url = JSAppEmbed.origin(of: app) ?? URL(string: "https://huggingface.co")!
+            let model = JSAppHostModel(app: app, url: url)
+            model.phase = phase
+            return model
+        }
+    }
 #endif
