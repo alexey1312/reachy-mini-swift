@@ -1940,6 +1940,9 @@ and a row on that tab that is always there.
   and a call that continues behind another tab does not need the display.
 - **An update claim follows `isMonitoring`, not `isBusy`.**
   An install that runs out of polling budget still shows `.installing`, and nothing changes that state again.
+- **A claim sits on a whole page, not on a row of a `Form`.**
+  A row that scrolls out of view cancels its task, and the claim with it.
+  So `SettingsScreen` owns the update model and holds the claim, and `SystemUpdateCard` only draws the model.
 - **macOS has no idle timer.**
   The hub starts a `ProcessInfo` activity with `.idleDisplaySleepDisabled` there, and ends it on the last release.
 - **The TV app writes `isIdleTimerDisabled` itself**, in `TVDriveScreen`, because it does not link this target.
