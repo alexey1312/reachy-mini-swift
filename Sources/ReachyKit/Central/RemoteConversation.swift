@@ -12,12 +12,13 @@ import Foundation
 /// No port is involved either: the daemon derives `ws://127.0.0.1:<port>/rpc` from the
 /// same `custom_app_url` the LAN arm reads, from the other side of the wire.
 struct RemoteConversation: ConversationChannel {
-    /// The three the client consumes. `conversation.activity` and `conversation.phase`
-    /// are deliberately absent — see ``ConversationEvent/decoded(from:)``.
+    /// The four the client consumes. `conversation.activity` is deliberately absent —
+    /// see ``ConversationEvent/decoded(from:)``.
     static let notificationMethods = [
         "conversation.turn",
         "conversation.transcript",
         "conversation.level",
+        "conversation.phase",
     ]
 
     let control: RemoteControlChannel
@@ -54,7 +55,7 @@ struct RemoteConversation: ConversationChannel {
                 }
                 // Every source is drained, unlike `RemoteDaemonLog`, which ends on the
                 // first one because its two are a feed and that feed's own failure.
-                // These three are one conversation: ending on whichever runs dry first
+                // These are one conversation: ending on whichever runs dry first
                 // would take the transcript down at the first quiet moment.
                 await group.waitForAll()
             }
@@ -94,8 +95,72 @@ struct RemoteConversation: ConversationChannel {
         try await call("conversation.say", params: ["text": .string(text)])
     }
 
+    func history() async throws -> [ConversationLine] {
+        try await call("conversation.history", expecting: ConversationHistoryReply.self).lines
+    }
+
+    func languages() async throws -> ConversationLanguages {
+        try await call("language.get", expecting: ConversationLanguages.self)
+    }
+
+    @discardableResult
+    func setLanguage(_ code: String, scope: ConversationLanguages.Scope) async throws -> ConversationLanguages {
+        try await call(
+            "language.set",
+            params: ["language": .string(code), "scope": .string(scope.rawValue)],
+            expecting: ConversationLanguages.self
+        )
+    }
+
+    func memory() async throws -> ConversationMemory {
+        try await call("memory.list", expecting: ConversationMemory.self)
+    }
+
+    func forgetMemory(id: String) async throws {
+        try await call("memory.forget", params: ["id": .string(id)])
+    }
+
+    func clearMemory() async throws {
+        try await call("memory.clear")
+    }
+
+    @discardableResult
+    func setMemoryEnabled(_ enabled: Bool) async throws -> Bool {
+        try await call(
+            "memory.set_enabled",
+            params: ["enabled": .bool(enabled)],
+            expecting: ConversationMemorySwitchReply.self
+        ).enabled
+    }
+
+    func vision() async throws -> ConversationVision {
+        try await call("vision.get", expecting: ConversationVision.self)
+    }
+
+    @discardableResult
+    func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision {
+        try await call("vision.set", params: ["enabled": .bool(enabled)], expecting: ConversationVision.self)
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
+    }
+
+    func personas() async throws -> ConversationPersonaCatalogue {
+        try await call("personalities.all", expecting: ConversationPersonaCatalogue.self)
+    }
+
+    @discardableResult
+    func savePersona(_ draft: ConversationPersonaDraft, overwrite: Bool) async throws -> String {
+        try await call(
+            "personalities.save",
+            params: draft.saveParameters(overwrite: overwrite),
+            expecting: ConversationPersonaSaveReply.self
+        ).value
+    }
+
+    func deletePersona(named name: String) async throws {
+        try await call("personalities.delete", params: ["name": .string(name)])
     }
 
     @discardableResult

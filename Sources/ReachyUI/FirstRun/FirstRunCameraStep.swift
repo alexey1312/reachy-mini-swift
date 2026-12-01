@@ -1,4 +1,5 @@
 import ReachyDesign
+import ReachyKit
 import ReachyMedia
 import SwiftUI
 
@@ -16,6 +17,9 @@ import SwiftUI
 struct FirstRunCameraStep: View {
     let model: FirstRunModel
     let camera: CameraSession?
+    /// The robot behind the picture. On the LAN its status says whether something
+    /// released the media, and then Try again asks first, as on the Live tab.
+    var robot: RobotSession?
 
     var body: some View {
         OnboardingStepScaffold(
@@ -24,7 +28,7 @@ struct FirstRunCameraStep: View {
         ) {
             Section {
                 if let camera {
-                    CameraViewport(session: camera)
+                    CameraViewport(session: camera, robot: robot)
                         .frame(height: Metrics.stepPicture)
                         .listRowInsets(EdgeInsets())
                 } else {

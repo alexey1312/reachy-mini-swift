@@ -15,8 +15,9 @@ import ReachyKit
 /// never leaves `checking`. A stall starts the attempt over once, from the top — a new
 /// subscription rather than the old one resumed — and a second stall in a row ends in
 /// `.stalled`, with signaling dropped, until `retry()` — or, on the LAN, until a probe
-/// gets through. Connecting refills the budget, so a stream that drops after working
-/// gets the same one retry.
+/// gets through, and over the relay until its few probes are spent (`+Recovery`).
+/// Connecting refills the budget, so a stream that drops after working gets the same
+/// one retry.
 ///
 /// **The robot does not tell the LAN when it gives up.** Daemon 1.10+ runs a 12 s
 /// watchdog of its own (`ICE_NEGOTIATION_DEADLINE_S` in `media_server.py`) and reports
@@ -30,7 +31,8 @@ import ReachyKit
 /// both attempts and comes back with its backend still up — a Wi-Fi outage, which the
 /// status poll sits out on its last reading; a media server slow to return — gives the
 /// viewport nothing to rebuild the session on. Before this deadline the session simply
-/// reconnected for ever; so on the LAN `.stalled` is probed, slowly (`scheduleProbe()`).
+/// reconnected for ever; so `.stalled` is probed, slowly (`scheduleProbe()`) — on the
+/// LAN until the robot answers, over the relay a few times (`relayProbeLimit`).
 ///
 /// A file of its own because `CameraSession.swift` reached SwiftLint's length limit.
 extension CameraSession {
@@ -39,15 +41,15 @@ extension CameraSession {
     static let defaultNegotiationDeadline: Duration = .seconds(15)
     /// The first try and one retry.
     static let attemptsBeforeStalling = 2
-    /// The first wait on the LAN between `.stalled` and a probe.
+    /// The first wait between `.stalled` and a probe, on the LAN and over the relay.
     static let defaultProbeDelay: Duration = .seconds(15)
     /// How often a probe that stalls too doubles the wait before the next: 15 s, 30 s,
-    /// then a minute from there on, for as long as the robot stays away.
+    /// then a minute from there on — on the LAN for as long as the robot stays away.
     static let probeDoublings = 2
 
-    /// Starts over after `.stalled` or `.mediaDidNotStart`, with a fresh budget. Anything
-    /// else is left alone: a `.failed` session was refused by something that a retry would
-    /// only fight.
+    /// Starts over after `.stalled` or `.mediaDidNotStart`, with a fresh budget — the
+    /// relay's probes included. Anything else is left alone: a `.failed` session was
+    /// refused by something that a retry would only fight.
     public func retry() {
         guard isStarted, phase == .stalled || phase == .mediaDidNotStart else { return }
         // A probe may be listening, and a carrier serves one subscription at a time.
@@ -55,6 +57,8 @@ extension CameraSession {
             unsubscribe(.redial)
         }
         stalledAttempts = 0
+        // The probes count from zero again. An extension stays: the outage is the same.
+        recoveryPlan.standing = nil
         phase = .connecting
         subscribe(acquiringMedia: true)
     }
@@ -157,6 +161,7 @@ extension CameraSession {
         switch state {
         case .connected:
             disarmDeadline()
+            outageEnded()
             stalledAttempts = 0
             phase = .streaming
         case .failed:
@@ -212,9 +217,14 @@ extension CameraSession {
     /// Waits, and then tries once more. The wait holds the deadline's slot, which a
     /// `.stalled` session has no attempt to fill — so whatever disarms a deadline also
     /// cancels a probe still waiting: `stop()`, and `retry()` arming its own.
+    ///
+    /// Over the relay a limit applies, and the session gives up once it is spent
+    /// (`mayProbe(after:waiting:)`). Each probe is still one ask to central, never more.
     func scheduleProbe() {
         guard let probeDelay else { return }
-        let wait = Self.probeWait(first: probeDelay, stalledProbes: stalledAttempts - Self.attemptsBeforeStalling)
+        let stalledProbes = stalledAttempts - Self.attemptsBeforeStalling
+        let wait = Self.probeWait(first: probeDelay, stalledProbes: stalledProbes)
+        guard mayProbe(after: stalledProbes, waiting: wait) else { return }
         deadlineTask = Task { [weak self] in
             guard await (try? Task.sleep(for: wait)) != nil else { return }
             self?.probe()

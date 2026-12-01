@@ -198,6 +198,8 @@ public struct ReachyRootView<Developer: View>: View {
                 remoteLink: $remoteLink
             )
         )
+        // Over the relay: a check when the app comes back, and a hang-up when it ends.
+        .modifier(RootRelayUpkeep(remoteLink: remoteLink))
         .modifier(RootFirstRunLink(session: session, lan: firstRunLAN))
         .modifier(
             RootCallLifecycle(
@@ -206,6 +208,16 @@ public struct ReachyRootView<Developer: View>: View {
                 router: router,
                 call: call,
                 remoteLink: remoteLink
+            )
+        )
+        // The app's own record of its connection, read on Settings › Advanced. On the
+        // LAN the first run's camera step has a link of its own, and its stall counts too.
+        .modifier(
+            RootIncidentFeed(
+                session: session,
+                viewport: viewport,
+                link: remoteLink ?? (session.offersFirstRun ? firstRunLAN.link : nil),
+                journal: .shared
             )
         )
         // Outermost, so that the sheets above see it as well.

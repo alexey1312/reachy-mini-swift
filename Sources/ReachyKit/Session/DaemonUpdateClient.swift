@@ -28,3 +28,28 @@ public extension DaemonUpdateClient {
         throw URLError(.unsupportedURL)
     }
 }
+
+/// A transport that updates the robot over the data channel, not over `/update/*`.
+///
+/// The relay has no HTTP, so `RemoteRobotConnection` sends `start_update` and follows the
+/// `update_progress` frames (`RelayUpdateLedger`). Three things differ from the LAN, and
+/// this protocol carries them:
+///
+/// - **Which robot can update itself.** The relayed status says `wireless_version: false`,
+///   because it gates `/wifi/*` and maintenance, which stay on the LAN. Central's listing
+///   says which model the robot is (`meta.transport`), and that is `isWirelessRobot`.
+/// - **The log.** It comes from the ledger, not from `/update/ws/logs`.
+/// - **The return.** After the restart the data channel opens again on the same object,
+///   so the session waits for it, then connects again through the normal path.
+public protocol RelayDaemonUpdateClient: DaemonUpdateClient {
+    /// Central lists the robot as a Wireless: `meta.transport == "wifi"`, which the daemon
+    /// sends exactly when it runs with `--wireless-version`.
+    var isWirelessRobot: Bool { get }
+    /// The job's log so far, then live, then `.closed` when the job ends or the robot restarts.
+    func updateLog(jobID: String) async -> AsyncStream<UpdateLogEvent>
+    /// After the restart: keeps the camera probing, waits up to `budget` for the data
+    /// channel, and forgets the cached version. False when the channel did not come back.
+    func awaitReturn(within budget: Duration) async -> Bool
+    /// Writes down how the return ended. Nil for a robot that did not connect again.
+    func noteReturn(version: String?) async
+}

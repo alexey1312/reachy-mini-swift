@@ -101,6 +101,10 @@ public struct ConversationApplyResult: Sendable, Equatable, Decodable {
 ///
 /// Only the fields a screen can act on are modelled. The app also answers half a
 /// dozen Hugging Face connection details that belong to its own settings page.
+///
+/// From app 1.2.0 the same answer carries what the conversation is set to: the
+/// personality, the voice, the language, and whether memory and vision are on. Each is
+/// nil from an app that does not send it, and nil is never read as off.
 public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
     /// The app has what it needs to run — an API key or a Hugging Face connection.
     public let canProceed: Bool
@@ -120,19 +124,40 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
     public let error: String?
     /// A setting was saved that only a restart of the app will pick up.
     public let requiresRestart: Bool
+    /// Whether the robot can reach the Hugging Face voice service. False is a robot
+    /// that is not signed in, which no wait repairs.
+    public let hasHuggingFaceConnection: Bool?
+    public let personality: String?
+    public let voice: String?
+    /// A language code, or `auto`.
+    public let language: String?
+    public let isMemoryEnabled: Bool?
+    public let isVisionEnabled: Bool?
 
     public init(
         canProceed: Bool,
         isConnected: Bool = false,
         connectionState: String? = nil,
         error: String? = nil,
-        requiresRestart: Bool = false
+        requiresRestart: Bool = false,
+        hasHuggingFaceConnection: Bool? = nil,
+        personality: String? = nil,
+        voice: String? = nil,
+        language: String? = nil,
+        isMemoryEnabled: Bool? = nil,
+        isVisionEnabled: Bool? = nil
     ) {
         self.canProceed = canProceed
         self.isConnected = isConnected
         self.connectionState = connectionState
         self.error = error
         self.requiresRestart = requiresRestart
+        self.hasHuggingFaceConnection = hasHuggingFaceConnection
+        self.personality = personality
+        self.voice = voice
+        self.language = language
+        self.isMemoryEnabled = isMemoryEnabled
+        self.isVisionEnabled = isVisionEnabled
     }
 
     public init(from decoder: any Decoder) throws {
@@ -142,7 +167,13 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
             isConnected: container.decodeIfPresent(Bool.self, forKey: .backendConnected) ?? true,
             connectionState: container.decodeIfPresent(String.self, forKey: .backendConnectionState),
             error: container.decodeIfPresent(String.self, forKey: .backendError),
-            requiresRestart: container.decodeIfPresent(Bool.self, forKey: .requiresRestart) ?? false
+            requiresRestart: container.decodeIfPresent(Bool.self, forKey: .requiresRestart) ?? false,
+            hasHuggingFaceConnection: container.decodeIfPresent(Bool.self, forKey: .hasHuggingFaceConnection),
+            personality: container.decodeIfPresent(String.self, forKey: .personality),
+            voice: container.decodeIfPresent(String.self, forKey: .voice),
+            language: container.decodeIfPresent(String.self, forKey: .language),
+            isMemoryEnabled: container.decodeIfPresent(Bool.self, forKey: .memoryEnabled),
+            isVisionEnabled: container.decodeIfPresent(Bool.self, forKey: .visionEnabled)
         )
     }
 
@@ -152,6 +183,12 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
         case backendConnectionState = "backend_connection_state"
         case backendError = "backend_error"
         case requiresRestart = "requires_restart"
+        case hasHuggingFaceConnection = "has_hf_connection"
+        case personality
+        case voice
+        case language
+        case memoryEnabled = "memory_enabled"
+        case visionEnabled = "vision_enabled"
     }
 }
 

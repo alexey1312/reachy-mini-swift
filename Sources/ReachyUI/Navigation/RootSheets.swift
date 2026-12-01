@@ -50,6 +50,17 @@ struct RootSheets: ViewModifier {
                 }
                 .reachySheet()
             }
+            .sheet(isPresented: $router.showsHelp) {
+                NavigationStack {
+                    HelpSupportScreen(session: session)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                ReachySheetDismissButton { router.showsHelp = false }
+                            }
+                        }
+                }
+                .reachySheet()
+            }
             .sheet(isPresented: $router.showsPermissions) {
                 NavigationStack {
                     // Only a LAN session proves the local network was granted; a relay
