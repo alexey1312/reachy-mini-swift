@@ -43,6 +43,9 @@ final class OnboardingUpdateModel {
     /// after an update is gone for minutes, while one reply can come from a daemon that the
     /// Bluetooth service could not reach once.
     static let readingsForARestart = 3
+    /// How many errors in a row from a robot that still answers end the follow. The step
+    /// then shows the robot's own words, where it would otherwise spin for the whole budget.
+    static let errorsBeforeGivingUp = 3
 
     /// Reads the daemon's version over the network. A closure, so that a test needs no
     /// HTTP server and a preview reaches no network.
@@ -207,10 +210,12 @@ final class OnboardingUpdateModel {
     /// Follows the job until the daemon goes, the job ends, or the link drops.
     private func follow(_ jobID: String, until deadline: ContinuousClock.Instant) async -> FollowEnding {
         var goneReadings = 0
+        var errors = 0
         while ContinuousClock.now < deadline {
             guard !Task.isCancelled else { return .over }
             do {
                 let reading = try await link.updateProgress(jobID: jobID)
+                errors = 0
                 goneReadings = reading == .daemonGone ? goneReadings + 1 : 0
                 if goneReadings >= Self.readingsForARestart {
                     return .restarted
@@ -223,6 +228,11 @@ final class OnboardingUpdateModel {
                 // range. Either way the network is what can still answer.
                 if linkIsLost(after: error) {
                     return .linkLost
+                }
+                errors = error is BLECommandError ? errors + 1 : 0
+                if errors >= Self.errorsBeforeGivingUp {
+                    fail(on: error)
+                    return .over
                 }
             }
             do {

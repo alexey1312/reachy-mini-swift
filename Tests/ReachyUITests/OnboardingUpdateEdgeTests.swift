@@ -160,6 +160,24 @@ struct OnboardingUpdateEdgeTests {
 
         #expect(update.state == .finished(version: "1.15.1"))
     }
+
+    /// The robot answers each poll, and only with an error. Waiting out the budget ends on
+    /// a failure too, so the time is part of the assertion (rule 7).
+    @Test("a robot that answers only with errors says so before the budget runs out")
+    func endsOnRepeatedErrors() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = ["ERROR: Info failed"]
+        let budget = Duration.seconds(10)
+        let (_, update) = try await updateStep(transport, probe: { _ in nil }, installBudget: budget)
+
+        let start = ContinuousClock.now
+        await update.install()
+
+        #expect(update.state == .failed("Info failed"))
+        #expect(ContinuousClock.now - start < budget / 2)
+    }
 }
 
 /// The time since the first call, which starts the clock.
