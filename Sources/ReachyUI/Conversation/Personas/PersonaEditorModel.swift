@@ -38,6 +38,7 @@ final class PersonaEditorModel {
     private let isCurrent: Bool
     private let save: Save
     private let apply: Apply
+    private let readCurrent: ConversationVoiceModel.ReadPersonalities
     private let readVoices: ReadVoices
     private let drafts: PersonaDraftStore?
 
@@ -49,12 +50,16 @@ final class PersonaEditorModel {
         apply: @escaping Apply = { session, app, name, force in
             _ = try await session.applyConversationPersonality(named: name, persist: false, force: force, for: app)
         },
+        readCurrent: @escaping ConversationVoiceModel.ReadPersonalities = { session, app in
+            try await session.conversationPersonalities(for: app)
+        },
         readVoices: @escaping ReadVoices = { try await $0.conversationVoices(for: $1) }
     ) {
         self.mode = mode
         self.drafts = drafts
         self.save = save
         self.apply = apply
+        self.readCurrent = readCurrent
         self.readVoices = readVoices
         var restored = false
         var current = false
@@ -183,9 +188,14 @@ final class PersonaEditorModel {
     }
 
     /// `force` reloads the personality in use, which is the only way the app reads a
-    /// changed profile. A new one is applied as a switch.
+    /// changed profile. A new one is applied as a switch. A change to the personality
+    /// in use is applied only while the robot still uses it, because another client
+    /// can switch to another personality while the editor is open.
     func applySaved(app: RobotApp, session: RobotSession) async throws {
         guard let savedName else { return }
+        if isCurrent, try await readCurrent(session, app).current != savedName {
+            return
+        }
         try await apply(session, app, savedName, isCurrent)
     }
 

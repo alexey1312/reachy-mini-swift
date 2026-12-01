@@ -128,8 +128,8 @@ struct PersonaModelTests {
 
     /// The app reads a profile only when it applies it, so a change to the one in use
     /// needs `force`, which is the only thing `force` does.
-    @Test("a change to the personality in use overwrites it and reloads it")
-    func editsTheCurrentOne() async throws {
+    @Test("an edit reloads the personality only while the robot uses it", arguments: [true, false])
+    func editsTheCurrentOne(stillCurrent: Bool) async throws {
         var overwrites: [Bool] = []
         var forces: [Bool] = []
         let guide = try Self.persona("user_personalities/garden_guide")
@@ -142,6 +142,9 @@ struct PersonaModelTests {
                 return guide.name
             },
             apply: { _, _, _, force in forces.append(force) },
+            readCurrent: { _, _ in
+                ConversationPersonalities(choices: [], current: stillCurrent ? guide.name : "default")
+            },
             readVoices: { _, _ in [] }
         )
         #expect(!model.nameIsEditable)
@@ -151,7 +154,7 @@ struct PersonaModelTests {
         await model.commit(app: Self.app, session: session())
 
         #expect(overwrites == [true])
-        #expect(forces == [true])
+        #expect(forces == (stillCurrent ? [true] : []))
     }
 
     @Test("a change to a personality nobody uses applies nothing")
