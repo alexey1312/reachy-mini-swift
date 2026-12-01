@@ -16,6 +16,10 @@ public struct TeleopVisit: Hashable, Sendable {
 /// pad moved is still off neutral when the Controller screen that followed it closes.
 struct TeleopVisits {
     var open: Set<TeleopVisit> = []
+    /// The visit whose end may park the robot: the one that closed last, while no
+    /// visit opened after it. Without it, an earlier visit's grace ran out over a later
+    /// one's and parked the robot a moment after that later visit closed.
+    var pending: TeleopVisit?
     var drove = false
 }
 
@@ -46,6 +50,7 @@ public extension RobotSession {
     /// A teleop surface starts driving. Hand the visit back to ``endTeleop(_:drove:)``.
     func beginTeleop() -> TeleopVisit {
         let visit = TeleopVisit()
+        teleopVisits.pending = nil
         teleopVisits.open.insert(visit)
         return visit
     }
@@ -62,10 +67,13 @@ public extension RobotSession {
         guard teleopVisits.open.remove(visit) != nil else { return nil }
         teleopVisits.drove = teleopVisits.drove || drove
         guard teleopVisits.open.isEmpty else { return nil }
+        teleopVisits.pending = visit
         if configuration.teleopHandOverGrace > .zero {
             try? await Task.sleep(for: configuration.teleopHandOverGrace)
         }
-        guard teleopVisits.open.isEmpty else { return nil }
+        // Also false when a visit opened during the grace, or the connection changed.
+        guard teleopVisits.pending == visit else { return nil }
+        teleopVisits.pending = nil
         let drove = teleopVisits.drove
         teleopVisits.drove = false
         if let skip = teleopParkingSkip(drove: drove) {

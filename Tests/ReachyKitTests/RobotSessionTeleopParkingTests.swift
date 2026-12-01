@@ -134,4 +134,35 @@ struct RobotSessionTeleopParkingTests {
         #expect(client.neutralCalls == 1)
         session.disconnect()
     }
+
+    @Test("A new connection cancels parking from the previous connection")
+    func reconnectDuringGrace() async {
+        let first = AppLifecycleClient(daemonVersion: Self.daemon)
+        let second = AppLifecycleClient(daemonVersion: Self.daemon)
+        let session = await AppLifecycle.connected(first, teleopHandOverGrace: .seconds(1))
+        let visit = session.beginTeleop()
+        let ending = Task { await session.endTeleop(visit, drove: true) }
+        await AppLifecycle.waitUntil(session.teleopVisits.open.isEmpty)
+        await session.connect(using: second)
+
+        #expect(await ending.value == nil)
+        #expect(second.neutralCalls == 0)
+        session.disconnect()
+    }
+
+    @Test("Only the last visit can park after two visits close during the grace period")
+    func shortVisitRestartsGrace() async {
+        let client = AppLifecycleClient(daemonVersion: Self.daemon)
+        let session = await AppLifecycle.connected(client, teleopHandOverGrace: .seconds(1))
+        let first = session.beginTeleop()
+        let earlier = Task { await session.endTeleop(first, drove: true) }
+        await AppLifecycle.waitUntil(session.teleopVisits.open.isEmpty)
+        let second = session.beginTeleop()
+        let later = Task { await session.endTeleop(second, drove: false) }
+
+        #expect(await earlier.value == nil)
+        #expect(await later.value == .parked)
+        #expect(client.neutralCalls == 1)
+        session.disconnect()
+    }
 }

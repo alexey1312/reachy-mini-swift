@@ -321,6 +321,9 @@ public final class RobotSession {
         // A wake performed for an app names *this* robot, and the next connection
         // may be a different one. Nothing is owed across that boundary.
         appLifecycle = AppLifecycleState()
+        // The same for a parking: a visit that closed on the last robot must not
+        // park the next one when its grace runs out.
+        teleopVisits = TeleopVisits()
         moveCache = [:]
         moveIndexTakenAt = nil
         appCatalogueCache = nil

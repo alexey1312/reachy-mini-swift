@@ -861,6 +861,8 @@ A review against Pollen's app found four gaps, and each one is a rule now.
   The robot parks only after the last visit closes and `teleopHandOverGrace` (1 s) passes with no new one,
   because pushing the Controller screen over the camera's pad ends one visit around the moment the next one begins,
   and SwiftUI does not promise the order.
+  Only the visit that closed last may park, and a new connection forgets every visit,
+  so an earlier grace does not park under a later visit or on another robot.
   A visit that drove marks the robot, so the screen that follows a pad still parks for what the pad did.
   Nothing parks while a power transition runs, an app holds the robot (the app and the daemon's idle reset own the head),
   the robot sleeps, a move holds the slot, or no visit moved the head.
