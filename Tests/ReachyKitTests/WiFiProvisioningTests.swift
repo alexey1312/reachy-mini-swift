@@ -135,6 +135,22 @@ struct WiFiProvisioningTests {
         #expect(transport.statusReadCount > 1)
     }
 
+    /// Every other failed read is the middle of a join. This one only the person can clear,
+    /// so the screen has to hear of it.
+    @Test("a stale pairing ends the wait", .timeLimit(.minutes(1)))
+    func endsOnAStalePairing() async {
+        let transport = FakeProvisioningTransport()
+        transport.readingError = BLETransportError.stalePairing
+
+        await #expect(throws: BLETransportError.stalePairing) {
+            _ = try await WiFiProvisioning.awaitJoin(
+                using: transport,
+                timeout: .seconds(30),
+                pollInterval: .milliseconds(5)
+            )
+        }
+    }
+
     /// `GET /wifi/status` has no address in it, so over HTTP the mode is the whole answer.
     @Test("a channel with no address to report does not wait for one", .timeLimit(.minutes(1)))
     func doesNotWaitWhereNoAddressCanCome() async throws {

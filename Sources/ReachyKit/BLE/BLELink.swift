@@ -200,7 +200,13 @@ public final class BLELink {
     /// Names the robot over Bluetooth (`SET_NAME`, daemon 1.10.0). Needs the PIN
     /// session, like every command the robot proxies to its daemon.
     public func rename(to name: String) async throws -> RenameOutcome {
-        let reply = try await pump.send(.setName(name))
+        let reply: BLEReply
+        do {
+            reply = try await pump.send(.setName(name))
+        } catch {
+            note(error)
+            throw error
+        }
         if case .echo = reply {
             return .unsupported
         }
@@ -214,17 +220,26 @@ public final class BLELink {
     /// simply never joined comes back as `.gaveUp`.
     public func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
         guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
-        try await WiFiProvisioning.join(
-            ssid: ssid,
-            password: password,
-            pin: verifiedPIN,
-            using: provisioning
-        )
-        let outcome = try await WiFiProvisioning.awaitJoin(
-            using: provisioning,
-            timeout: configuration.joinTimeout,
-            pollInterval: configuration.joinPollInterval
-        )
+        let outcome: WiFiJoinOutcome
+        do {
+            try await WiFiProvisioning.join(
+                ssid: ssid,
+                password: password,
+                pin: verifiedPIN,
+                using: provisioning
+            )
+            outcome = try await WiFiProvisioning.awaitJoin(
+                using: provisioning,
+                timeout: configuration.joinTimeout,
+                pollInterval: configuration.joinPollInterval
+            )
+        } catch {
+            // The caller reports the failure. A stale pairing also changes the screen.
+            if !(error is CancellationError) {
+                note(error)
+            }
+            throw error
+        }
         switch outcome {
         case let .joined(status, address):
             networkStatus = status

@@ -244,4 +244,37 @@ struct OnboardingLinkTests {
         model.continueAfterJoin()
         #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
     }
+
+    // MARK: - A stale pairing that a command reports
+
+    /// CoreBluetooth can report the old keys on a write, with no drop after it.
+    @Test("a stale pairing that the rename reports shows how to remove it")
+    func showsAStalePairingFromTheRename() async {
+        let transport = StubBLETransport()
+        let model = makeModel(transport)
+        model.beginScan()
+        await model.connect(to: UUID())
+        model.pinInput = transport.pin
+        await model.submitPIN()
+        #expect(model.step == .name)
+
+        transport.writeError = BLETransportError.stalePairing
+        model.nameInput = "Rex"
+        await model.submitName()
+
+        #expect(model.showsStalePairing)
+    }
+
+    @Test("a stale pairing that the join reports shows how to remove it")
+    func showsAStalePairingFromTheJoin() async {
+        let transport = StubBLETransport()
+        let model = await unlockedModel(transport)
+        model.password = "hunter2"
+
+        transport.writeError = BLETransportError.stalePairing
+        await model.join()
+
+        #expect(model.step == .joining)
+        #expect(model.showsStalePairing)
+    }
 }

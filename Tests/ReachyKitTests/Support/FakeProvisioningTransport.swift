@@ -22,6 +22,8 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     var reportsAddress = false
     /// Reports `wlan0`'s address once this many status reads have happened.
     var addressAfterReads = Int.max
+    /// What every join reading throws, the way the Bluetooth read fails with a stale pairing.
+    var readingError: (any Error)?
 
     var statusReadCount: Int {
         lock.withLock { statusReads }
@@ -71,6 +73,9 @@ final class FakeProvisioningTransport: WiFiProvisioningTransport, @unchecked Sen
     }
 
     func joinReading() async throws -> WiFiJoinReading {
+        if let readingError {
+            throw readingError
+        }
         let status = try await wifiStatus()
         let address = statusReadCount >= addressAfterReads ? "192.168.1.42" : nil
         return WiFiJoinReading(status: status, address: address, reportsAddress: reportsAddress)

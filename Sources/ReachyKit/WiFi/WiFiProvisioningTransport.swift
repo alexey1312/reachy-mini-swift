@@ -65,10 +65,7 @@ public enum WiFiProvisioning {
         let deadline = ContinuousClock.now.advanced(by: timeout)
         var last: WiFiJoinReading?
         while true {
-            // A read can fail while the interface is being reconfigured, which is the
-            // normal middle of a join rather than a reason to stop. So is `.busy`, and
-            // so is a mode this build has never heard of.
-            if let reading = try? await transport.joinReading() {
+            if let reading = try await poll(transport) {
                 last = reading
                 // Not `hasJoined(ssid:)`: over Bluetooth the robot reports only that it
                 // is on a network, never which one, so the SSID cannot be part of the
@@ -83,6 +80,20 @@ public enum WiFiProvisioning {
                 return .gaveUp(last: last?.status)
             }
             try await Task.sleep(for: pollInterval)
+        }
+    }
+
+    /// One reading, or nil when it failed. A read can fail while the interface is being
+    /// reconfigured, which is the normal middle of a join rather than a reason to stop.
+    /// So is `.busy`, and so is a mode this build has never heard of. A stale pairing is
+    /// the exception: nothing over Bluetooth works until the person removes it.
+    private static func poll(_ transport: any WiFiProvisioningTransport) async throws -> WiFiJoinReading? {
+        do {
+            return try await transport.joinReading()
+        } catch BLETransportError.stalePairing {
+            throw BLETransportError.stalePairing
+        } catch {
+            return nil
         }
     }
 
