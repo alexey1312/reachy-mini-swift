@@ -19,10 +19,12 @@ struct ConversationHistoryTests {
     }
 
     private func model(
+        configuration: ConversationModel.Configuration = ConversationModel.Configuration(),
         events: @escaping ConversationModel.Events = { _, _ in AsyncStream { $0.finish() } },
         history: @escaping ConversationModel.ReadHistory = { _, _ in [] }
     ) -> ConversationModel {
         ConversationModel(
+            configuration: configuration,
             events: events,
             readStatus: { _, _ in ConversationBackendStatus(canProceed: true, isConnected: true) },
             readMicrophone: { _, _ in false },
@@ -155,6 +157,26 @@ struct ConversationHistoryTests {
         model.merge(history: [line("Hi", 1, role: .assistant), line("Good morning", 2)])
 
         #expect(model.entries.map(\.text) == ["Hi", "Good morning"])
+    }
+
+    /// The relay opens its feed once, so a reading lost on the way is not asked for by
+    /// a later opening. The model asks again itself.
+    @Test("a reading lost on the way is asked for again")
+    func retriesALostReading() async {
+        var configuration = ConversationModel.Configuration()
+        configuration.retryInterval = .milliseconds(1)
+        let attempts = Count()
+        let model = model(configuration: configuration, history: { _, _ in
+            attempts.value += 1
+            guard attempts.value > 1 else { throw ConversationFailure.timedOut }
+            return [line("Hello", 1)]
+        })
+
+        await model.backfill(app: Self.app, session: session())
+
+        #expect(model.entries.map(\.text) == ["Hello"])
+        #expect(model.keepsHistory == true)
+        #expect(attempts.value == 2)
     }
 
     /// The record of an app before 1.2.0 does not exist. The transcript is unchanged,
@@ -309,4 +331,10 @@ struct ConversationHistoryTests {
 @MainActor
 private final class ModelReference {
     var model: ConversationModel?
+}
+
+/// How many times a seam ran.
+@MainActor
+private final class Count {
+    var value = 0
 }

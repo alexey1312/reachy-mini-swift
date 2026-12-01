@@ -34,20 +34,44 @@ extension ConversationModel {
 
     /// Reads the lines the app recorded and merges them in.
     ///
-    /// Silent on a failure. An app before 1.2.0 has no such method, and for any other
-    /// failure the feed itself is what reports that the conversation is out of reach.
+    /// An app before 1.2.0 has no such method. A failure on the way (a timeout, a
+    /// dropped socket, a relay that cannot reach the app yet) is tried again a few
+    /// times, because the relay opens its feed only once and no later opening asks
+    /// again. Other failures are silent: the feed itself reports that the conversation
+    /// is out of reach.
     func backfill(app: RobotApp, session: RobotSession) async {
-        // A reply can be older than a drop that came while it was on its way, so it can
-        // fill only the gaps that were on screen when it was asked for.
-        let gaps = Set(entries.filter { $0.kind == .gap }.map(\.id))
-        do {
-            let history = try await readHistory(session, app)
-            guard !Task.isCancelled else { return }
-            merge(history: history, filling: gaps)
-            keepsHistory = true
-        } catch ConversationFailure.methodNotFound {
-            keepsHistory = false
-        } catch {}
+        for attempt in 1 ... Self.historyAttempts {
+            // A reply can be older than a drop that came while it was on its way, so it
+            // can fill only the gaps that were on screen when it was asked for.
+            let gaps = Set(entries.filter { $0.kind == .gap }.map(\.id))
+            do {
+                let history = try await readHistory(session, app)
+                guard !Task.isCancelled else { return }
+                merge(history: history, filling: gaps)
+                keepsHistory = true
+                return
+            } catch ConversationFailure.methodNotFound {
+                keepsHistory = false
+                return
+            } catch {
+                guard attempt < Self.historyAttempts, Self.isLostOnTheWay(error) else { return }
+                do {
+                    try await Task.sleep(for: configuration.retryInterval)
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
+    /// How many times one opening asks for the record.
+    static let historyAttempts = 5
+
+    private static func isLostOnTheWay(_ error: any Error) -> Bool {
+        switch error as? ConversationFailure {
+        case .timedOut?, .unreachable?, .rejected(_, .appUnavailable?, _)?: true
+        default: false
+        }
     }
 
     /// Puts each recorded line into the transcript once, in the app's order.
