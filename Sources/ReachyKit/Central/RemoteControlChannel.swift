@@ -76,6 +76,10 @@ public actor RemoteControlChannel {
     /// independently.
     private var listeners: [String: [UUID: AsyncStream<Data>.Continuation]] = [:]
     private var reassembler = DataChannelReassembler()
+    /// How many times the channel's message stream ended: one for each session that is
+    /// over. What the robot said in an earlier session, such as its version, can be
+    /// out of date in the next one: a daemon that stops can come back updated.
+    private(set) var endedSessions = 0
 
     public init(
         channel: any RemoteDataChannel,
@@ -290,6 +294,7 @@ public actor RemoteControlChannel {
     /// its whole deadline.
     private func endReading() {
         reader = nil
+        endedSessions += 1
         reassembler.reset()
         failAll(with: .closed)
         let open = listeners.values.flatMap(\.values)

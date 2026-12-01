@@ -135,6 +135,23 @@ struct SignalingMessageTests {
         #expect(producers.map(\.keepsSessionOnPeerLink) == [true, false])
     }
 
+    /// Central passes a producer's meta on as it arrives. A field of another type
+    /// reads as absent, and the rest of the list stays.
+    @Test("a meta field of another type does not drop the producer list")
+    func toleratesAnOddMetaField() throws {
+        let message = try decode(#"""
+        {"type":"list","producers":[
+          {"peerId":"peer-6","meta":{"session_liveness":false,"name":7}},
+          {"peerId":"peer-7","meta":{"session_liveness":"peer","name":"testbot"}}
+        ]}
+        """#)
+
+        #expect(message == .producerList([
+            .init(id: "peer-6"),
+            .init(id: "peer-7", name: "testbot", sessionLiveness: "peer"),
+        ]))
+    }
+
     @Test func decodesError() throws {
         #expect(try decode(#"{"type":"error","details":"boom"}"#) == .error(details: "boom"))
     }

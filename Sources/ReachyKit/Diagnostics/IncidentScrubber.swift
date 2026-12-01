@@ -40,9 +40,11 @@ public enum IncidentScrubber {
     private static let ipv4 = #"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\.?[0-9])"#
 
     /// Eight groups, or any run of groups around `::`, with an optional zone
-    /// (`%en0`, `%25en0`). The colon in the lookarounds keeps a clock time out.
+    /// (`%en0`, `%25en0`). A colon may come before the address, as in
+    /// `peer:2001:db8::42`, so the lookbehind does not refuse one. The colon in the
+    /// lookahead keeps a longer run of groups whole.
     private static let ipv6 =
-        #"(?<![0-9A-Za-z:.])(?:[0-9A-F]{1,4}(?::[0-9A-F]{1,4}){7}"#
+        #"(?<![0-9A-Za-z.])(?:[0-9A-F]{1,4}(?::[0-9A-F]{1,4}){7}"#
             + #"|(?:[0-9A-F]{1,4}(?::[0-9A-F]{1,4})*)?::(?:[0-9A-F]{1,4}(?::[0-9A-F]{1,4})*)?)"#
             + #"(?:%[0-9A-Za-z._-]+)?(?![0-9A-Za-z:])"#
 

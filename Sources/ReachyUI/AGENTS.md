@@ -1942,6 +1942,11 @@ The screen is "About & diagnostics", pushed from Settings › Advanced.
   but that peer connection is the session, and it can stall on any tab.
   On the LAN the viewport drops its own camera when it goes off screen, and the feed reads that as no camera.
   So on the LAN a camera incident is recorded only while somebody looks at the camera.
+  The first run on the LAN has a link of its own for its camera step,
+  and the feed watches that link while `offersFirstRun` is true.
+- **Each connect writes a note with the kind of link and the daemon version** (`SessionIncidentFeed.connectNote`).
+  The journal outlives a session, and the export's header names only the session at the time of the export,
+  so the note is what ties an earlier robot's incidents to that robot.
 - **Nothing is recorded under `reachyPreviewMode`.**
   The journal is shared, so a snapshot run or the storybook would otherwise write into it.
   The previews hand the screen a journal of their own (`ConnectionJournal.preview`) at fixed times,
