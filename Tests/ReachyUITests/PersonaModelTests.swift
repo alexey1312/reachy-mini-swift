@@ -246,6 +246,49 @@ struct PersonaModelTests {
 }
 
 extension PersonaModelTests {
+    @Test("leaving during apply keeps the save and updates the list")
+    func leavesDuringApply() async throws {
+        let drafts = try store()
+        let (saveGate, saved) = AsyncStream<Void>.makeStream()
+        let (gate, signal) = AsyncStream<Void>.makeStream()
+        let guide = ConversationPersona(name: "user_personalities/guide", instructions: "Show the way.")
+        var saving = false
+        var applying = false
+        let editor = PersonaEditorModel(
+            mode: .create,
+            drafts: drafts,
+            save: { _, _, _, _ in
+                saving = true
+                for await _ in saveGate {}
+                return guide.name
+            },
+            apply: { _, _, _, _ in
+                applying = true
+                for await _ in gate {}
+            }
+        )
+        let list = PersonaListModel(
+            read: { _, _ in ConversationPersonaCatalogue(personas: [guide], current: guide.name) }
+        )
+        editor.draft = ConversationPersonaDraft(name: "guide", instructions: "Show the way.")
+        let task = Task { await list.save(editor, app: Self.app, session: session()) }
+        await waitUntil("the save request starts") { saving }
+        #expect(editor.isSaving)
+        #expect(!editor.canSave)
+        saved.finish()
+        await waitUntil("the robot starts to apply the personality") { applying }
+
+        editor.leave()
+        #expect(drafts.draft() == nil)
+        #expect(editor.isSaving)
+        #expect(!editor.canSave)
+        signal.finish()
+        await task.value
+
+        #expect(list.userMade == [guide])
+        #expect(list.catalogue?.current == guide.name)
+    }
+
     @Test("a voice lookup failure keeps the draft and clears after a successful retry")
     func retriesVoices() async {
         var attempts = 0

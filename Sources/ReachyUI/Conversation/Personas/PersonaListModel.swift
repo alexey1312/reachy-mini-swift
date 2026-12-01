@@ -82,6 +82,20 @@ final class PersonaListModel {
         }
         await refresh(app: app, session: session)
     }
+
+    /// Saves through the editor, then reads the robot again. The list does both,
+    /// because the editor can close before the apply ends.
+    func save(_ editor: PersonaEditorModel, app: RobotApp, session: RobotSession) async {
+        guard !isBusy, editor.canSave else { return }
+        isBusy = true
+        defer { isBusy = false }
+        await editor.commit(app: app, session: session)
+        guard editor.savedName != nil else { return }
+        await refresh(app: app, session: session)
+        if let applyFailure = editor.failure {
+            failure = applyFailure
+        }
+    }
 }
 
 #if DEBUG

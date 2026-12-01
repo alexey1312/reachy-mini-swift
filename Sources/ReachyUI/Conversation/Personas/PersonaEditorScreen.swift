@@ -57,6 +57,7 @@ struct PersonaEditorScreen: View {
                 }
             }
         }
+        .disabled(model.isSaving || model.savedName != nil)
         .formStyle(.grouped)
         .navigationTitle(title)
         .toolbar {
@@ -65,23 +66,16 @@ struct PersonaEditorScreen: View {
                     ProgressView()
                 } else {
                     Button(.reachy("Save")) {
-                        Task { await model.commit(app: app, session: session) }
+                        Task { await list.save(model, app: app, session: session) }
                     }
                     .disabled(!model.canSave)
                 }
             }
         }
-        .onChange(of: model.savedName) { _, saved in
-            guard saved != nil else { return }
-            let applyFailure = model.failure
-            Task {
-                await list.refresh(app: app, session: session)
-                // Saved and not applied: the list says so, because this screen closes.
-                if let applyFailure {
-                    list.failure = applyFailure
-                }
+        .onChange(of: model.isSaving ? nil : model.savedName) { _, saved in
+            if saved != nil {
+                dismiss()
             }
-            dismiss()
         }
         .onDisappear {
             guard !isPreview else { return }

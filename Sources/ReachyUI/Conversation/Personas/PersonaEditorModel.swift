@@ -28,7 +28,7 @@ final class PersonaEditorModel {
     var voiceFailure: String?
     var failure: String?
     var isSaving = false
-    /// The identifier the app saved under. Set once, and the screen closes on it.
+    /// The identifier from the robot after a successful save.
     var savedName: String?
     /// The draft came back from this device's store.
     private(set) var isRestoredDraft = false
@@ -129,7 +129,7 @@ final class PersonaEditorModel {
     }
 
     var canSave: Bool {
-        guard !isSaving, nameIsValid, draft.hasInstructions else { return false }
+        guard !isSaving, savedName == nil, nameIsValid, draft.hasInstructions else { return false }
         // A copy may be saved as it is: it is a new personality all the same.
         if case .copy = mode {
             return true
@@ -167,21 +167,26 @@ final class PersonaEditorModel {
             failure = PersonaFailureCaption.message(for: error) ?? failure
             return
         }
+        savedName = saved
         if mode == .create {
             drafts?.clear()
         }
         if appliesAfterSaving, offersApplying {
             do {
-                // `force` reloads the personality in use, which is the only way the
-                // app reads a changed profile. A new one is applied as a switch.
-                try await apply(session, app, saved, isCurrent)
+                try await applySaved(app: app, session: session)
             } catch {
                 // Saved and not applied: say so, and still close, because the
-                // personality is on the robot and the picker can apply it.
+                // personality is on the robot and the list can apply it again.
                 failure = PersonaFailureCaption.message(for: error) ?? failure
             }
         }
-        savedName = saved
+    }
+
+    /// `force` reloads the personality in use, which is the only way the app reads a
+    /// changed profile. A new one is applied as a switch.
+    func applySaved(app: RobotApp, session: RobotSession) async throws {
+        guard let savedName else { return }
+        try await apply(session, app, savedName, isCurrent)
     }
 
     /// The editor closes without a save. Only a new personality is kept.
