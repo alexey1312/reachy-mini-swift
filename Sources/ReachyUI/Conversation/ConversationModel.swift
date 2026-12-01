@@ -72,6 +72,10 @@ final class ConversationModel {
         /// Rows kept. A transcript arrives at the speed of somebody talking, so this is
         /// a ceiling on a long afternoon rather than a rate limit.
         var capacity = 2000
+        /// How long an app that ended the conversation itself is taken to be exiting.
+        /// It makes its sleep move first, and the daemon then gives it 20 s to obey
+        /// SIGINT before it kills it.
+        var exitBudget: TimeInterval = 30
     }
 
     // MARK: State
@@ -128,9 +132,9 @@ final class ConversationModel {
     /// (`conversation.history`), so without this the next reading of that history would
     /// put back what the reader cleared.
     var clearedThrough: Int?
-    /// The app said that it is ending the conversation. Its last frames must not read
-    /// as a conversation that works.
-    var hasEndedItself = false
+    /// When the app said that it is ending the conversation. Its last frames must not
+    /// read as a conversation that works.
+    var endedItselfAt: Date?
     /// Whether the app answers `conversation.history`: true from app 1.2.0, false once
     /// an older app refused the method, nil until either. It decides what the screen may
     /// say about lines it did not hear.
@@ -157,6 +161,16 @@ final class ConversationModel {
     }
 
     // MARK: Derived
+
+    /// The app said that it is ending the conversation, and it can still be exiting.
+    ///
+    /// The ending lapses after ``Configuration/exitBudget``. Over the relay, a new run
+    /// of the same app opens no new feed, and the poll can miss a stop and a start
+    /// between two of its reads. Without the lapse, that run would stay ended.
+    var hasEndedItself: Bool {
+        guard let endedItselfAt else { return false }
+        return Date().timeIntervalSince(endedItselfAt) < configuration.exitBudget
+    }
 
     /// Whether the controls can reach anything. The screen draws them inert rather than
     /// hiding them, so a reader can see what the conversation *would* offer.

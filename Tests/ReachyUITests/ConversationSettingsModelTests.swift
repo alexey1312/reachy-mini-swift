@@ -34,7 +34,7 @@ struct ConversationSettingsModelTests {
     private func seams() -> ConversationSettingsModel.Seams {
         var seams = ConversationSettingsModel.Seams()
         seams.readLanguages = { _, _ in Self.languages }
-        seams.setLanguage = { _, _, code in ConversationLanguages(current: code, choices: Self.languages.choices) }
+        seams.setLanguage = { _, _, code, _ in ConversationLanguages(current: code, choices: Self.languages.choices) }
         seams.readMemory = { _, _ in Self.memory }
         seams.forgetMemory = { _, _, _ in }
         seams.clearMemory = { _, _ in }
@@ -53,7 +53,7 @@ struct ConversationSettingsModelTests {
         #expect(model.languages == Self.languages)
         #expect(model.memory == Self.memory)
         #expect(model.vision == ConversationVision(isEnabled: true))
-        #expect(model.failure == nil)
+        #expect(model.readFailure == nil)
     }
 
     /// An app before 1.2.0 answers `-32601` for each. That is no failure, and no
@@ -69,7 +69,7 @@ struct ConversationSettingsModelTests {
         await model.load(app: Self.app, session: session())
 
         #expect(!model.offersAnything)
-        #expect(model.failure == nil)
+        #expect(model.readFailure == nil)
     }
 
     /// `vision.*` is registered only when the camera tool's dependencies are there, so
@@ -99,7 +99,23 @@ struct ConversationSettingsModelTests {
 
         #expect(model.memory == nil)
         #expect(model.languages != nil)
-        #expect(model.failure != nil)
+        #expect(model.readFailure != nil)
+    }
+
+    /// The memory section is missing because its reading failed. A later change of
+    /// another setting does not take away the sentence that says why.
+    @Test("a later change keeps a failed reading in view")
+    func keepsAFailedReadThroughAChange() async {
+        var seams = seams()
+        seams.readMemory = { _, _ in throw ConversationFailure.timedOut }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        await model.setVisionEnabled(false, app: Self.app, session: session())
+
+        #expect(model.memory == nil)
+        #expect(model.readFailure != nil)
+        #expect(model.failure == nil)
     }
 
     /// The picker shows what the app settled on.
@@ -107,7 +123,7 @@ struct ConversationSettingsModelTests {
     func setsTheLanguage() async {
         var sent: [String] = []
         var seams = seams()
-        seams.setLanguage = { _, _, code in
+        seams.setLanguage = { _, _, code, _ in
             sent.append(code)
             return ConversationLanguages(current: code, choices: Self.languages.choices)
         }
@@ -120,13 +136,103 @@ struct ConversationSettingsModelTests {
         #expect(model.currentLanguage == "fr")
     }
 
+    /// `language.set` takes any two-letter code, and the list names only some. A picker
+    /// with no row for its selection shows nothing, so the model names the language.
+    @Test("a language the list does not have is named for the picker")
+    func namesAnUnlistedLanguage() async {
+        var seams = seams()
+        seams.readLanguages = { _, _ in ConversationLanguages(current: "nl", choices: Self.languages.choices) }
+        let model = ConversationSettingsModel(seams: seams)
+
+        await model.load(app: Self.app, session: session())
+
+        #expect(model.unlistedLanguage == "nl")
+    }
+
+    @Test("a listed language and automatic need no extra row")
+    func listedLanguagesNeedNoRow() async {
+        let model = ConversationSettingsModel(seams: seams())
+        await model.load(app: Self.app, session: session())
+        #expect(model.unlistedLanguage == nil)
+
+        await model.setLanguage("fr", app: Self.app, session: session())
+
+        #expect(model.unlistedLanguage == nil)
+    }
+
+    /// The new personality has a language of its own. The picker shows it, and a choice
+    /// of the old language is sent rather than taken for the language already set.
+    @Test("a change of personality reads the language again")
+    func rereadsTheLanguageAfterAPersonalityChange() async {
+        let choices = [
+            ConversationLanguages.Choice(code: "en", name: "English", nativeName: "English"),
+            ConversationLanguages.Choice(code: "fr", name: "French", nativeName: "Français"),
+        ]
+        var current = "en"
+        var sent: [String] = []
+        var seams = seams()
+        seams.readLanguages = { _, _ in ConversationLanguages(current: current, choices: choices) }
+        seams.setLanguage = { _, _, code, _ in
+            sent.append(code)
+            return ConversationLanguages(current: code, choices: choices)
+        }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        current = "fr"
+        await model.personalityChanged(app: Self.app, session: session())
+        await model.setLanguage("en", app: Self.app, session: session())
+
+        #expect(sent == ["en"])
+        #expect(model.currentLanguage == "en")
+    }
+
+    /// A personality with a language of its own keeps a new one to itself, as on the
+    /// app's own page, so the languages of the other personalities stay.
+    @Test("a personality with its own language changes only its own")
+    func keepsTheChangeToAPersonalityWithItsOwnLanguage() async {
+        var scopes: [ConversationLanguages.Scope] = []
+        var seams = seams()
+        seams.readLanguages = { _, _ in
+            ConversationLanguages(current: "fr", personalityLanguage: "fr", choices: Self.languages.choices)
+        }
+        seams.setLanguage = { _, _, code, scope in
+            scopes.append(scope)
+            return ConversationLanguages(current: code, personalityLanguage: code, choices: Self.languages.choices)
+        }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        await model.setLanguage("de", app: Self.app, session: session())
+
+        #expect(scopes == [.personality])
+    }
+
+    /// With no language of its own, the personality uses the one for all, and so does
+    /// the change, which is what the app's own page sends there too.
+    @Test("a personality with no language of its own changes the one for all")
+    func changesTheLanguageForAll() async {
+        var scopes: [ConversationLanguages.Scope] = []
+        var seams = seams()
+        seams.setLanguage = { _, _, code, scope in
+            scopes.append(scope)
+            return ConversationLanguages(current: code, choices: Self.languages.choices)
+        }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        await model.setLanguage("fr", app: Self.app, session: session())
+
+        #expect(scopes == [.everyPersonality])
+    }
+
     /// The app restarts its voice backend on every change, so the same language twice
     /// would restart it for nothing.
     @Test("the language already set is not sent again")
     func skipsTheSameLanguage() async {
         var sent = 0
         var seams = seams()
-        seams.setLanguage = { _, _, code in
+        seams.setLanguage = { _, _, code, _ in
             sent += 1
             return ConversationLanguages(current: code, choices: [])
         }

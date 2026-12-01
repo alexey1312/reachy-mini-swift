@@ -100,12 +100,15 @@ struct ConversationUnavailableView: View {
     }
 
     private static func interruptedMessage(keepsHistory: Bool?) -> String {
-        guard keepsHistory == true else {
-            return String(
-                localized: .reachy("The feed stopped. Anything said since is lost — the robot keeps no history.")
-            )
+        switch keepsHistory {
+        case true?:
+            String(localized: .reachy("The feed stopped. The lines said since come back with it."))
+        case false?:
+            String(localized: .reachy("The feed stopped. Anything said since is lost — the robot keeps no history."))
+        case nil:
+            // The feed dropped before the app answered `conversation.history`.
+            String(localized: .reachy("The feed stopped."))
         }
-        return String(localized: .reachy("The feed stopped. The lines said since come back with it."))
     }
 
     /// `message(for:)`, and the app's own words about its backend under it — while the

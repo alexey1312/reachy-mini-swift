@@ -35,19 +35,44 @@ public struct ConversationLanguages: Sendable, Equatable, Decodable {
         }
     }
 
+    /// Which personalities `language.set` saves a language for (its `scope`).
+    public enum Scope: String, Sendable {
+        /// The personality in use alone (`profile`).
+        case personality = "profile"
+        /// Every personality (`all`). The app also drops the language that each
+        /// personality had of its own.
+        case everyPersonality = "all"
+    }
+
     /// The code the app now uses, or `auto`.
     public let current: String
     /// What the app uses when nothing is set, or `auto`.
     public let defaultLanguage: String?
+    /// The language saved for the personality in use alone (`profile_language`), or nil
+    /// when that personality uses the language saved for every personality.
+    public let personalityLanguage: String?
     public let choices: [Choice]
 
     /// The value that makes the app detect the language itself.
     public static let automatic = "auto"
 
-    public init(current: String, defaultLanguage: String? = nil, choices: [Choice]) {
+    public init(
+        current: String,
+        defaultLanguage: String? = nil,
+        personalityLanguage: String? = nil,
+        choices: [Choice]
+    ) {
         self.current = current
         self.defaultLanguage = defaultLanguage
+        self.personalityLanguage = personalityLanguage
         self.choices = choices
+    }
+
+    /// The scope that the app's own page picks for a change. A personality with a
+    /// language of its own keeps the change to itself, and the languages of the other
+    /// personalities stay.
+    public var scopeOfChange: Scope {
+        personalityLanguage == nil ? .everyPersonality : .personality
     }
 
     public init(from decoder: any Decoder) throws {
@@ -55,6 +80,7 @@ public struct ConversationLanguages: Sendable, Equatable, Decodable {
         try self.init(
             current: container.decodeIfPresent(String.self, forKey: .language) ?? Self.automatic,
             defaultLanguage: container.decodeIfPresent(String.self, forKey: .defaultLanguage),
+            personalityLanguage: container.decodeIfPresent(String.self, forKey: .personalityLanguage),
             choices: container.decodeIfPresent([Choice].self, forKey: .choices) ?? []
         )
     }
@@ -62,6 +88,7 @@ public struct ConversationLanguages: Sendable, Equatable, Decodable {
     private enum CodingKeys: String, CodingKey {
         case language
         case defaultLanguage = "default_language"
+        case personalityLanguage = "profile_language"
         case choices
     }
 }

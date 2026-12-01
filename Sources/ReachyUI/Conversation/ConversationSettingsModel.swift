@@ -7,12 +7,15 @@ import ReachyKit
 /// the one it has: `vision.*` is registered only when the camera tool's dependencies are
 /// there. An app that answers `-32601` has no such setting, and its section is not drawn.
 /// Any other failure is reported beside the controls, the shape `ConversationVoiceModel`
-/// uses, and the controls stay.
+/// uses, and the controls stay. A failed reading has a slot of its own (`readFailure`):
+/// a later change clears `failure`, and the section the reading would have drawn is
+/// still missing.
 @MainActor
 @Observable
 final class ConversationSettingsModel {
     typealias ReadLanguages = @MainActor (RobotSession, RobotApp) async throws -> ConversationLanguages
-    typealias SetLanguage = @MainActor (RobotSession, RobotApp, String) async throws -> ConversationLanguages
+    typealias SetLanguage = @MainActor (RobotSession, RobotApp, String, ConversationLanguages.Scope) async throws
+        -> ConversationLanguages
     typealias ReadMemory = @MainActor (RobotSession, RobotApp) async throws -> ConversationMemory
     typealias ForgetMemory = @MainActor (RobotSession, RobotApp, String) async throws -> Void
     typealias ClearMemory = @MainActor (RobotSession, RobotApp) async throws -> Void
@@ -22,7 +25,7 @@ final class ConversationSettingsModel {
 
     struct Seams {
         var readLanguages: ReadLanguages = { try await $0.conversationLanguages(for: $1) }
-        var setLanguage: SetLanguage = { try await $0.setConversationLanguage($2, for: $1) }
+        var setLanguage: SetLanguage = { try await $0.setConversationLanguage($2, scope: $3, for: $1) }
         var readMemory: ReadMemory = { try await $0.conversationMemory(for: $1) }
         var forgetMemory: ForgetMemory = { try await $0.forgetConversationMemory(id: $2, for: $1) }
         var clearMemory: ClearMemory = { try await $0.clearConversationMemory(for: $1) }
@@ -37,8 +40,10 @@ final class ConversationSettingsModel {
     var vision: ConversationVision?
     var hasLoaded = false
     var isBusy = false
-    /// Beside the controls, never in place of them.
+    /// Beside the controls, never in place of them. The next change clears it.
     var failure: String?
+    /// Why a setting was not read. Only the next reading clears it.
+    var readFailure: String?
 
     let seams: Seams
 
@@ -54,6 +59,19 @@ final class ConversationSettingsModel {
     /// The language the picker shows: a code, or `auto`.
     var currentLanguage: String {
         languages?.current ?? ConversationLanguages.automatic
+    }
+
+    /// The language the app uses when its list of choices does not have it.
+    ///
+    /// `language.set` takes any two-letter code, and the list holds only the languages
+    /// the speech service names. A picker with no row for its selection shows nothing,
+    /// so the sheet adds a row for this one.
+    var unlistedLanguage: String? {
+        guard let languages,
+              languages.current != ConversationLanguages.automatic,
+              !languages.choices.contains(where: { $0.code == languages.current })
+        else { return nil }
+        return languages.current
     }
 
     /// The copy for Clear lives on the model, because a `confirmationDialog` captures
@@ -76,17 +94,34 @@ final class ConversationSettingsModel {
 
     func refresh(app: RobotApp, session: RobotSession) async {
         failure = nil
+        readFailure = nil
         languages = await read { try await self.seams.readLanguages(session, app) }
         memory = await read { try await self.seams.readMemory(session, app) }
         vision = await read { try await self.seams.readVision(session, app) }
         hasLoaded = true
     }
 
+    /// Reads the language again after a change of personality.
+    ///
+    /// A personality can have a language of its own, and `language.get` answers the
+    /// language of the personality in use. Without a new reading, the picker keeps the
+    /// last personality's language, and a choice of the language it shows is not sent.
+    func personalityChanged(app: RobotApp, session: RobotSession) async {
+        guard languages != nil else { return }
+        if let languages = await read({ try await self.seams.readLanguages(session, app) }) {
+            self.languages = languages
+        }
+    }
+
     /// The app saves the language and restarts its voice backend, so the conversation
     /// reconnects. The picker shows what the app answers, not what was asked for.
+    ///
+    /// A personality with a language of its own gets the new one alone, as on the
+    /// app's own page. A language for every personality drops those of their own.
     func setLanguage(_ code: String, app: RobotApp, session: RobotSession) async {
         guard code != currentLanguage else { return }
-        await run { self.languages = try await self.seams.setLanguage(session, app, code) }
+        let scope = languages?.scopeOfChange ?? .everyPersonality
+        await run { self.languages = try await self.seams.setLanguage(session, app, code, scope) }
     }
 
     func setMemoryEnabled(_ enabled: Bool, app: RobotApp, session: RobotSession) async {
@@ -132,7 +167,7 @@ final class ConversationSettingsModel {
         } catch ConversationFailure.methodNotFound {
             return nil
         } catch {
-            failure.recordDaemonFailure(error)
+            readFailure.recordDaemonFailure(error)
             return nil
         }
     }
@@ -157,13 +192,15 @@ final class ConversationSettingsModel {
             languages: ConversationLanguages? = .preview,
             memory: ConversationMemory? = .preview,
             vision: ConversationVision? = ConversationVision(isEnabled: true),
-            failure: String? = nil
+            failure: String? = nil,
+            readFailure: String? = nil
         ) -> ConversationSettingsModel {
             let model = ConversationSettingsModel()
             model.languages = languages
             model.memory = memory
             model.vision = vision
             model.failure = failure
+            model.readFailure = readFailure
             model.hasLoaded = true
             return model
         }

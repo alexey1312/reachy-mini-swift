@@ -57,7 +57,7 @@
         }
 
         @discardableResult
-        func setLanguage(_ code: String) async throws -> ConversationLanguages {
+        func setLanguage(_ code: String, scope _: ConversationLanguages.Scope) async throws -> ConversationLanguages {
             ConversationLanguages(current: code, choices: [])
         }
 

@@ -21,9 +21,14 @@ struct ConversationSettingsSections: View {
         if let vision = model.vision {
             visionSection(vision)
         }
-        if let failure = model.failure {
+        if model.readFailure != nil || model.failure != nil {
             Section {
-                Text(failure).foregroundStyle(Tone.warning.style)
+                if let readFailure = model.readFailure {
+                    Text(readFailure).foregroundStyle(Tone.warning.style)
+                }
+                if let failure = model.failure {
+                    Text(failure).foregroundStyle(Tone.warning.style)
+                }
             }
         }
     }
@@ -34,6 +39,9 @@ struct ConversationSettingsSections: View {
         Section {
             Picker(.reachy("Language"), selection: language) {
                 Text(.reachy("Automatic")).tag(ConversationLanguages.automatic)
+                if let code = model.unlistedLanguage {
+                    Text(verbatim: Self.nativeName(of: code)).tag(code)
+                }
                 ForEach(languages.choices) { choice in
                     Text(verbatim: "\(choice.flag) \(choice.nativeName)").tag(choice.code)
                 }
@@ -44,6 +52,12 @@ struct ConversationSettingsSections: View {
         } footer: {
             Text(.reachy("A new language restarts the conversation. Automatic follows the language you speak."))
         }
+    }
+
+    /// The name of a language in that language, which is how the listed rows read.
+    /// The code itself when the system has no name for it.
+    private static func nativeName(of code: String) -> String {
+        Locale(identifier: code).localizedString(forLanguageCode: code) ?? code.uppercased()
     }
 
     private var language: Binding<String> {
@@ -97,6 +111,8 @@ struct ConversationSettingsSections: View {
         Button(.reachy("Forget"), systemImage: "trash", role: .destructive) {
             Task { await model.forget(fact, app: app, session: session) }
         }
+        // The model takes one change at a time, and an enabled button would drop the tap.
+        .disabled(model.isBusy)
     }
 
     private func memoryFooter(_ memory: ConversationMemory) -> LocalizedStringResource {

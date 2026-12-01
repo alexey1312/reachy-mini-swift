@@ -67,11 +67,13 @@ public protocol ConversationChannel: Sendable {
 
     /// `language.get`.
     func languages() async throws -> ConversationLanguages
-    /// `language.set` for every personality. The app restarts its voice backend.
+    /// `language.set`. The app restarts its voice backend.
     ///
+    /// - Parameter scope: which personalities the language is saved for. Send
+    ///   ``ConversationLanguages/scopeOfChange``, as the app's own page does.
     /// - Returns: what the app settled on, which is what a caller should render.
     @discardableResult
-    func setLanguage(_ code: String) async throws -> ConversationLanguages
+    func setLanguage(_ code: String, scope: ConversationLanguages.Scope) async throws -> ConversationLanguages
     /// `memory.list`.
     func memory() async throws -> ConversationMemory
     /// `memory.forget` by the fact's id.

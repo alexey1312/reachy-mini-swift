@@ -249,7 +249,7 @@ struct RemoteConversationTests {
     func setsTheLanguage() async throws {
         let (conversation, fake) = conversation()
 
-        let call = Task { try await conversation.setLanguage("fr") }
+        let call = Task { try await conversation.setLanguage("fr", scope: .everyPersonality) }
         await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
         fake.emit(
             #"{"jsonrpc":"2.0","id":1,"result":{"language":"fr","default_language":"auto","#
@@ -265,6 +265,27 @@ struct RemoteConversationTests {
         let params = try #require(object["params"] as? [String: Any])
         #expect(params["language"] as? String == "fr")
         #expect(params["scope"] as? String == "all")
+    }
+
+    /// A personality with a language of its own reads as one (`profile_language`), and
+    /// a change for it alone goes as `profile`.
+    @Test("a personality's own language is read, and a change for it alone is sent so")
+    func setsThePersonalitysOwnLanguage() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.setLanguage("de", scope: .personality) }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"language":"de","default_language":"en","#
+                + #""profile":"noir_detective","profile_language":"de","choices":[]}}"#
+        )
+
+        let languages = try await call.value
+        #expect(languages.personalityLanguage == "de")
+        #expect(languages.scopeOfChange == .personality)
+        let frame = try #require(fake.sent.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        #expect((object["params"] as? [String: Any])?["scope"] as? String == "profile")
     }
 
     @Test("the memory list decodes its facts and its dates")
