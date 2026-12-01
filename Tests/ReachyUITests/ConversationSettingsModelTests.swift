@@ -136,6 +136,30 @@ struct ConversationSettingsModelTests {
         #expect(model.currentLanguage == "fr")
     }
 
+    /// `language.set` takes any two-letter code, and the list names only some. A picker
+    /// with no row for its selection shows nothing, so the model names the language.
+    @Test("a language the list does not have is named for the picker")
+    func namesAnUnlistedLanguage() async {
+        var seams = seams()
+        seams.readLanguages = { _, _ in ConversationLanguages(current: "nl", choices: Self.languages.choices) }
+        let model = ConversationSettingsModel(seams: seams)
+
+        await model.load(app: Self.app, session: session())
+
+        #expect(model.unlistedLanguage == "nl")
+    }
+
+    @Test("a listed language and automatic need no extra row")
+    func listedLanguagesNeedNoRow() async {
+        let model = ConversationSettingsModel(seams: seams())
+        await model.load(app: Self.app, session: session())
+        #expect(model.unlistedLanguage == nil)
+
+        await model.setLanguage("fr", app: Self.app, session: session())
+
+        #expect(model.unlistedLanguage == nil)
+    }
+
     /// The app restarts its voice backend on every change, so the same language twice
     /// would restart it for nothing.
     @Test("the language already set is not sent again")

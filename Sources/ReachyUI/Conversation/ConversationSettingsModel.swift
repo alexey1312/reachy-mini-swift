@@ -60,6 +60,19 @@ final class ConversationSettingsModel {
         languages?.current ?? ConversationLanguages.automatic
     }
 
+    /// The language the app uses when its list of choices does not have it.
+    ///
+    /// `language.set` takes any two-letter code, and the list holds only the languages
+    /// the speech service names. A picker with no row for its selection shows nothing,
+    /// so the sheet adds a row for this one.
+    var unlistedLanguage: String? {
+        guard let languages,
+              languages.current != ConversationLanguages.automatic,
+              !languages.choices.contains(where: { $0.code == languages.current })
+        else { return nil }
+        return languages.current
+    }
+
     /// The copy for Clear lives on the model, because a `confirmationDialog` captures
     /// as nothing in a reference image, and only a model test can read it.
     var clearConfirmation: Confirmation {

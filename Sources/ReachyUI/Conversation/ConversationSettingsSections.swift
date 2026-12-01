@@ -39,6 +39,9 @@ struct ConversationSettingsSections: View {
         Section {
             Picker(.reachy("Language"), selection: language) {
                 Text(.reachy("Automatic")).tag(ConversationLanguages.automatic)
+                if let code = model.unlistedLanguage {
+                    Text(verbatim: Self.nativeName(of: code)).tag(code)
+                }
                 ForEach(languages.choices) { choice in
                     Text(verbatim: "\(choice.flag) \(choice.nativeName)").tag(choice.code)
                 }
@@ -49,6 +52,12 @@ struct ConversationSettingsSections: View {
         } footer: {
             Text(.reachy("A new language restarts the conversation. Automatic follows the language you speak."))
         }
+    }
+
+    /// The name of a language in that language, which is how the listed rows read.
+    /// The code itself when the system has no name for it.
+    private static func nativeName(of code: String) -> String {
+        Locale(identifier: code).localizedString(forLanguageCode: code) ?? code.uppercased()
     }
 
     private var language: Binding<String> {
