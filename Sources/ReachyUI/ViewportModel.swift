@@ -174,7 +174,11 @@ final class ViewportModel {
         // only video, and a simulator has only the model. Landing on the other
         // would be an empty pane in both directions.
         switch source {
-        case .remote: content = .camera
+        case let .remote(camera, _):
+            // Now, and not at adoption: the relay's camera plays on every tab, and
+            // the viewport adopts it only when it is on screen.
+            camera.setRobotAudioMuted(isRobotAudioMuted)
+            content = .camera
         case .simulated: content = .scene
         case .lan: break
         }

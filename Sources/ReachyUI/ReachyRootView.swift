@@ -238,6 +238,8 @@ public struct ReachyRootView<Developer: View>: View {
             relay: CentralRelayClient { [hfAccount] in await hfAccount.currentToken() }
         )
         remoteLink = link
+        // Before the start, so a mute kept from the last robot holds from the first sound.
+        link.camera.setRobotAudioMuted(viewport.isRobotAudioMuted)
         link.start()
         router.tab = .robot
         Task { await session.connect(using: link.client) }

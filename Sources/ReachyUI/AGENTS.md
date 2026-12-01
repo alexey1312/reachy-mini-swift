@@ -1564,6 +1564,8 @@ so a layout that waits for an inset to clear it waits for ever.
 - **Both controls write `ViewportModel.isRobotAudioMuted`, never the session.**
   The model gives the flag to every camera session that it starts or adopts, the way it gives `callMicVolume`.
   So a suspend, a switch to the 3D model and a borrowed relay camera all keep the mute.
+  The relay's camera plays on every tab and under the 3D model, so it takes the flag when it is made,
+  when the viewport attaches to it, and on each change, not only when the viewport adopts it.
   The switch and the button read the same model, so they cannot disagree.
 - **The flag is in memory only, unlike `callMicVolume`.**
   A mute kept across launches would open the next camera silent, and that reads as a broken robot.

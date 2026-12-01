@@ -64,6 +64,21 @@ struct ViewportRobotAudioTests {
         #expect(camera.isRobotAudioMuted)
     }
 
+    /// The relay's camera plays on every tab, so a mute kept from the last robot has to
+    /// reach it before the Live tab opens, not when the viewport adopts it.
+    @Test("a borrowed camera takes the mute before the viewport appears")
+    func borrowedCameraTakesTheMuteWhileInactive() {
+        let camera = CameraSession.preview(.streaming)
+        let model = ViewportModel()
+        model.isRobotAudioMuted = true
+
+        model.attach(to: .remote(camera, connection: .preview()))
+
+        #expect(model.cameraSession == nil)
+        #expect(camera.isRobotAudioMuted)
+        model.detach()
+    }
+
     /// The viewport drops its reference to the relay's camera under the 3D model, and
     /// the camera goes on playing the robot's sound.
     @Test("the relay camera follows the mute while the viewport shows the 3D model")
