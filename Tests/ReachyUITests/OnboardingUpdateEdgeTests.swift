@@ -112,4 +112,27 @@ struct OnboardingUpdateEdgeTests {
             return
         }
     }
+
+    // MARK: - Following the install
+
+    /// The Bluetooth service can fail to reach the daemon once while it installs. The old
+    /// daemon still answers the network then, and its version is not a final answer.
+    @Test("one reply that the daemon is unreachable is not a restart")
+    func waitsOutOneUnreachableReply() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = [
+            Self.installing, "ERROR: Daemon unreachable", Self.installing, "ERROR: Unknown job",
+        ]
+        // The old daemon answers until the new one forgot the job, the fourth reading.
+        let (_, update) = try await updateStep(transport, probe: { _ in
+            let readings = transport.writtenCommands.count { $0.hasPrefix("UPDATE_INFO") }
+            return Self.reading(readings < 4 ? "1.8.3" : "1.15.1")
+        })
+
+        await update.install()
+
+        #expect(update.state == .finished(version: "1.15.1"))
+    }
 }

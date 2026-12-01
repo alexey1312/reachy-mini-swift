@@ -39,6 +39,11 @@ final class OnboardingUpdateModel {
         var confirmBudget: Duration = .seconds(10 * 60)
     }
 
+    /// How many `daemonGone` readings in a row count as a restart. A daemon that restarts
+    /// after an update is gone for minutes, while one reply can come from a daemon that the
+    /// Bluetooth service could not reach once.
+    static let readingsForARestart = 3
+
     /// Reads the daemon's version over the network. A closure, so that a test needs no
     /// HTTP server and a preview reaches no network.
     typealias Probe = @Sendable (RobotAddress) async -> RobotVersionReading?
@@ -172,48 +177,71 @@ final class OnboardingUpdateModel {
             fail(on: error)
             return
         }
-        guard let restartSeen = await follow(jobID) else { return }
-        await confirm(from: current, restartSeen: restartSeen)
+        switch await follow(jobID) {
+        case .over: return
+        case .restarted: await confirm(from: current, restartSeen: true)
+        case .done, .linkLost: await confirm(from: current, restartSeen: false)
+        }
     }
 
-    /// Follows the job until the daemon goes. Answers whether Bluetooth saw the daemon go,
-    /// or nil when the run is over here: the job failed, or the step went away.
-    private func follow(_ jobID: String) async -> Bool? {
+    /// How following the job ended.
+    private enum FollowEnding {
+        /// Bluetooth saw the daemon go: the same version afterwards is a final answer.
+        case restarted
+        /// The job is done, or the install budget ran out: the restart is on its way.
+        case done
+        /// The link dropped. The robot can still be installing.
+        case linkLost
+        /// The job failed, or the step went away: the run is over here.
+        case over
+    }
+
+    /// Follows the job until the daemon goes, the job ends, or the link drops.
+    private func follow(_ jobID: String) async -> FollowEnding {
         let deadline = ContinuousClock.now + configuration.installBudget
+        var goneReadings = 0
         while ContinuousClock.now < deadline {
-            guard !Task.isCancelled else { return nil }
+            guard !Task.isCancelled else { return .over }
             do {
-                switch try await link.updateProgress(jobID: jobID) {
-                case .daemonGone:
-                    return true
-                case let .job(status, _, line):
-                    lastLine = line ?? lastLine
-                    switch status {
-                    case .failed:
-                        state = .failed(SystemUpdateModel.reportedFailure)
-                        return nil
-                    // The restart is on its way, and the old daemon can still answer for
-                    // a moment, so its version does not count yet.
-                    case .done:
-                        return false
-                    case .pending, .inProgress, .unknown:
-                        break
-                    }
+                let reading = try await link.updateProgress(jobID: jobID)
+                goneReadings = reading == .daemonGone ? goneReadings + 1 : 0
+                if goneReadings >= Self.readingsForARestart {
+                    return .restarted
+                }
+                if let ending = ending(after: reading) {
+                    return ending
                 }
             } catch {
                 // The link dropped: the Bluetooth service restarted, or the phone is out of
                 // range. Either way the network is what can still answer.
                 if linkIsLost(after: error) {
-                    return false
+                    return .linkLost
                 }
             }
             do {
                 try await Task.sleep(for: configuration.pollInterval)
             } catch {
-                return nil
+                return .over
             }
         }
-        return false
+        return .done
+    }
+
+    /// The ending that one job reading gives, or nil to go on following.
+    private func ending(after reading: BLEUpdateJobReading) -> FollowEnding? {
+        guard case let .job(status, _, line) = reading else { return nil }
+        lastLine = line ?? lastLine
+        switch status {
+        case .failed:
+            state = .failed(SystemUpdateModel.reportedFailure)
+            return .over
+        // The restart is on its way, and the old daemon can still answer for a moment, so
+        // its version does not count yet.
+        case .done:
+            return .done
+        case .pending, .inProgress, .unknown:
+            return nil
+        }
     }
 
     /// A reply that did not come is one more poll; a link that is gone is the end of them.
