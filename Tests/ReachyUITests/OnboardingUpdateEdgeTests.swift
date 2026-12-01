@@ -1,0 +1,92 @@
+import Foundation
+@testable import ReachyKit
+@testable import ReachyUI
+import Testing
+
+/// The update step where Bluetooth and the network disagree: a version spelled two ways,
+/// a daemon that does not say which robot it is, a link that drops, and a robot that
+/// answers only with errors.
+///
+/// A suite of its own because `OnboardingUpdateTests` is near SwiftLint's type length limit.
+@MainActor
+@Suite("Onboarding — updating the robot, the edges", .timeLimit(.minutes(1)))
+struct OnboardingUpdateEdgeTests {
+    private nonisolated static let hardwareID = "a1b2c3d4e5f60718"
+    private static let joinedAddress = "192.168.1.42"
+    private static let installing = #"{"status":"in_progress","lines":12,"last":"Installing collected packages"}"#
+
+    private static func check(current: String, latest: String) -> String {
+        #"{"available":true,"current":"\#(current)","latest":"\#(latest)"}"#
+    }
+
+    private nonisolated static func reading(
+        _ version: String,
+        hardwareID: String? = Self.hardwareID
+    ) -> RobotVersionReading {
+        RobotVersionReading(hardwareID: hardwareID, version: version)
+    }
+
+    /// A robot that has joined a network and offers an update, with a step that waits in
+    /// milliseconds. `probe` stands in for the network's handshake.
+    private func updateStep(
+        _ transport: StubBLETransport,
+        probe: @escaping OnboardingUpdateModel.Probe,
+        installBudget: Duration = .seconds(10),
+        confirmBudget: Duration = .milliseconds(200)
+    ) async throws -> (OnboardingModel, OnboardingUpdateModel) {
+        transport.networkStatusAfterJoin = "CONNECTED [wlan0] \(Self.joinedAddress)"
+        var linkConfiguration = BLELink.Configuration()
+        linkConfiguration.joinPollInterval = .milliseconds(10)
+        var configuration = OnboardingUpdateModel.Configuration()
+        configuration.pollInterval = .milliseconds(10)
+        configuration.confirmInterval = .milliseconds(10)
+        configuration.installBudget = installBudget
+        configuration.confirmBudget = confirmBudget
+        let link = linkConfiguration
+        let update = configuration
+        let model = OnboardingModel(
+            session: { BLELink(transport: transport, configuration: link) },
+            update: { OnboardingUpdateModel(link: $0, probe: probe, preRelease: { false }, configuration: update) }
+        )
+        model.beginScan()
+        await model.connect(to: UUID())
+        model.pinInput = transport.pin
+        await model.submitPIN()
+        await model.skipName()
+        model.password = "hunter2"
+        await model.join()
+        await model.continueAfterJoin()
+        return try (model, #require(model.update))
+    }
+
+    // MARK: - Which release
+
+    @Test("a pre-release spelled the semver way and the PyPI way is one release")
+    func readsBothSpellings() {
+        #expect(OnboardingUpdateModel.isSameRelease("1.15.1rc1", "1.15.1-rc.1"))
+        #expect(OnboardingUpdateModel.isSameRelease("1.10.0.dev0", "1.10.0-dev.0"))
+        #expect(OnboardingUpdateModel.isSameRelease("1.15.1", "1.15.1"))
+        #expect(OnboardingUpdateModel.isSameRelease("1.15.1rc1", "1.15.1") == false)
+        #expect(OnboardingUpdateModel.isSameRelease("1.15.0", "1.15.1") == false)
+    }
+
+    /// `UPDATE_CHECK` says `1.15.1-rc.1`, and the old daemon, still installing after the
+    /// link dropped, says `1.15.1rc1` over the network. That is no update.
+    @Test("the old daemon's version in the other spelling is not a finished update")
+    func doesNotFinishOnTheOtherSpelling() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.15.1-rc.1", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = [Self.installing]
+        transport.dropsLinkAtUpdateInfo = 0
+        let (_, update) = try await updateStep(
+            transport,
+            probe: { _ in Self.reading("1.15.1rc1") },
+            installBudget: .milliseconds(50)
+        )
+
+        await update.install()
+
+        #expect(update.state == .failed(SystemUpdateModel.stillReports("1.15.1rc1")))
+    }
+}
