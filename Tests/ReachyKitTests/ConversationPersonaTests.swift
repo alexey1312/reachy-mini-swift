@@ -7,8 +7,7 @@ import Testing
 /// from `personality_routes.py` at the v1.2.0 tag.
 @Suite("Conversation personas", .timeLimit(.minutes(1)))
 struct ConversationPersonaTests {
-    /// The app's own shape: every personality in full, plus tools and an avatar id
-    /// this client does not read.
+    /// The robot sends the tools for each personality.
     private static let catalogue = #"""
     {"personalities":[
       {"name":"default","instructions":"Be kind.","greeting":"","tools_text":"dance\n","voice":"alloy",
@@ -43,6 +42,8 @@ struct ConversationPersonaTests {
         #expect(guide.greeting == "Hello!")
         #expect(guide.usesDefaultVoice == false)
         #expect(catalogue.personas[0].usesDefaultVoice)
+        #expect(catalogue.personas[0].toolsText == "dance\n")
+        #expect(guide.toolsText == nil)
         #expect(catalogue.isInUse(guide))
         #expect(catalogue.isInUse(catalogue.personas[0]))
     }
@@ -57,11 +58,14 @@ struct ConversationPersonaTests {
         #expect(!ConversationPersonaDraft.isValidName("café"))
     }
 
-    /// No `tools_text`: the app keeps the profile's tools only when the key is absent.
-    @Test("a save sends the draft and the overwrite flag, and never the tools")
-    func savesWithoutTools() async throws {
+    @Test(
+        "a save includes tool settings only when the draft supplies them",
+        arguments: [nil, "", "dance\n"] as [String?]
+    )
+    func savesWithToolSettings(_ tools: String?) async throws {
         let (conversation, fake) = relay()
-        let draft = ConversationPersonaDraft(name: " guide ", instructions: "Show the way.", greeting: "Hi")
+        var draft = ConversationPersonaDraft(name: " guide ", instructions: "Show the way.", greeting: "Hi")
+        draft.toolsText = tools
 
         let call = Task { try await conversation.savePersona(draft, overwrite: false) }
         await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
@@ -78,7 +82,8 @@ struct ConversationPersonaTests {
         #expect(params["greeting"] as? String == "Hi")
         #expect(params["overwrite"] as? Bool == false)
         #expect(params["voice"] == nil)
-        #expect(params["tools_text"] == nil)
+        #expect(params["tools_text"] as? String == tools)
+        #expect(params.keys.contains("tools_text") == (tools != nil))
     }
 
     @Test("a delete names the personality as the app listed it")
@@ -154,6 +159,14 @@ struct PersonaDraftStoreTests {
 
         store.keep(draft)
 
+        #expect(store.draft() == draft)
+    }
+
+    @Test("a voice alone restores the draft")
+    func keepsAVoice() throws {
+        let (store, _) = try store()
+        let draft = ConversationPersonaDraft(voice: "coral")
+        store.keep(draft)
         #expect(store.draft() == draft)
     }
 

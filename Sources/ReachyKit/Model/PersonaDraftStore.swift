@@ -36,6 +36,7 @@ public struct PersonaDraftStore {
     /// Keeps the draft, or removes the record when there is nothing in it worth keeping.
     public func keep(_ draft: ConversationPersonaDraft) {
         let isEmpty = draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && draft.voice == nil
             && !draft.hasInstructions
             && draft.greeting.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard !isEmpty else {

@@ -68,7 +68,9 @@ final class PersonaEditorModel {
             current = persona.name == currentName
             draft = start
         case let .copy(of: persona):
-            start = Self.draft(from: persona, name: persona.bareName + "_copy")
+            var copy = Self.draft(from: persona, name: persona.bareName + "_copy")
+            copy.toolsText = persona.toolsText
+            start = copy
             draft = start
         }
         original = start

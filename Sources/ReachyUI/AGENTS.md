@@ -1916,7 +1916,8 @@ so the references taken before them show only the two pickers.
 `personalities.all` lists every personality in full, `personalities.save` writes one and `personalities.delete` removes it.
 The app keeps the ones it ships read-only, so a change to one of them is saved under a new name:
 the list opens such a row as a copy, `<name>_copy`.
-A save sends no `tools_text`, because the app keeps a profile's tools only when that key is absent.
+A copy sends the source profile's `tools_text`, including an empty list.
+An edit omits this key to preserve the profile's tools.
 Every change is followed by a read of the robot, and no change waits on this device for a robot that is away.
 **The app reads a profile only when it applies one**, so a change to the personality in use is applied
 with `force`, which is the one thing `force` does; a new personality is applied as a plain switch.

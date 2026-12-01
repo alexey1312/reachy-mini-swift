@@ -521,7 +521,10 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   and the instructions may not be blank (`invalid_instructions`).
   `overwrite` defaults to whether `tools_text` was sent, so an edit sends `overwrite: true` itself;
   without it a name that exists is refused as `profile_exists`.
-  A save without `tools_text` keeps the profile's tools, and a save without `voice` writes the app's default voice.
+  Without `tools_text`, the app keeps the existing profile's tools
+  or uses the packaged defaults for a new profile.
+  A copy sends the source profile's `tools_text`.
+  Without `voice`, the app writes its default voice.
   `personalities.delete {name}` takes the identifier as listed, and refuses the personality in use
   or the startup one as `profile_in_use`, and one the app ships as `not_deletable`.
   All of them answer `profile_locked` while the app is locked to one profile.

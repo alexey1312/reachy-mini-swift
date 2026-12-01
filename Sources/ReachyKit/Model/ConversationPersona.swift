@@ -16,6 +16,7 @@ public struct ConversationPersona: Sendable, Equatable, Identifiable, Decodable 
     public let voice: String?
     /// The profile names no voice of its own, and ``voice`` is the app's default.
     public let usesDefaultVoice: Bool
+    public let toolsText: String?
 
     public var id: String {
         name
@@ -39,13 +40,15 @@ public struct ConversationPersona: Sendable, Equatable, Identifiable, Decodable 
         instructions: String,
         greeting: String = "",
         voice: String? = nil,
-        usesDefaultVoice: Bool = false
+        usesDefaultVoice: Bool = false,
+        toolsText: String? = nil
     ) {
         self.name = name
         self.instructions = instructions
         self.greeting = greeting
         self.voice = voice
         self.usesDefaultVoice = usesDefaultVoice
+        self.toolsText = toolsText
     }
 
     public init(from decoder: any Decoder) throws {
@@ -55,7 +58,8 @@ public struct ConversationPersona: Sendable, Equatable, Identifiable, Decodable 
             instructions: container.decodeIfPresent(String.self, forKey: .instructions) ?? "",
             greeting: container.decodeIfPresent(String.self, forKey: .greeting) ?? "",
             voice: container.decodeIfPresent(String.self, forKey: .voice),
-            usesDefaultVoice: container.decodeIfPresent(Bool.self, forKey: .usesDefaultVoice) ?? false
+            usesDefaultVoice: container.decodeIfPresent(Bool.self, forKey: .usesDefaultVoice) ?? false,
+            toolsText: container.decodeIfPresent(String.self, forKey: .toolsText)
         )
     }
 
@@ -66,6 +70,7 @@ public struct ConversationPersona: Sendable, Equatable, Identifiable, Decodable 
         case instructions
         case greeting
         case voice
+        case toolsText = "tools_text"
         case usesDefaultVoice = "uses_default_voice"
     }
 }
@@ -73,8 +78,7 @@ public struct ConversationPersona: Sendable, Equatable, Identifiable, Decodable 
 /// Every personality, and which one is in use (`personalities.all`).
 ///
 /// The same envelope as ``ConversationPersonalities``, with each personality read in
-/// full. The app also sends the tools of each one and an avatar id; this client
-/// changes neither, and a save that does not send `tools_text` keeps the tools.
+/// full. Each entry includes the tools to use for a copy.
 public struct ConversationPersonaCatalogue: Sendable, Equatable, Decodable {
     public let personas: [ConversationPersona]
     public let current: String?
@@ -130,6 +134,8 @@ public struct ConversationPersonaDraft: Sendable, Equatable {
     public var greeting: String
     /// Nil sends no voice, and the app then writes its default voice into the profile.
     public var voice: String?
+    /// A copy includes the source tools. An empty string selects no tools.
+    public var toolsText: String?
 
     public init(name: String = "", instructions: String = "", greeting: String = "", voice: String? = nil) {
         self.name = name
@@ -155,7 +161,7 @@ public struct ConversationPersonaDraft: Sendable, Equatable {
 }
 
 extension ConversationPersonaDraft {
-    /// One shape for both arms. No `tools_text`: the app then keeps the profile's tools.
+    /// Both transports use these parameters.
     func saveParameters(overwrite: Bool) -> [String: RemoteValue] {
         var parameters: [String: RemoteValue] = [
             "name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -165,6 +171,9 @@ extension ConversationPersonaDraft {
         ]
         if let voice {
             parameters["voice"] = .string(voice)
+        }
+        if let toolsText {
+            parameters["tools_text"] = .string(toolsText)
         }
         return parameters
     }

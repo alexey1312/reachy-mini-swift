@@ -176,12 +176,14 @@ struct PersonaModelTests {
     }
 
     @Test("a copy of an app's personality takes a new name and can be saved as it is")
-    func copiesABuiltInOne() throws {
-        let noir = try Self.persona("noir_detective")
+    func copiesABuiltInOne() {
+        let noir = ConversationPersona(name: "noir_detective", instructions: "Solve the case.", toolsText: "dance\n")
         let model = PersonaEditorModel.preview(.copy(of: noir))
 
         #expect(model.draft.name == "noir_detective_copy")
         #expect(model.draft.instructions == noir.instructions)
+        #expect(model.draft.toolsText == noir.toolsText)
+        #expect(PersonaEditorModel.preview(.edit(noir)).draft.toolsText == nil)
         #expect(model.canSave)
     }
 
