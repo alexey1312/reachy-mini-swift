@@ -67,6 +67,22 @@ struct BLELinkUpdateTests {
         #expect(transport.writtenCommands == ["UPDATE_CHECK PRE", "UPDATE_CHECK"])
     }
 
+    /// Read as up to date, an offer with no version skips an update the robot reports, on a
+    /// robot new enough that the step has nothing else to show.
+    @Test("an update offered without a version is not read as up to date")
+    func refusesAnOfferWithoutAVersion() {
+        #expect(throws: BLEUpdateReply.unreadable) {
+            _ = try BLEUpdateReply.availability(in: #"{"available":true,"current":"1.14.0","latest":null}"#)
+        }
+        #expect(throws: BLEUpdateReply.unreadable) {
+            _ = try BLEUpdateReply.availability(in: #"{"available":true,"current":"1.14.0","latest":""}"#)
+        }
+        #expect(
+            (try? BLEUpdateReply.availability(in: #"{"available":false,"current":"1.14.0","latest":null}"#))
+                == .upToDate(current: "1.14.0")
+        )
+    }
+
     @Test("a check while an update runs says so")
     func checkDuringAnUpdate() async {
         let transport = FakeBLETransport()

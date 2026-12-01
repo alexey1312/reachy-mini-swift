@@ -129,10 +129,11 @@ enum BLEUpdateReply {
         if check.latest == "unknown" {
             return .robotOffline(current: current)
         }
-        if check.available == true, let latest = check.latest, !latest.isEmpty {
-            return .available(current: current, latest: latest)
-        }
-        return .upToDate(current: current)
+        guard check.available == true else { return .upToDate(current: current) }
+        // An offer with no version is not "up to date": that would skip an update the robot
+        // offers. The daemon's own route cannot decode without the version either.
+        guard let latest = check.latest, !latest.isEmpty else { throw unreadable }
+        return .available(current: current, latest: latest)
     }
 
     /// `OK: Update started <job_id>`, of which the pump hands over the text after `OK: `.
