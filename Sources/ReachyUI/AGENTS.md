@@ -846,6 +846,8 @@ A review against Pollen's app found four gaps, and each one is a rule now.
   A slider that jumped also leaves seconds of walk in the pacer.
   `hold()` stops the ticker, sets the channel's goal to the pose it last sent (`TeleopChannel.hold`),
   and drops a pose read in flight, so no reset goes out under a sleep.
+  The Controller screen also ends a take that is recording,
+  because the stand-down disables its Stop recording button.
 - **The pad over the picture reads the session from the environment, not a flag.**
   It asks the session four questions: may it drive and why not, from where, who holds the robot,
   and whether to park on the way out.

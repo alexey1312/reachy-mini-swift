@@ -204,6 +204,12 @@ struct ControllerScreen: View {
                 Task { await driver.readopt() }
             } else {
                 driver.hold()
+                // The stand-down disables Stop recording too, and the sampler would go on
+                // adding frames of a head nobody drives. So the take ends here, as on
+                // leaving the screen, and not in a preview, for the same reason.
+                if !previewMode {
+                    recorder.endRecording(named: Self.defaultName(for: recorder.recordings.count))
+                }
             }
         }
         .onDisappear {
