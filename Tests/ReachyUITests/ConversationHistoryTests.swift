@@ -220,6 +220,25 @@ struct ConversationHistoryTests {
         }
     }
 
+    /// The reply was taken before the feed dropped, and arrived after it. It holds the
+    /// line before the new gap and nothing of the outage, so the gap stays.
+    @Test("a reply older than a drop does not remove the drop's gap")
+    func keepsAGapThatCameDuringTheReading() async {
+        let reference = ModelReference()
+        let model = model(history: { _, _ in
+            // The feed drops while the reply is on its way.
+            reference.model?.receive(.closed)
+            return [line("Hello", 1)]
+        })
+        reference.model = model
+        model.receive(.opened)
+        model.receive(.transcript(line("Hello", 1)))
+
+        await model.backfill(app: Self.app, session: session())
+
+        #expect(model.entries.map(\.kind) == [.spoken(.user), .gap])
+    }
+
     // MARK: The app ending the conversation
 
     /// The app says so before it goes to sleep and stops, so the reader learns it before
@@ -283,4 +302,11 @@ struct ConversationHistoryTests {
 
         #expect(model.phase == .live)
     }
+}
+
+/// Lets a seam reach the model it was given to, for a step that has to happen while
+/// the seam runs.
+@MainActor
+private final class ModelReference {
+    var model: ConversationModel?
 }

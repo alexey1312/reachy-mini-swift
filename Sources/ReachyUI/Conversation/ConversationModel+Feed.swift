@@ -37,10 +37,13 @@ extension ConversationModel {
     /// Silent on a failure. An app before 1.2.0 has no such method, and for any other
     /// failure the feed itself is what reports that the conversation is out of reach.
     func backfill(app: RobotApp, session: RobotSession) async {
+        // A reply can be older than a drop that came while it was on its way, so it can
+        // fill only the gaps that were on screen when it was asked for.
+        let gaps = Set(entries.filter { $0.kind == .gap }.map(\.id))
         do {
             let history = try await readHistory(session, app)
             guard !Task.isCancelled else { return }
-            merge(history: history)
+            merge(history: history, filling: gaps)
             keepsHistory = true
         } catch ConversationFailure.methodNotFound {
             keepsHistory = false
@@ -57,7 +60,10 @@ extension ConversationModel {
     /// line older than every numbered row on screen goes above all the rows on screen,
     /// also above a message typed while the reading was on its way. A typed row has no
     /// number to sort by.
-    func merge(history: [ConversationLine]) {
+    ///
+    /// - Parameter gaps: the gap markers this reading can remove, which are the ones on
+    ///   screen when it was asked for. Nil means every marker.
+    func merge(history: [ConversationLine], filling gaps: Set<UUID>? = nil) {
         let recorded = history.compactMap { line in line.sequence.map { (sequence: $0, line: line) } }
         guard !recorded.isEmpty else { return }
         var merged = entries
@@ -76,7 +82,7 @@ extension ConversationModel {
             merged.insert(TranscriptEntry(line), at: index)
         }
         merged = Self.withoutCutOffLines(merged)
-        entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)))
+        entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)), among: gaps)
         trim()
     }
 
@@ -108,14 +114,19 @@ extension ConversationModel {
     ///
     /// The record is continuous, so when it holds the line before a marker, nothing
     /// final was lost there. A marker whose line before it left the record stays: the
-    /// app keeps 200 events, and what fell out of that window is lost.
-    static func withoutFilledGaps(_ entries: [TranscriptEntry], recorded: Set<Int>) -> [TranscriptEntry] {
+    /// app keeps 200 events, and what fell out of that window is lost. A marker that is
+    /// not among `gaps` stays too: it came after the record was read.
+    static func withoutFilledGaps(
+        _ entries: [TranscriptEntry],
+        recorded: Set<Int>,
+        among gaps: Set<UUID>? = nil
+    ) -> [TranscriptEntry] {
         var lastSequence: Int?
         return entries.filter { entry in
             if let sequence = entry.sequence {
                 lastSequence = sequence
             }
-            guard case .gap = entry.kind, let lastSequence else { return true }
+            guard case .gap = entry.kind, let lastSequence, gaps?.contains(entry.id) ?? true else { return true }
             return !recorded.contains(lastSequence)
         }
     }
