@@ -421,7 +421,8 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   `GET /api/jobs/{id}` until `png_url`, read off the Space's own `backend/app.py` and `backend/llm.py`.
   Pollen's mobile app still reads the generate answer as one with the image in it; the client takes both shapes.
   - **No token goes there.** No route reads `Authorization`, and the Space is public; Pollen's app sends the user's
-    full token for a private Space that this one no longer is. The session is ephemeral, so no cookie goes either.
+    full token for a private Space that this one no longer is.
+    The session disables cookies.
   - **Every image lands in a public gallery dataset with its prompt.** The prompt is the model's few words about the
     character's look, never the reader's idea, and the client spends the job's `delete_token` as soon as the image is
     on this device, whether or not it could be read.

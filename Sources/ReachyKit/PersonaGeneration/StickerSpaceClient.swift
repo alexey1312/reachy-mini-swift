@@ -26,7 +26,7 @@ import ReachyJSON
 ///   hands its creator a delete token, and ``drawAvatar(look:progress:)`` spends it
 ///   as soon as the image is on this device.
 ///
-/// The session is ephemeral, so no cookie reaches the Space either.
+/// The session disables cookies.
 public struct StickerSpaceClient: Sendable {
     public static let defaultBaseURL = URL(string: "https://pollen-robotics-reachy-sticker-generator.hf.space")!
     /// The Space's own page, for a reader who wants to see what it is.
@@ -59,7 +59,12 @@ public struct StickerSpaceClient: Sendable {
 
     /// One ephemeral session for every client: no cookie and no cache reach the
     /// Space, and a client built on each render of a screen costs no session of its own.
-    public static let sharedSession = URLSession(configuration: .ephemeral)
+    public static let sharedSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
 
     /// Consecutive throttled or failed readings of a job before it counts as lost:
     /// the job is likely still alive while its status route is throttled.
@@ -253,7 +258,9 @@ public struct StickerSpaceClient: Sendable {
     // MARK: - Plumbing
 
     private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await session.data(for: request)
+        var request = request
+        request.httpShouldHandleCookies = false
+        let (data, response) = try await session.data(for: request, delegate: Redirects(baseURL: baseURL))
         guard let http = response as? HTTPURLResponse else { throw Failure.http(-1) }
         return (data, http)
     }
@@ -278,12 +285,34 @@ public struct StickerSpaceClient: Sendable {
     /// A URL the Space sent, resolved against the Space and refused when it leads
     /// anywhere else: this device fetches what the Space names, and only from the Space.
     private func sameOriginURL(_ string: String) -> URL? {
+        Self.sameOriginURL(string, baseURL: baseURL)
+    }
+
+    private static func sameOriginURL(_ string: String, baseURL: URL) -> URL? {
         guard let resolved = URL(string: string, relativeTo: baseURL)?.absoluteURL,
               let target = URLComponents(url: resolved, resolvingAgainstBaseURL: false),
               let base = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
               target.scheme == base.scheme, target.host == base.host, target.port == base.port
         else { return nil }
         return resolved
+    }
+
+    private final class Redirects: NSObject, URLSessionTaskDelegate {
+        let baseURL: URL
+
+        init(baseURL: URL) {
+            self.baseURL = baseURL
+        }
+
+        func urlSession(
+            _: URLSession,
+            task _: URLSessionTask,
+            willPerformHTTPRedirection _: HTTPURLResponse,
+            newRequest request: URLRequest
+        ) async -> URLRequest? {
+            guard let url = request.url, sameOriginURL(url.absoluteString, baseURL: baseURL) != nil else { return nil }
+            return request
+        }
     }
 
     /// An id the Space made: letters, digits, `-` and `_`. Anything else would be

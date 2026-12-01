@@ -245,9 +245,11 @@ struct StickerSpaceClientTests {
         let (silent, _) = makeClient(["/api/queue": .init(statusCode: 503, json: "not json")])
         #expect(await silent.queueSize() == nil)
     }
+}
 
-    // MARK: - The text
+// MARK: - The text
 
+extension StickerSpaceClientTests {
     private static func completion(_ content: String) throws -> String {
         let envelope: [String: Any] = [
             "id": "x",
@@ -279,6 +281,9 @@ struct StickerSpaceClientTests {
         #expect(persona.instructions == "## IDENTITY\nYou are a chef. Use {braces} freely.")
 
         let request = try #require(StubURLProtocol.requests(for: session).first)
+        #expect(!request.httpShouldHandleCookies)
+        #expect(!StickerSpaceClient.sharedSession.configuration.httpShouldSetCookies)
+        #expect(StickerSpaceClient.sharedSession.configuration.httpCookieStorage == nil)
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         let body = try #require(StubURLProtocol.bodies(for: session).first)
