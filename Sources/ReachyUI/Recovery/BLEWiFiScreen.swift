@@ -102,6 +102,8 @@ struct BLEWiFiScreen: View {
                 failed(ssid, reason: reason)
             case let .refused(reason):
                 refused(reason)
+            case let .unconfirmed(ssid):
+                unconfirmed(ssid)
             }
         }
         .formStyle(.grouped)
@@ -252,6 +254,21 @@ struct BLEWiFiScreen: View {
             if model.canGoBack {
                 Text(.reachy("The robot still has the previous network saved, so it needs no password."))
             }
+        }
+    }
+
+    private func unconfirmed(_ ssid: String) -> some View {
+        Section {
+            Label(.reachy("The robot did not say how the join ended"), systemImage: "questionmark.circle")
+            LabeledContent(.reachy("Network"), value: ssid)
+            Button(.reachy("Try again")) { model.editAgain() }
+        } footer: {
+            Text(
+                .reachy(
+                    // swiftlint:disable:next line_length
+                    "The Bluetooth link failed before the robot answered. The robot can be on the new network or on its own hotspot. Look for it in the robot list."
+                )
+            )
         }
     }
 

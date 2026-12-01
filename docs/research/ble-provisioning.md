@@ -127,8 +127,9 @@ Four more changes, written against the stubs and the daemon source only.
   so the mode can arrive before `wlan0` has its lease.
   `awaitJoin` now polls until `WiFiNetworkStatus.lanAddress` is there, inside the same 60 s budget,
   and takes the address from the same read.
-  At the end of the budget a robot on the network without an address is still a join,
-  and the handoff gets no address: Bonjour and the hardware id find the robot.
+  At the end of the budget a robot without `wlan0`'s address has not joined, and the join gives up.
+  It can read `CONNECTED` all the same, because another interface such as `usb0` has an address,
+  and then the mode says nothing about Wi-Fi.
   The budget stays at 60 s, so a wrong password still gives up after one minute.
   The characteristic refreshes only every 10 s (`update_network_status`), so the address can lag the lease by that much.
 - **A switched-off radio parks the scan.**
@@ -140,6 +141,8 @@ Four more changes, written against the stubs and the daemon source only.
   which lists `known` only inside the PIN session (`_wifi_status`).
   The robot runs `nmcli connection up` for a connection it already has and ignores the password (`setup_wifi_connection`).
   A reply longer than one notification arrives cut, fails to decode, and the password is asked for again.
+  A join that fails removes the network from the robot (`remove_connection`),
+  so the link drops it from the list, and the next try asks for a password.
 
 - [ ] Scan near a robot in hotspot mode, and near two robots: `reachy-mini-ap` is not in the list, in onboarding or in Settings.
 - [ ] A real join: the handoff carries the robot's DHCP address, and the LAN client connects to it at once.
@@ -166,7 +169,10 @@ Written against the stubs and the daemon 1.15.1 source only.
   Now a reading that names the network must name B,
   and A's address counts only one refresh (10 s) after the robot first named B.
   Two networks on one router can give the robot the same address, and that is why the address is not refused for ever.
-  A reading with no name, from a daemon that did not answer, falls back to the mode alone, as before.
+  A reading with no name, from a daemon that did not answer, makes a join only with an address that is not A's.
+  At the end of the budget only a reading that names B makes a join, and then with no address:
+  an address that did not count when it arrived counts no more for the time since.
+  The mode alone is not a join, because the characteristic reads `CONNECTED` on A, and on `usb0` alone.
 - **A failed join ends the wait at once.**
   The robot reads `busy` while it tries, and then its hotspot.
   A named reading that is not `busy` and not `wlan` ends the join when it carries an error,

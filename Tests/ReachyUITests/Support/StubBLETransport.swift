@@ -20,6 +20,8 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     private var journalStarts = 0
     private var scanRequests = 0
     private var queuedStatuses: [String] = []
+    private var linkLost = false
+    private var losesLinkAfterNextRead = false
 
     var availability: BLEAvailability = .ready
     var discovered: [BLEPeripheralSnapshot] = []
@@ -50,6 +52,19 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     var sessionEnded = false
     /// What `connect` throws, the way CoreBluetooth fails a link with a stale pairing.
     var connectError: (any Error)?
+    /// What every command write throws, the way CoreBluetooth fails one with a stale pairing.
+    var writeError: (any Error)?
+    /// Where a join loses the link. The robot has the password either way, and nothing it
+    /// says after that point arrives. The next connect brings the link back.
+    var losesLinkOnJoin: LinkLoss?
+
+    enum LinkLoss {
+        /// The robot's reply to the sealed password does not arrive.
+        case beforeTheReply
+        /// The reply arrives, and every poll after it fails.
+        case afterTheReply
+    }
+
     /// Handed out one per `JOURNAL_READ`, then empty — which is what a quiet robot reads
     /// back, not an error.
     var journalChunks: [String] = []
@@ -83,6 +98,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         values[.hardwareID] = hardwareID
         values[.networkStatus] = networkStatus
         values[.availableCommands] = availableCommands
+    }
+
+    /// The robot this stub is: change it between two connects to stand in for another one.
+    var hardwareID: String? {
+        get { lock.withLock { values[.hardwareID] } }
+        set { lock.withLock { values[.hardwareID] = newValue } }
     }
 
     var writtenCommands: [String] {
@@ -133,7 +154,10 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         if let connectError {
             throw connectError
         }
-        lock.withLock { connects.append(id) }
+        lock.withLock {
+            connects.append(id)
+            linkLost = false
+        }
     }
 
     func disconnect() {
@@ -143,8 +167,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     func setNotify(_: Bool, for _: BLECharacteristicID) async throws {}
 
     func write(_ payload: Data, to _: BLECharacteristicID) async throws {
+        if let writeError {
+            throw writeError
+        }
         let command = String(bytes: payload, encoding: .utf8) ?? ""
-        let drops: Bool = lock.withLock {
+        let drops: Bool = try lock.withLock {
+            guard !linkLost else { throw BLETransportError.notConnected }
             writes.append(command)
             if linkDropped || dropsLink(at: command) {
                 linkDropped = true
@@ -168,6 +196,11 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
 
     func read(_ characteristic: BLECharacteristicID) async throws -> Data {
         try lock.withLock {
+            guard !linkLost else { throw BLETransportError.notConnected }
+            if losesLinkAfterNextRead {
+                losesLinkAfterNextRead = false
+                linkLost = true
+            }
             if characteristic == .networkStatus, !queuedStatuses.isEmpty {
                 values[.networkStatus] = queuedStatuses.removeFirst()
             }
@@ -244,6 +277,7 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         }
         if let json = command.dropPrefixIfPresent("WIFI_CONNECT_ENC ") {
             applyJoin(of: Self.sealedSSID(in: json))
+            loseTheLinkIfAsked()
             return "OK: Connecting"
         }
         return "ECHO: \(command)"
@@ -294,6 +328,15 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             values[.networkStatus] = joined
         }
         queuedStatuses = networkStatusesAfterJoin
+    }
+
+    /// Called under `lock`, once the robot has the sealed password.
+    private func loseTheLinkIfAsked() {
+        switch losesLinkOnJoin {
+        case .beforeTheReply: linkLost = true
+        case .afterTheReply: losesLinkAfterNextRead = true
+        case nil: break
+        }
     }
 
     /// Called under `lock`.

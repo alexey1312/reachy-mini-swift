@@ -76,15 +76,19 @@ public final class BLELink {
     let transport: any BLETransport
     let pump: BLECommandPump
     let provisioning: BLEProvisioningTransport
-    private let configuration: Configuration
+    let configuration: Configuration
     private var eventTask: Task<Void, Never>?
     /// Held because the PIN is the HKDF salt: the password cannot be sealed without it,
     /// and sealing happens several screens after it was typed. It lives here rather than
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
-    /// Readable in the module because a robot update outlasts the robot's 300 s session,
-    /// and `BLELink+Update.swift` opens it again with this code.
+    /// Readable in the module: the join in `BLELink+Join.swift` seals with it, and a robot
+    /// update outlasts the robot's 300 s session, so `BLELink+Update.swift` opens it again
+    /// with this code. Only this file writes it.
     private(set) var verifiedPIN: String?
+    /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
+    /// it, so it never reads from a link that it did not start on.
+    private var joinWait: Task<WiFiJoinOutcome, any Error>?
 
     public init(
         transport: any BLETransport = CoreBluetoothTransport(),
@@ -115,6 +119,7 @@ public final class BLELink {
     }
 
     public func connect(to id: UUID) async -> Bool {
+        endJoinWait()
         phase = .connecting
         lastError = nil
         // A new link is a new session: the robot dropped the old one on disconnect and
@@ -207,7 +212,13 @@ public final class BLELink {
     /// Names the robot over Bluetooth (`SET_NAME`, daemon 1.10.0). Needs the PIN
     /// session, like every command the robot proxies to its daemon.
     public func rename(to name: String) async throws -> RenameOutcome {
-        let reply = try await pump.send(.setName(name))
+        let reply: BLEReply
+        do {
+            reply = try await pump.send(.setName(name))
+        } catch {
+            note(error)
+            throw error
+        }
         if case .echo = reply {
             return .unsupported
         }
@@ -216,57 +227,8 @@ public final class BLELink {
         return .named(text.hasPrefix("Named ") ? String(text.dropFirst("Named ".count)) : name)
     }
 
-    /// Seals the password, hands it over, and waits for the robot to report itself on
-    /// the network. Throwing here means the robot refused the payload; a robot that
-    /// simply never joined comes back as `.gaveUp`.
-    ///
-    /// The same join serves a robot that is already on a network and moves to another.
-    /// For that robot the wait checks the network by name, and it does not believe the
-    /// address the robot had before until the status characteristic has refreshed.
-    public func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
-        guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
-        // Read before the robot moves: this is the address a stale characteristic shows.
-        let before = try? await provisioning.networkStatus()
-        do {
-            try await WiFiProvisioning.join(
-                ssid: ssid,
-                password: password,
-                pin: verifiedPIN,
-                using: provisioning
-            )
-        } catch BLECommandError.notAuthenticated {
-            // The robot's 300 s ran out. The code opens a new session.
-            pin.invalidate()
-            throw BLECommandError.notAuthenticated
-        }
-        let outcome = try await WiFiProvisioning.awaitJoin(
-            of: WiFiJoinTarget(
-                ssid: ssid,
-                previousAddress: before?.lanAddress,
-                statusRefresh: configuration.statusRefresh
-            ),
-            using: provisioning,
-            timeout: configuration.joinTimeout,
-            pollInterval: configuration.joinPollInterval
-        )
-        switch outcome {
-        case let .joined(status, address):
-            networkStatus = status
-            // From the same read that ended the wait, and what the handoff aims the LAN
-            // client at. Nil replaces the hotspot's address, which the robot has left.
-            robotAddress = address
-        case let .gaveUp(last):
-            networkStatus = last ?? networkStatus
-        }
-        // A join saves the network, and a failed one removes it, so the robot's own list
-        // replaces the old one when the last reading carried it.
-        if let known = networkStatus?.known {
-            savedNetworks = known
-        }
-        return outcome
-    }
-
     public func disconnect() {
+        endJoinWait()
         transport.disconnect()
         phase = .idle
     }
@@ -274,6 +236,7 @@ public final class BLELink {
     /// Ends the session for good. The onboarding flow calls this on its way out, which
     /// is also what releases the PIN.
     public func stop() {
+        endJoinWait()
         eventTask?.cancel()
         eventTask = nil
         transport.stopScan()
@@ -299,7 +262,33 @@ public final class BLELink {
     }
 }
 
+extension BLELink {
+    /// Polls in a task of its own, so that `endJoinWait()` can stop it. Without that, a
+    /// wait that outlives its link reads from the next one, maybe from another robot.
+    func awaitJoinOnThisLink(of target: WiFiJoinTarget) async throws -> WiFiJoinOutcome {
+        let wait = Task { [provisioning, configuration] in
+            try await WiFiProvisioning.awaitJoin(
+                of: target,
+                using: provisioning,
+                timeout: configuration.joinTimeout,
+                pollInterval: configuration.joinPollInterval
+            )
+        }
+        joinWait = wait
+        return try await withTaskCancellationHandler {
+            try await wait.value
+        } onCancel: {
+            wait.cancel()
+        }
+    }
+}
+
 private extension BLELink {
+    func endJoinWait() {
+        joinWait?.cancel()
+        joinWait = nil
+    }
+
     func observe() {
         eventTask = Task { [weak self, transport] in
             for await event in transport.events() {
@@ -320,6 +309,8 @@ private extension BLELink {
             pin.invalidate()
             verifiedPIN = nil
             networks = []
+            // The robot lists them only inside the PIN session, which has just ended.
+            savedNetworks = nil
             if failure == .stalePairing {
                 pairingIsStale = true
             }

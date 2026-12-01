@@ -20,9 +20,8 @@ public protocol WiFiProvisioningTransport: Sendable {
 
 /// How a join attempt ended.
 public enum WiFiJoinOutcome: Equatable, Sendable {
-    /// `address` is nil when the channel reports none, and when the robot was on the
-    /// network without one at the end of the budget. Either way it is a join: Bonjour and
-    /// the hardware id can find the robot without an address.
+    /// `address` is nil when the channel reports none: Bonjour and the hardware id can find
+    /// the robot without it. A channel that reports one has a join only with the address.
     case joined(WiFiStatus, address: String?)
     /// The robot reported a failure, or the budget ran out before it reported itself
     /// connected. `last` is what it reported at the end — back on its own access point
@@ -72,18 +71,29 @@ public enum WiFiProvisioning {
         let deadline = ContinuousClock.now.advanced(by: timeout)
         var progress = WiFiJoinProgress(target: target)
         while true {
-            // A read can fail while the interface is being reconfigured, which is the
-            // normal middle of a join rather than a reason to stop. So is `.busy`, and
-            // so is a mode this build has never heard of.
-            if let reading = try? await transport.joinReading(),
+            if let reading = try await poll(transport),
                let outcome = progress.record(reading, at: .now)
             {
                 return outcome
             }
             guard ContinuousClock.now < deadline else {
-                return progress.outcomeAtDeadline(at: .now)
+                return progress.outcomeAtDeadline()
             }
             try await Task.sleep(for: pollInterval)
+        }
+    }
+
+    /// One reading, or nil when it failed. A read can fail while the interface is being
+    /// reconfigured, which is the normal middle of a join rather than a reason to stop.
+    /// So is `.busy`, and so is a mode this build has never heard of. A stale pairing is
+    /// the exception: nothing over Bluetooth works until the person removes it.
+    private static func poll(_ transport: any WiFiProvisioningTransport) async throws -> WiFiJoinReading? {
+        do {
+            return try await transport.joinReading()
+        } catch BLETransportError.stalePairing {
+            throw BLETransportError.stalePairing
+        } catch {
+            return nil
         }
     }
 

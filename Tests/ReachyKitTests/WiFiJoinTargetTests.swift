@@ -121,10 +121,11 @@ struct WiFiJoinTargetTests {
         #expect(transport.statusReadCount > 1)
     }
 
-    /// Without the robot's own account the characteristic is all there is. A robot still on
-    /// the network it leaves reads as joined then, but its old address is not handed over.
-    @Test("a reading that names no network joins on the mode, without the old address", .timeLimit(.minutes(1)))
-    func joinsOnTheModeWithoutTheOldAddress() async throws {
+    /// Without the robot's own account the characteristic is all there is, and a robot still
+    /// on the network it leaves reads the same as one on the new network. Only a new address
+    /// tells them apart, so the old one at the end of the budget is not a join.
+    @Test("a reading that names no network is not a join at the deadline", .timeLimit(.minutes(1)))
+    func doesNotJoinOnTheModeAlone() async throws {
         let transport = FakeProvisioningTransport()
         transport.scriptedReadings = [
             WiFiJoinReading(
@@ -141,6 +142,25 @@ struct WiFiJoinTargetTests {
             pollInterval: .milliseconds(5)
         )
 
-        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: nil), address: nil))
+        #expect(outcome == .gaveUp(last: WiFiStatus(mode: .wlan, connected: nil)))
+    }
+
+    /// The robot names the network at once, while the characteristic still shows the old
+    /// address. A refresh later, no reading came to say whether the address changed.
+    @Test("the old address does not count at the deadline without a reading after the refresh", .timeLimit(.minutes(1)))
+    func doesNotTrustTheOldAddressWithoutAFreshReading() async throws {
+        let transport = FakeProvisioningTransport()
+        transport.scriptedReadings = [Self.named(.wlan, on: "Office", address: "192.168.1.42")]
+        transport.failsAfterScript = true
+
+        let outcome = try await WiFiProvisioning.awaitJoin(
+            of: WiFiJoinTarget(ssid: "Office", previousAddress: "192.168.1.42", statusRefresh: .milliseconds(20)),
+            using: transport,
+            timeout: .milliseconds(200),
+            pollInterval: .milliseconds(5)
+        )
+
+        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: "Office"), address: nil))
+        #expect(transport.statusReadCount == 1)
     }
 }

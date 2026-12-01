@@ -113,10 +113,10 @@ struct WiFiProvisioningTests {
         #expect(transport.statusReadCount == 3)
     }
 
-    /// Returning at the first read gives this same outcome, so the time the wait took is
-    /// what separates the two (rule 7).
-    @Test("a robot on the network with no address yet still counts as joined", .timeLimit(.minutes(1)))
-    func joinsWithoutAnAddress() async throws {
+    /// The robot reads `CONNECTED` when an interface that is not `wlan0` has an address,
+    /// such as `usb0`. Without `wlan0`'s address that mode says nothing about Wi-Fi.
+    @Test("a robot on a network without wlan0's address has not joined", .timeLimit(.minutes(1)))
+    func doesNotJoinWithoutAnAddress() async throws {
         let transport = FakeProvisioningTransport()
         transport.connectsAfterReads = 1
         transport.reportsAddress = true
@@ -130,9 +130,25 @@ struct WiFiProvisioningTests {
         )
         let elapsed = ContinuousClock.now - start
 
-        #expect(outcome == .joined(WiFiStatus(mode: .wlan, connected: "Home"), address: nil))
+        #expect(outcome == .gaveUp(last: WiFiStatus(mode: .wlan, connected: "Home")))
         #expect(elapsed >= budget)
         #expect(transport.statusReadCount > 1)
+    }
+
+    /// Every other failed read is the middle of a join. This one only the person can clear,
+    /// so the screen has to hear of it.
+    @Test("a stale pairing ends the wait", .timeLimit(.minutes(1)))
+    func endsOnAStalePairing() async {
+        let transport = FakeProvisioningTransport()
+        transport.readingError = BLETransportError.stalePairing
+
+        await #expect(throws: BLETransportError.stalePairing) {
+            _ = try await WiFiProvisioning.awaitJoin(
+                using: transport,
+                timeout: .seconds(30),
+                pollInterval: .milliseconds(5)
+            )
+        }
     }
 
     /// `GET /wifi/status` has no address in it, so over HTTP the mode is the whole answer.

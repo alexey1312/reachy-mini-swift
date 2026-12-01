@@ -25,6 +25,9 @@ final class BLEWiFiModel {
         /// The robot refused the request before it tried the network, so it is still on
         /// the network it was on.
         case refused(String)
+        /// The Bluetooth link failed after the password went out, before the robot said how
+        /// the join ended. The robot can be on the new network or on its own hotspot.
+        case unconfirmed(ssid: String)
     }
 
     private(set) var phase: Phase = .editing
@@ -38,7 +41,8 @@ final class BLEWiFiModel {
     /// saved on the robot when the other one fails, which is what makes going back work.
     private(set) var previousNetwork: String?
     /// The status was read on this link since the last script. A script can change the
-    /// network, and a new link is a new session, so both clear it.
+    /// network, and a new link is a new session, so both clear it. A read that failed does
+    /// not set it, so the next unlock or the next open of the sheet asks again.
     private(set) var statusIsCurrent = false
 
     /// Nil means "Other network…", which is a required choice: the robot fits only a
@@ -52,6 +56,9 @@ final class BLEWiFiModel {
     var onSessionEnded: (@MainActor () -> Void)?
 
     private let link: BLELink
+    /// Counts the sends. `stop()` counts one too, so a join that the closed console cut
+    /// off cannot write its ending over the reset screen.
+    private var sends = 0
 
     init(link: BLELink) {
         self.link = link
@@ -89,8 +96,10 @@ final class BLEWiFiModel {
         return (saved + scanned).filter { $0 != currentNetwork }
     }
 
+    /// A name from the robot's list goes out as the robot spelled it: an SSID can start or
+    /// end with a space. Only a typed name is trimmed.
     var ssid: String {
-        (selected ?? manualSSID).trimmingCharacters(in: .whitespaces)
+        selected ?? manualSSID.trimmingCharacters(in: .whitespaces)
     }
 
     /// A network the robot has saved needs no password: the robot joins it again with the
@@ -136,7 +145,7 @@ final class BLEWiFiModel {
         defer { isReading = false }
         let reported = await link.refreshWiFiStatus()
         guard hasSession() else { return }
-        statusIsCurrent = true
+        statusIsCurrent = reported
         readFailure = reported ? nil : String(
             localized: .reachy("The robot did not say which networks it has saved. You can still type a network name.")
         )
@@ -191,9 +200,22 @@ final class BLEWiFiModel {
 
     /// The console went away. The password is the one thing worth clearing at once.
     func stop() {
+        sends += 1
         password = ""
         phase = .editing
         statusIsCurrent = false
+    }
+
+    /// The console linked another robot. Nothing the reader chose for the first robot is
+    /// meant for this one, so the form starts again.
+    func reset() {
+        stop()
+        selected = nil
+        manualSSID = ""
+        previousNetwork = nil
+        readFailure = nil
+        scanFailure = nil
+        hasScanned = false
     }
 
     // MARK: - Internals
@@ -203,22 +225,63 @@ final class BLEWiFiModel {
             previousNetwork = current
         }
         phase = .joining(ssid: ssid)
+        sends += 1
+        let send = sends
         do {
-            switch try await link.join(ssid: ssid, password: password) {
+            let outcome = try await link.join(ssid: ssid, password: password)
+            guard send == sends else { return }
+            switch outcome {
             case let .joined(status, address):
                 self.password = ""
                 phase = .joined(ssid: status.connected ?? ssid, address: address)
-            case let .gaveUp(last):
+            case let .gaveUp(last) where Self.reportsFailure(last):
                 phase = .failed(ssid: ssid, reason: last?.error)
+            case .gaveUp:
+                unconfirmed(ssid)
             }
         } catch {
+            guard send == sends else { return }
             guard (error as? BLECommandError) != .notAuthenticated else {
+                // The editor holds what went out, so "send again" sends the same network:
+                // after "Join the previous network again" that is the previous network.
+                selected = ssid
+                self.password = password
                 phase = .editing
+                settleSelection()
                 onSessionEnded?()
+                return
+            }
+            guard Self.isRefusal(error) else {
+                unconfirmed(ssid)
                 return
             }
             phase = .refused((error as? any LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// Nothing says how the join ended, so the next unlock reads the status again.
+    private func unconfirmed(_ ssid: String) {
+        phase = .unconfirmed(ssid: ssid)
+        statusIsCurrent = false
+    }
+
+    /// Whether the robot said that the join failed: it gave a reason, or it is back on its
+    /// own hotspot. A budget that ran out with no such reading says nothing about it.
+    private static func reportsFailure(_ last: WiFiStatus?) -> Bool {
+        last?.error != nil || last?.mode == .hotspot
+    }
+
+    /// Whether a join that threw says what the robot did. The robot's own refusal does, and
+    /// so does a payload that this side never sent. A link that failed does not: the robot
+    /// can have the password and be joining while its reply is lost.
+    private static func isRefusal(_ error: any Error) -> Bool {
+        if error is BLECommandError {
+            return true
+        }
+        if case .payloadTooLong = error as? BLETransportError {
+            return true
+        }
+        return false
     }
 
     /// False, and the console asked for the code, when the robot has no session for this

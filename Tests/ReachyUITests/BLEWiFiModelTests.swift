@@ -18,7 +18,7 @@ struct BLEWiFiModelTests {
     }
 
     /// A robot on Home, with Home and Office saved.
-    private static func robotOnHome() -> StubBLETransport {
+    static func robotOnHome() -> StubBLETransport {
         let transport = StubBLETransport(networkStatus: "CONNECTED [wlan0] 192.168.1.42")
         transport.reportedMode = "wlan"
         transport.reportedNetwork = "Home"
