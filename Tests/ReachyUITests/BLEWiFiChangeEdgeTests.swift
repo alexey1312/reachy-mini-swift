@@ -1,0 +1,46 @@
+import Foundation
+@testable import ReachyKit
+@testable import ReachyUI
+import Testing
+
+/// What a change of network does when the link, the session or the robot changes under it.
+/// A suite of its own because `BLEWiFiModelTests` is near SwiftLint's type length limit.
+@MainActor
+@Suite("BLE recovery console — Wi-Fi, the edges", .timeLimit(.minutes(1)))
+struct BLEWiFiChangeEdgeTests {
+    private func unlockedConsole(
+        _ transport: StubBLETransport,
+        joinTimeout: Duration = .milliseconds(300)
+    ) async -> BLEConsoleModel {
+        var configuration = BLELink.Configuration()
+        configuration.joinTimeout = joinTimeout
+        configuration.joinPollInterval = .milliseconds(10)
+        configuration.statusRefresh = .milliseconds(50)
+        let model = BLEConsoleModel { BLELink(transport: transport, configuration: configuration) }
+        model.startScan()
+        await model.connect(to: UUID())
+        model.pinInput = transport.pin
+        await model.submitPIN()
+        await model.wifi.loadStatusIfNeeded()
+        return model
+    }
+
+    // MARK: - The saved networks
+
+    /// A drop after the robot took the password leaves no reading of this join, and the
+    /// status from before it still lists Office. A failed join removes Office from the
+    /// robot, so the screen must not offer it as saved.
+    @Test("a join with no reading does not bring back a network that the robot can have removed")
+    func keepsARemovedNetworkRemoved() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.losesLinkOnJoin = .afterTheReply
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+        #expect(wifi.chosenNetworkIsSaved)
+
+        await wifi.join()
+
+        #expect(wifi.savedNetworks == ["Home"])
+    }
+}

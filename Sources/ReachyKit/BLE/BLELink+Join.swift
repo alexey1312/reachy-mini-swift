@@ -50,8 +50,14 @@ public extension BLELink {
             savedNetworks?.removeAll { $0 == ssid }
         }
         // A join saves the network, and a failed one removes it, so the robot's own list
-        // replaces the old one when the last reading carried it.
-        if let known = networkStatus?.known {
+        // replaces the old one when a reading of this join carried it. Not `networkStatus`:
+        // with no reading it is still the status from before the join, which lists the
+        // network a failed join removed. And only inside the PIN session, like every read.
+        let reading: WiFiStatus? = switch outcome {
+        case let .joined(status, _): status
+        case let .gaveUp(last): last
+        }
+        if verifiedPIN != nil, let known = reading?.known {
             savedNetworks = known
         }
         return outcome
