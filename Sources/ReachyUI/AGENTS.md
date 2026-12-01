@@ -1582,6 +1582,10 @@ so a layout that waits for an inset to clear it waits for ever.
   This is arithmetic, not a measurement.
   Read `Viewport — on a call` and the iPad pair of `Root — relay live tab` for a truncated or crushed switcher.
   If one is there, the fallback is the sheet's switch alone in that host.
+  **The iPad column during a call already takes that fallback.**
+  The hang-up button is a fifth one there, and at the column's 260 pt minimum the switcher got no width at all.
+  So the column drops the speaker button while a call is up, and the sheet's switch mutes there.
+  No capture shows it: a preview passes no call.
 - **Two previews show the mute**: `Viewport — robot muted` and `Telepresence — robot muted`.
   Every other capture shows the sound on.
   The button moves each reference that draws the camera's chrome:
