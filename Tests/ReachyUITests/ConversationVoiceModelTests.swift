@@ -138,6 +138,20 @@ struct ConversationVoiceModelTests {
         #expect(model.personalities != nil)
     }
 
+    @Test("reading the same startup and current personality preserves the next switch")
+    func keepsThePersistChoice() async {
+        var sent: [Bool] = []
+        let model = model(apply: { _, _, _, persist in sent.append(persist) })
+        await model.load(app: Self.app, session: session())
+        #expect(model.persists)
+        model.persists = false
+
+        await model.refresh(app: Self.app, session: session())
+        await model.apply(personality: "noir_detective", app: Self.app, session: session())
+
+        #expect(sent == [false])
+    }
+
     /// The app locked the profile deliberately, so `force` is not offered and the refusal
     /// is reported.
     @Test("a refused personality is reported rather than forced")
@@ -179,7 +193,7 @@ struct ConversationUnavailableViewTests {
             .unavailable(.noTransport),
         ]
         let titles = phases.map(ConversationUnavailableView.title(for:))
-        let messages = phases.map(ConversationUnavailableView.message(for:))
+        let messages = phases.map { ConversationUnavailableView.message(for: $0) }
 
         #expect(Set(titles).count == phases.count)
         #expect(Set(messages).count == phases.count)
@@ -206,6 +220,16 @@ struct ConversationUnavailableViewTests {
     @Test("the empty state says the robot keeps no transcript")
     func admitsThereIsNoHistory() {
         #expect(ConversationUnavailableView.message(for: .live).contains("keeps no transcript"))
+    }
+
+    /// The feed can drop before the app answers `conversation.history`. Then nothing is
+    /// known about the lines said since, and the screen claims neither answer.
+    @Test("a drop before the record is known claims nothing about lost lines")
+    func interruptedWithUnknownHistoryClaimsNothing() {
+        let unknown = ConversationUnavailableView.message(for: .interrupted, keepsHistory: nil)
+
+        #expect(unknown != ConversationUnavailableView.message(for: .interrupted, keepsHistory: false))
+        #expect(unknown != ConversationUnavailableView.message(for: .interrupted, keepsHistory: true))
     }
 
     /// A stopped app is told from an unreachable one, because the actions differ: one is

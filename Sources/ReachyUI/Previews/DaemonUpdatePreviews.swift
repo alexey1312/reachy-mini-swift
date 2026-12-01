@@ -46,3 +46,21 @@ import SwiftUI
         DaemonUpdateRequirement(reported: "1.8.2", minimum: "1.9.0", canSelfUpdate: false)
     )
 }
+
+// A Wireless reached over the relay updates itself with `start_update` from daemon 1.8.2.
+// The pre-release switch is off, and the footer says why: the relay offers stable
+// releases only.
+#Preview("Daemon update — over the relay") {
+    PreviewScene.relayDaemonUpdate(
+        DaemonUpdateRequirement(reported: "1.8.4", minimum: "1.9.0", canSelfUpdate: true),
+        state: .available(current: "1.8.4", latest: "1.15.1")
+    )
+}
+
+// A Wireless over the relay below 1.8.2 has no `start_update`. Only a reflash brings it up
+// to date, so the footer names the Reachy Mini Flasher and links to its page.
+#Preview("Daemon update — needs the Flasher") {
+    PreviewScene.relayDaemonUpdate(
+        DaemonUpdateRequirement(reported: "1.8.1", minimum: "1.9.0", canSelfUpdate: false, needsFlasher: true)
+    )
+}

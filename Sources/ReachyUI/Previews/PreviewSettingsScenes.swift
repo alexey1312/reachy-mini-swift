@@ -56,6 +56,15 @@ extension PreviewScene {
         .preview()
     }
 
+    /// The help screen, pushed the way Settings pushes it. Its one state is the whole
+    /// screen: every row is a link, and none of them reads anything.
+    static func helpSupport() -> some View {
+        NavigationHost {
+            HelpSupportScreen(session: .preview())
+        }
+        .preview()
+    }
+
     /// The Advanced group on its own, open.
     ///
     /// Captured here rather than through `SettingsScreen`, where it sits below the
@@ -249,6 +258,30 @@ extension PreviewScene {
             }
             .formStyle(.grouped)
         }
+        .preview()
+    }
+
+    /// The diagnostics screen, pushed from Advanced.
+    ///
+    /// Every value that would move between runs is pinned: the journal is a
+    /// preview journal at fixed times, never `ConnectionJournal.shared`, the app's
+    /// version is handed in rather than read off the bundle, and the time zone is UTC
+    /// so a row draws the same time on any machine that records it.
+    ///
+    /// `session` is `nil` rather than `= .preview()`, for the reason
+    /// `maintenanceCard` gives.
+    static func diagnostics(
+        _ journal: ConnectionJournal,
+        session: RobotSession? = nil
+    ) -> some View {
+        NavigationHost {
+            DiagnosticsScreen(
+                session: session ?? .preview(),
+                journal: journal,
+                app: AppVersion(version: "1.0", build: "100")
+            )
+        }
+        .environment(\.timeZone, .gmt)
         .preview()
     }
 

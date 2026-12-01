@@ -30,6 +30,8 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     private var motorMode: Components.Schemas.MotorControlMode
     private let stoppingReads: Int
     private var remainingStoppingReads = 0
+    /// Refuses the next stop once, as a daemon that could not stop the app.
+    private var refuseStop: Bool
     private let startFailure: (any Error)?
     /// How long `gotoNeutral` takes to answer. The parking must not be awaited by
     /// whoever asked for the stop, and only a slow one can prove that.
@@ -52,6 +54,7 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
         stoppingReads: Int = 0,
         startFailure: (any Error)? = nil,
         neutralDelay: Duration = .zero,
+        refuseStop: Bool = false,
         daemonVersion: String? = nil,
         noMedia: Bool? = nil,
         cameraSpecsName: String? = nil,
@@ -62,6 +65,7 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
         self.motorMode = motorMode
         self.stoppingReads = stoppingReads
         self.startFailure = startFailure
+        self.refuseStop = refuseStop
         self.neutralDelay = neutralDelay
         self.daemonVersion = daemonVersion
         self.noMedia = noMedia
@@ -193,8 +197,12 @@ final class AppLifecycleClient: RobotAPIClient, MovePlaybackClient, RobotAppsCli
     }
 
     func stopCurrentApp() async throws {
-        lock.withLock {
+        try lock.withLock {
             steps.append(.stopApp)
+            if refuseStop {
+                refuseStop = false
+                throw ReachyKitError.appsUnavailable
+            }
             remainingStoppingReads = stoppingReads
             runningStatus = nil
         }
@@ -216,6 +224,7 @@ enum AppLifecycle {
         daemonStartTimeout: Duration = .seconds(90),
         idleResetTimeout: Duration = .seconds(12),
         appStopPollInterval: Duration = .milliseconds(10),
+        teleopHandOverGrace: Duration = .zero,
         overRelay: Bool = false
     ) async -> RobotSession {
         var config = RobotSession.Configuration()
@@ -226,6 +235,7 @@ enum AppLifecycle {
         config.appStopPollInterval = appStopPollInterval
         config.daemonStartTimeout = daemonStartTimeout
         config.idleResetTimeout = idleResetTimeout
+        config.teleopHandOverGrace = teleopHandOverGrace
         let session = RobotSession(configuration: config) { _ in client }
         if overRelay {
             // A transport handed over already built is what a relayed robot is.

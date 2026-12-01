@@ -58,3 +58,10 @@ import SwiftUI
 #Preview("Telepresence — voice turned down") {
     PreviewScene.telepresence(presence: .preview(), viewport: .preview(callMicVolume: 0.4))
 }
+
+// The switch off: this device plays nothing from the robot, while the robot still hears
+// and the voice slider below it stays as it was. Every other `Telepresence —` capture has
+// the switch on, so this one is what proves the switch follows the model.
+#Preview("Telepresence — robot muted") {
+    PreviewScene.telepresence(presence: .preview(), viewport: .preview(isRobotAudioMuted: true))
+}

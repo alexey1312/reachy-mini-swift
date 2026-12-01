@@ -10,14 +10,19 @@ final class SlowHTTPServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "SlowHTTPServer")
 
     /// `body` maps a request path to the JSON that answers it.
-    init(delay: Duration, body: @escaping @Sendable (String) -> String) throws {
+    init(
+        delay: Duration,
+        redirect: @escaping @Sendable (String) -> String? = { _ in nil },
+        body: @escaping @Sendable (String) -> String
+    ) throws {
         listener = try NWListener(using: .tcp, on: .any)
         let seconds = Double(delay.components.seconds) + Double(delay.components.attoseconds) / 1e18
         listener.newConnectionHandler = { connection in
             connection.start(queue: DispatchQueue(label: "SlowHTTPServer.connection"))
             Self.readHead(of: connection, buffer: Data()) { path in
                 let json = Data(body(path).utf8)
-                let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                let status = redirect(path).map { "307 Temporary Redirect\r\nLocation: \($0)" } ?? "200 OK"
+                let head = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\n"
                     + "Content-Length: \(json.count)\r\nConnection: close\r\n\r\n"
                 DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
                     connection.send(

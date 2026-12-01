@@ -99,6 +99,18 @@ struct IntrospectionGateTests {
         #expect(closed.path == ["App", "ConnectGate"])
     }
 
+    @Test("Help is a sheet over the gate, and closes back to it")
+    func helpSheet() async throws {
+        let app = App()
+
+        let sheet = try await app.tree.perform("showHelp")
+        #expect(sheet.path == ["App", "Help"])
+        #expect(sheet.actions.map(\.name) == ["close"])
+
+        let closed = try await app.tree.perform("close")
+        #expect(closed.path == ["App", "ConnectGate"])
+    }
+
     @Test("Bluetooth setup is a node over the gate")
     func bluetoothSetup() async throws {
         let app = App()

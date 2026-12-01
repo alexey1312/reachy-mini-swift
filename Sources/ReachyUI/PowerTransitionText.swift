@@ -1,5 +1,6 @@
 import ReachyDesign
 import ReachyKit
+import ReachyTeleop
 import SwiftUI
 
 /// A power transition in flight, wherever one can be started.
@@ -27,17 +28,10 @@ struct PowerTransitionRow: View {
 }
 
 extension RobotSession.PowerTransition {
-    /// Starting a cold backend can take up to 90 s — silence would read as a hang.
     /// Shared by the connection stepper and the connected-robot screen, which can
-    /// both be showing a backend start.
+    /// both be showing a backend start. The words are `caption`'s, in ReachyTeleop,
+    /// because the teleop surfaces and the TV app stand down with the same sentence.
     var statusText: String {
-        switch self {
-        case .startingBackend: String(localized: .reachy("Starting the motors and camera… this can take a minute"))
-        // Says the sleep out loud because it is the part the reader can see: the
-        // robot parks its head first and the backend goes only after that.
-        case .stoppingBackend: String(localized: .reachy("Powering off… going to sleep first"))
-        case .wakingUp: String(localized: .reachy("Waking up…"))
-        case .goingToSleep: String(localized: .reachy("Going to sleep…"))
-        }
+        String(localized: caption)
     }
 }

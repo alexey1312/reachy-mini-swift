@@ -76,6 +76,10 @@ public actor RemoteControlChannel {
     /// independently.
     private var listeners: [String: [UUID: AsyncStream<Data>.Continuation]] = [:]
     private var reassembler = DataChannelReassembler()
+    /// How many times the channel's message stream ended: one for each session that is
+    /// over. What the robot said in an earlier session, such as its version, can be
+    /// out of date in the next one: a daemon that stops can come back updated.
+    private(set) var endedSessions = 0
 
     public init(
         channel: any RemoteDataChannel,
@@ -105,11 +109,17 @@ public actor RemoteControlChannel {
     deinit { reader?.cancel() }
 
     /// Sends a command and waits for the robot's answer.
+    ///
+    /// `timeout` replaces the reply budget for a command the robot answers late:
+    /// `start_update` asks PyPI before it answers. `onlyIfOpen` fails at once with
+    /// `.closed` rather than wait for a peer: a command that must not go out late.
     @discardableResult
     public func perform(
         _ command: String,
         payload: [String: RemoteValue] = [:],
-        correlation: Correlation = .echoedCommand
+        correlation: Correlation = .echoedCommand,
+        timeout: Duration? = nil,
+        onlyIfOpen: Bool = false
     ) async throws -> Data {
         startReading()
         let token = switch correlation {
@@ -129,14 +139,14 @@ public actor RemoteControlChannel {
         // before it could exit, and a continuation nothing resumes has no way to
         // let it — one continuation with exactly four ways to be resumed (reply,
         // send failure, deadline, closed channel) has no such corner.
-        let deadline = Task { [budget = currentTimeout] in
+        let deadline = Task { [budget = timeout ?? currentTimeout] in
             try? await Task.sleep(for: budget)
             guard !Task.isCancelled else { return }
             self.expire(token)
         }
         defer { deadline.cancel() }
 
-        let reply = try await awaitReply(to: token, sending: text)
+        let reply = try await awaitReply(to: token, sending: text, onlyIfOpen: onlyIfOpen)
         try Self.throwIfError(in: reply)
         return reply
     }
@@ -246,20 +256,25 @@ public actor RemoteControlChannel {
         _ command: String,
         payload: [String: RemoteValue] = [:],
         correlation: Correlation = .echoedCommand,
+        timeout: Duration? = nil,
         expecting _: Reply.Type
     ) async throws -> Reply {
         try await JSONCodec.daemon.decode(
             Reply.self,
-            from: perform(command, payload: payload, correlation: correlation)
+            from: perform(command, payload: payload, correlation: correlation, timeout: timeout)
         )
     }
 
-    private func awaitReply(to token: String, sending text: String) async throws -> Data {
+    private func awaitReply(to token: String, sending text: String, onlyIfOpen: Bool = false) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             waiting[token] = continuation
             Task { [channel] in
                 do {
-                    try await channel.send(text)
+                    if onlyIfOpen {
+                        guard try await channel.sendIfOpen(text) else { throw Failure.closed }
+                    } else {
+                        try await channel.send(text)
+                    }
                 } catch {
                     self.resume(token, with: .failure(error))
                 }
@@ -285,6 +300,7 @@ public actor RemoteControlChannel {
     /// its whole deadline.
     private func endReading() {
         reader = nil
+        endedSessions += 1
         reassembler.reset()
         failAll(with: .closed)
         let open = listeners.values.flatMap(\.values)

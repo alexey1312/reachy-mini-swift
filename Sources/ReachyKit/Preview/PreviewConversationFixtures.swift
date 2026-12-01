@@ -48,6 +48,41 @@
 
         func say(_: String) async throws {}
 
+        func history() async throws -> [ConversationLine] {
+            []
+        }
+
+        func languages() async throws -> ConversationLanguages {
+            ConversationLanguages(current: ConversationLanguages.automatic, choices: [])
+        }
+
+        @discardableResult
+        func setLanguage(_ code: String, scope _: ConversationLanguages.Scope) async throws -> ConversationLanguages {
+            ConversationLanguages(current: code, choices: [])
+        }
+
+        func memory() async throws -> ConversationMemory {
+            ConversationMemory(facts: [], isEnabled: true)
+        }
+
+        func forgetMemory(id _: String) async throws {}
+
+        func clearMemory() async throws {}
+
+        @discardableResult
+        func setMemoryEnabled(_ enabled: Bool) async throws -> Bool {
+            enabled
+        }
+
+        func vision() async throws -> ConversationVision {
+            ConversationVision(isEnabled: true)
+        }
+
+        @discardableResult
+        func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision {
+            ConversationVision(isEnabled: enabled)
+        }
+
         func personalities() async throws -> ConversationPersonalities {
             ConversationPersonalities(
                 choices: ["default", "noir_detective", "victorian_butler"],
@@ -55,6 +90,17 @@
                 startup: "default"
             )
         }
+
+        func personas() async throws -> ConversationPersonaCatalogue {
+            ConversationPersonaCatalogue.preview
+        }
+
+        @discardableResult
+        func savePersona(_ draft: ConversationPersonaDraft, overwrite _: Bool) async throws -> String {
+            ConversationPersona.userPrefix + draft.name
+        }
+
+        func deletePersona(named _: String) async throws {}
 
         @discardableResult
         func applyPersonality(named _: String, persist _: Bool, force _: Bool) async throws
