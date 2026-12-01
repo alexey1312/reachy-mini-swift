@@ -17,7 +17,9 @@ public struct ConnectionIncident: Identifiable, Equatable, Sendable {
         case cameraRecovered = "camera-recovered"
         /// Two attempts in a row did not connect, so the camera stopped trying for now.
         case cameraStalled = "camera-stalled"
-        /// The robot or central ended the session. The detail carries the reason.
+        /// The camera's session ended, and nothing tries it again: the robot or central
+        /// ended it, or it failed on this device. The robot's own session can still be
+        /// connected. The detail carries the reason.
         case sessionEnded = "session-ended"
         /// The robot said that its media pipeline did not start.
         case mediaDidNotStart = "media-did-not-start"
