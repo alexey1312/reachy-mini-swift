@@ -25,6 +25,7 @@ final class PersonaEditorModel {
     /// change, because the app reads a profile only when it applies it.
     var appliesAfterSaving: Bool
     var voices: [String] = []
+    var voiceFailure: String?
     var failure: String?
     var isSaving = false
     /// The identifier the app saved under. Set once, and the screen closes on it.
@@ -32,6 +33,7 @@ final class PersonaEditorModel {
     /// The draft came back from this device's store.
     private(set) var isRestoredDraft = false
 
+    private var isReadingVoices = false
     private let original: ConversationPersonaDraft
     private let isCurrent: Bool
     private let save: Save
@@ -136,8 +138,15 @@ final class PersonaEditorModel {
     }
 
     func loadVoices(app: RobotApp, session: RobotSession) async {
-        guard voices.isEmpty else { return }
-        voices = await (try? readVoices(session, app)) ?? []
+        guard voices.isEmpty, !isReadingVoices else { return }
+        isReadingVoices = true
+        defer { isReadingVoices = false }
+        do {
+            voices = try await readVoices(session, app)
+            voiceFailure = nil
+        } catch {
+            voiceFailure = PersonaFailureCaption.message(for: error) ?? voiceFailure
+        }
     }
 
     /// Saves, then applies when asked. A failure keeps the editor open with the text in it.

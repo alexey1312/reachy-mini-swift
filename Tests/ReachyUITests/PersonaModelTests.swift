@@ -244,3 +244,25 @@ struct PersonaModelTests {
         #expect(model.voiceChoices == ["coral", "alloy"])
     }
 }
+
+extension PersonaModelTests {
+    @Test("a voice lookup failure keeps the draft and clears after a successful retry")
+    func retriesVoices() async {
+        var attempts = 0
+        let editor = PersonaEditorModel(mode: .create, drafts: nil, readVoices: { _, _ in
+            attempts += 1
+            if attempts == 1 {
+                throw ConversationFailure.timedOut
+            }
+            return ["verse"]
+        })
+        editor.draft.voice = "coral"
+        await editor.loadVoices(app: Self.app, session: session())
+        #expect(editor.voiceFailure != nil)
+        #expect(editor.voiceChoices == ["coral"])
+
+        await editor.loadVoices(app: Self.app, session: session())
+        #expect(editor.voiceFailure == nil)
+        #expect(editor.voiceChoices == ["coral", "verse"])
+    }
+}

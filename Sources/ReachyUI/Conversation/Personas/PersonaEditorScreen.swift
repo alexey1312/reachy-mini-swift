@@ -142,6 +142,11 @@ struct PersonaEditorScreen: View {
                     Text(voice).tag(voice as String?)
                 }
             }
+            if let failure = model.voiceFailure {
+                ReachyErrorRow(failure) {
+                    Task { await model.loadVoices(app: app, session: session) }
+                }
+            }
         } header: {
             Text(.reachy("Voice"))
         }
