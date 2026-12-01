@@ -130,7 +130,7 @@ struct ConversationScreen: View {
             Button {
                 isShowingVoices = true
             } label: {
-                Label(.reachy("Voice & personality"), systemImage: "person.wave.2")
+                Label(.reachy("Conversation settings"), systemImage: "person.wave.2")
             }
             .disabled(!model.isLive)
         }

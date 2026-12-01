@@ -1896,6 +1896,22 @@ or until the app has had `exitBudget` (30 s) to exit.
 The lapse is for the relay: a new run of the same app opens no new feed there,
 and the poll can miss a stop and a start between two of its reads.
 
+**The conversation settings sheet holds the language, the memory and the camera from app 1.2.0.**
+`ConversationSettingsModel` reads each of the three on its own,
+because an app can have one without another: `vision.*` exists only where the camera tool's dependencies do.
+A `-32601` is an app without that setting, its section is not drawn, and nothing is reported.
+Every write shows what the app answered, never what was asked for, the rule the mute button follows.
+A fact leaves the list only after the app forgot it, and the copy of "Forget all" lives on the model,
+because the dialog captures as nothing.
+A language belongs to a personality when that personality has one of its own (`profile_language`).
+So `language.set` takes the scope the app's own page picks (`ConversationLanguages.scopeOfChange`):
+`profile` for such a personality, and `all` otherwise, which also drops every personality's own language.
+A new personality makes the sheet read the language again.
+The sheet's title is "Conversation settings" now; its previews keep their old names,
+and `PreviewScene.conversationVoices` hands an app with none of the three unless a preview asks,
+so the references taken before them show only the two pickers.
+`docs/privacy.md` says what the memory is and where it lives.
+
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never
 return as a transcript line. The control is "Type to Reachy", and the client appends its

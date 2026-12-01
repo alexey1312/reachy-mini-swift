@@ -511,7 +511,9 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   `conversation.{status,mic,say,interrupt}`, `backend.config`,
   `personalities.{list,all,load,avatar,save,delete,apply}`, `voices.{list,current,apply}`,
   `profile_tools.{get,save,reset}` and `tool_spaces.{list,add,remove}`.
-  This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`).
+  This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`),
+  and from app 1.2.0 also `conversation.history`, `language.get`/`set`, `memory.list`/`forget`/`clear`/
+  `set_enabled` and `vision.get`/`set` (`ConversationSettingsModel`).
 - **App 1.2.0 (released 2026-11-04) adds a request each for language, memory, vision and the run's history.**
   Read from the `v1.2.0` tag, not measured on a robot.
   `language.get`/`set {language, scope}` (`set` restarts the voice backend),

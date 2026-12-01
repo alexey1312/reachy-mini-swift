@@ -243,6 +243,106 @@ struct RemoteConversationTests {
         await #expect(throws: ConversationFailure.methodNotFound) { try await call.value }
     }
 
+    /// `language.set` saves for every personality unless told otherwise. This client
+    /// sends the scope, so a later default of the app cannot change what the picker means.
+    @Test("a new language is sent with its scope and read back")
+    func setsTheLanguage() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.setLanguage("fr", scope: .everyPersonality) }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"language":"fr","default_language":"auto","#
+                + #""choices":[{"code":"fr","name":"French","native_name":"Français","flag":"🇫🇷"}],"message":"ok"}}"#
+        )
+
+        let languages = try await call.value
+        #expect(languages.current == "fr")
+        #expect(languages.choices.first?.nativeName == "Français")
+        let frame = try #require(fake.sent.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        #expect(object["method"] as? String == "language.set")
+        let params = try #require(object["params"] as? [String: Any])
+        #expect(params["language"] as? String == "fr")
+        #expect(params["scope"] as? String == "all")
+    }
+
+    /// A personality with a language of its own reads as one (`profile_language`), and
+    /// a change for it alone goes as `profile`.
+    @Test("a personality's own language is read, and a change for it alone is sent so")
+    func setsThePersonalitysOwnLanguage() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.setLanguage("de", scope: .personality) }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"language":"de","default_language":"en","#
+                + #""profile":"noir_detective","profile_language":"de","choices":[]}}"#
+        )
+
+        let languages = try await call.value
+        #expect(languages.personalityLanguage == "de")
+        #expect(languages.scopeOfChange == .personality)
+        let frame = try #require(fake.sent.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        #expect((object["params"] as? [String: Any])?["scope"] as? String == "profile")
+    }
+
+    @Test("the memory list decodes its facts and its dates")
+    func readsMemory() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.memory() }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"facts":[{"id":"m_1","text":"Likes tea","#
+                + #""createdAt":1764420000000}],"max_facts":60,"enabled":true}}"#
+        )
+
+        let memory = try await call.value
+        #expect(memory.facts.map(\.text) == ["Likes tea"])
+        #expect(memory.facts.first?.createdAt == Date(timeIntervalSince1970: 1_764_420_000))
+        #expect(memory.capacity == 60)
+        #expect(memory.isEnabled)
+    }
+
+    /// A fact is forgotten by its id, never by a search the app would run on its text.
+    @Test("a fact is forgotten by its id")
+    func forgetsByID() async throws {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.forgetMemory(id: "m_1") }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(#"{"jsonrpc":"2.0","id":1,"result":{"ok":true,"removed":null,"applied_live":false}}"#)
+        try await call.value
+
+        let frame = try #require(fake.sent.first)
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        #expect(object["method"] as? String == "memory.forget")
+        let params = try #require(object["params"] as? [String: Any])
+        #expect(params["id"] as? String == "m_1")
+        #expect(params["query"] == nil)
+    }
+
+    @Test("a camera the app may not switch on is refused with its reason")
+    func refusesAForcedOffCamera() async {
+        let (conversation, fake) = conversation()
+
+        let call = Task { try await conversation.setVisionEnabled(true) }
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"the camera was disabled with --no-camera","#
+                + #""data":{"reason":"camera_forced_off"}}}"#
+        )
+
+        await #expect {
+            try await call.value
+        } throws: { error in
+            guard case let .rejected(_, reason, _)? = error as? ConversationFailure else { return false }
+            return reason == .cameraForcedOff
+        }
+    }
+
     /// `voices.list` answers a bare array, unlike every other verb here.
     @Test("the voice list decodes from a bare array")
     func decodesVoices() async throws {

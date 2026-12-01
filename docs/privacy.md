@@ -39,6 +39,15 @@ Hugging Face relay. The session is between your device and huggingface.co under 
 in the system Keychain on your device and can be removed by signing out. See
 [Hugging Face's privacy policy](https://huggingface.co/privacy) for what they do with it.
 
+**The conversation app on the robot.**
+The conversation app is a robot app that runs on the robot, not in this app.
+From its version 1.2.0 it can remember short facts about the people it talks to,
+and it keeps them in its own folder on the robot.
+This app shows those facts in the conversation settings, and can ask the robot to forget one or all of them.
+It keeps no copy of them.
+The same settings switch the memory off,
+and switch off the conversation's use of the robot's camera.
+
 **Apple, for the platform features you use.** TestFlight feedback and crash reports go to Apple and are governed by
 Apple's own terms. The app itself sends nothing to Apple beyond what any app does.
 

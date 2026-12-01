@@ -222,6 +222,33 @@ import SwiftUI
 }
 
 // Never answered, which is not the same as answered empty.
+// App 1.2.0 adds the language, the long-term memory and the camera below the pickers.
+#Preview("Conversation settings — language, memory and camera") {
+    PreviewScene.conversationVoices(.preview(), settings: .preview())
+}
+
+#Preview("Conversation settings — memory off and empty") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(memory: ConversationMemory(facts: [], capacity: 60, isEnabled: false))
+    )
+}
+
+// A disabled switch says why: the app was started with `--no-camera`.
+#Preview("Conversation settings — camera switched off") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(vision: ConversationVision(isEnabled: false, isForcedOff: true))
+    )
+}
+
+#Preview("Conversation settings — memory could not be read") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(memory: nil, readFailure: "The app could not read its memory file.")
+    )
+}
+
 #Preview("Voice & personality — loading") {
     PreviewScene.conversationVoices(
         .preview(personalities: nil, voices: [], currentVoice: nil, hasLoaded: false)
