@@ -25,6 +25,9 @@ final class OnboardingModel {
     /// session is fresh: `SET_NAME` needs it, and a reader who lingers over the Wi-Fi
     /// password could otherwise outlast it. Daemon 1.9.0 has no `SET_NAME` and echoes
     /// it back, so on such a robot the step says the name has to wait for Settings.
+    ///
+    /// The update step comes once the robot is on a network, because the robot downloads
+    /// the update itself (`OnboardingUpdateModel`).
     enum Step: Hashable {
         case welcome
         case scan
@@ -32,6 +35,7 @@ final class OnboardingModel {
         case name
         case network
         case joining
+        case update
         case handoff
     }
 
@@ -70,40 +74,21 @@ final class OnboardingModel {
     /// prompts for Bluetooth permission, and that sheet should land on a screen that has
     /// just explained what it is for.
     private(set) var session: BLELink?
+    /// Built when the update step opens, on the link the robot was unlocked on.
+    private(set) var update: OnboardingUpdateModel?
     private let makeSession: @MainActor () -> BLELink
+    private let makeUpdate: @MainActor (BLELink) -> OnboardingUpdateModel
     private var lockoutTask: Task<Void, Never>?
 
-    init(session: (@MainActor () -> BLELink)? = nil) {
+    init(
+        session: (@MainActor () -> BLELink)? = nil,
+        update: (@MainActor (BLELink) -> OnboardingUpdateModel)? = nil
+    ) {
         makeSession = session ?? { BLELink() }
+        makeUpdate = update ?? { OnboardingUpdateModel(link: $0) }
     }
 
     // MARK: - Derived state
-
-    var availability: BLEAvailability {
-        session?.availability ?? .unknown
-    }
-
-    var discovered: [BLEPeripheralSnapshot] {
-        session?.discovered ?? []
-    }
-
-    var networks: [String] {
-        session?.networks ?? []
-    }
-
-    var attemptsBeforeLockout: Int {
-        session?.pin.attemptsBeforeLockout ?? BLEPinSession.freeAttempts
-    }
-
-    /// The robot was already on a network when it was unlocked, so the whole Wi-Fi part
-    /// of the flow is optional for it.
-    var isAlreadyOnNetwork: Bool {
-        session?.networkStatus?.mode == .wlan
-    }
-
-    var ssid: String {
-        (selectedSSID ?? manualSSID).trimmingCharacters(in: .whitespaces)
-    }
 
     var canSubmitPIN: Bool {
         !isBusy && lockoutSeconds == nil && pinInput.count == BLEPinSession.length
@@ -129,7 +114,7 @@ final class OnboardingModel {
     var canGoBack: Bool {
         switch step {
         case .scan, .pin, .name, .network: true
-        case .welcome, .joining, .handoff: false
+        case .welcome, .joining, .update, .handoff: false
         }
     }
 
@@ -249,9 +234,9 @@ final class OnboardingModel {
 
     /// The robot answered its status read with `wlan` before any of this, so there is
     /// nothing left to configure — the point of the flow was only ever to get it there.
-    func skipNetwork() {
+    func skipNetwork() async {
         joinState = .joined
-        step = .handoff
+        await checkForUpdate()
     }
 
     /// Returns to the network step with the password intact — the overwhelmingly likely
@@ -261,7 +246,29 @@ final class OnboardingModel {
         step = .network
     }
 
-    func continueAfterJoin() {
+    func continueAfterJoin() async {
+        await checkForUpdate()
+    }
+
+    /// Asks the robot for an update, now that it can reach the internet. A robot that has
+    /// nothing to offer goes straight on to the handoff. "Try again" comes back here.
+    func checkForUpdate() async {
+        guard let session else {
+            step = .handoff
+            return
+        }
+        let update = update ?? makeUpdate(session)
+        self.update = update
+        step = .update
+        await update.checkOrConfirm()
+        if update.hasNothingToOffer, step == .update {
+            step = .handoff
+        }
+    }
+
+    /// Leaves the update step: after the update, or without it.
+    func continueToHandoff() {
+        update?.cancel()
         step = .handoff
     }
 
@@ -308,7 +315,7 @@ final class OnboardingModel {
             step = .pin
         case .network:
             step = .name
-        case .welcome, .joining, .handoff:
+        case .welcome, .joining, .update, .handoff:
             break
         }
     }
@@ -316,6 +323,7 @@ final class OnboardingModel {
     private func stop() {
         lockoutTask?.cancel()
         lockoutTask = nil
+        update?.cancel()
         password = ""
         pinInput = ""
         session?.stop()
@@ -363,10 +371,12 @@ final class OnboardingModel {
             nameIsUnsupported: Bool = false,
             selectedSSID: String? = nil,
             manualSSID: String = "",
-            password: String = ""
+            password: String = "",
+            update: OnboardingUpdateModel? = nil
         ) -> OnboardingModel {
             let model = OnboardingModel()
             model.session = link
+            model.update = update
             model.step = step
             model.isBusy = isBusy
             model.errorMessage = errorMessage

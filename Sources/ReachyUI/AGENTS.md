@@ -2389,3 +2389,48 @@ The join is onboarding's `BLELink.join`, and no second path.
   the status, the status after a failed join, the change screen with a saved network and with a typed name,
   the code needed again, joining, joined, the failure with the way back, a refusal, and an unconfirmed join.
   `Recovery commands — unlocked` moves with them, because the Network section is in the unlocked sheet now.
+
+## Updating a factory robot during setup
+
+`Onboarding/OnboardingUpdateModel.swift` and `Onboarding/OnboardingUpdateStep.swift`.
+A robot from the factory can run daemon 1.8.x, which is below this app's floor,
+so the connect gate refuses it once onboarding has put it on a network.
+The update step comes straight after the join, because the robot downloads the update itself.
+`docs/research/ble-provisioning.md` has what the robot answers and what only a robot can check.
+
+- **The states are `SystemUpdateModel.State`, and the row is `SystemUpdateCaption`'s.**
+  So Settings, the update gate and onboarding say the same thing about the same state,
+  and `Purpose` is `.required` for a robot below the floor.
+  The two failure sentences the step shares with the settings model are
+  `SystemUpdateModel.reportedFailure` and `stillReports(_:)`.
+  The step's own words are the explanation above the row and nothing else.
+- **The version the network reads is the end of the update, never a Bluetooth reply.**
+  The new daemon restarts the Bluetooth service, so the link drops.
+  `confirm` reads the version with `RobotConnection.handshake()`,
+  through the `Probe` closure that a test replaces,
+  at the address of the join and then at `reachy-mini.local`, and it passes over another robot's hardware id,
+  and over a daemon with no hardware id when the link read one.
+  It compares releases after the daemon's own semver conversion (`isSameRelease`),
+  because `UPDATE_CHECK` says `1.15.1-rc.1` where the handshake says `1.15.1rc1`.
+  When Bluetooth saw the daemon go (three gone readings in a row), the same version is final;
+  when the link dropped first, the step waits out the rest of the install budget and then the confirmation budget.
+  After an install, "Try again" asks the network again (`checkOrConfirm`), not the dropped link.
+- **The model runs its work in a task it keeps**, so `OnboardingModel.cancel()` and `finish()` stop a poll
+  that would otherwise go on against a flow that is gone.
+  A cancelled step keeps its state.
+  The sheet refuses a swipe while the step works, because a swipe skips `cancel()`.
+  `install()` sets `.installing` before its task starts, so a second tap sends no second `UPDATE_START`.
+  Three errors in a row from a robot that still answers end the follow with the robot's words.
+- **`OnboardingModel.swift` is near the file length limit**,
+  so its read-only properties moved to `OnboardingModel+Link.swift` to make room for the step.
+  The properties the flow writes (`step`, `update`) stay in the main file, because only that file may write them.
+- **A Bluetooth service with no update commands, and a robot up to date and new enough, never see the step.**
+  That is why every flow test from before the step still ends on the handoff:
+  `StubBLETransport` echoes `UPDATE_CHECK` unless a test scripts it.
+- **The previews are in `OnboardingPreviews.swift`**, under "Update":
+  available, required, in progress, done and failed.
+  No reference from before the step moves, because the step is a new case of `Step`.
+  The shared caption says that an install can take several minutes, and it names no time,
+  because a real update takes 10 to 20 minutes (`docs/research/ble-provisioning.md`).
+  The step's explanation does not repeat a time, so the screen does not say two different ones.
+  The joined screen does not say that Bluetooth is no longer needed, because the update step uses it.

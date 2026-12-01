@@ -92,7 +92,8 @@ link-local IPv6). Our rules:
   Every robot raises the same SSID, so a scan near a robot lists it, and no list of networks to join offers it:
   `WiFiScanResult.joinable` filters `WiFiStatus.robotHotspotSSID` from the Bluetooth scan and from `/wifi/scan_and_list`.
   The saved-network list is not filtered, because it shows what the robot has stored.
-- BLE Wi-Fi provisioning, daemon 1.9.0+. Upstream doc:
+- BLE Wi-Fi provisioning, daemon 1.8.2+: the Bluetooth service of 1.8.2 and 1.8.3 is the same as 1.9.0's
+  (`docs/research/ble-provisioning.md`), and 1.8.0 and 1.8.1 have no sealed join. Upstream doc:
   `reachy_mini/src/reachy_mini/daemon/app/services/bluetooth/BLE_WIFI_PROVISIONING.md` (maps to CryptoKit X25519 +
   HKDF-SHA256 + AES-GCM). The authority is `bluetooth_service.py` beside it, not the doc — **the doc is wrong about
   replies.** It claims every command notifies, but `CommandCharacteristic.WriteValue` assigns the response value

@@ -25,7 +25,7 @@ struct OnboardingNetworkStep: View {
                     Label(.reachy("This robot is already on a network."), systemImage: "checkmark.circle")
                         .foregroundStyle(Tone.success.style)
                     Button(.reachy("Keep it there and finish")) {
-                        model.skipNetwork()
+                        Task { await model.skipNetwork() }
                     }
                 }
             }

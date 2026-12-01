@@ -19,6 +19,8 @@ final class FakeBLETransport: BLETransport, @unchecked Sendable {
 
     private let lock = NSLock()
     private var scripts: [String: Script] = [:]
+    /// Replies handed out one per write of the command; the last one stays.
+    private var queuedScripts: [String: [Script]] = [:]
     private var writes: [String] = []
     private var overlappingWrites = false
     private var writeInFlight = false
@@ -53,6 +55,22 @@ final class FakeBLETransport: BLETransport, @unchecked Sendable {
         lock.withLock {
             scripts[command] = Script(read: read, notify: notify, dropsNotification: dropsNotification)
         }
+    }
+
+    /// A command whose reply changes from one write to the next, the way the robot's
+    /// session runs out between two of them. The last reply stays.
+    func script(_ command: String, replies: [Script]) {
+        lock.withLock { queuedScripts[command] = replies }
+    }
+
+    /// Called under `lock`.
+    private func nextScript(for command: String) -> Script? {
+        guard var queue = queuedScripts[command], let first = queue.first else { return scripts[command] }
+        if queue.count > 1 {
+            queue.removeFirst()
+            queuedScripts[command] = queue
+        }
+        return first
     }
 
     func startScan() throws {}
@@ -98,7 +116,7 @@ final class FakeBLETransport: BLETransport, @unchecked Sendable {
             try? await Task.sleep(for: writeDelay)
         }
 
-        let script = lock.withLock { scripts[command] }
+        let script = lock.withLock { nextScript(for: command) }
         lock.withLock {
             writeInFlight = false
             lastRead = script?.read ?? "ECHO: \(command)"

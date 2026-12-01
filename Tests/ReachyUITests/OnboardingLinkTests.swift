@@ -243,7 +243,7 @@ struct OnboardingLinkTests {
         await waitUntil("the link has the stale pairing") { model.session?.pairingIsStale == true }
 
         #expect(model.showsStalePairing == false)
-        model.continueAfterJoin()
+        await model.continueAfterJoin()
         #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
     }
 

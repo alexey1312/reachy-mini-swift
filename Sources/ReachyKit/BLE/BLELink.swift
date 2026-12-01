@@ -82,7 +82,9 @@ public final class BLELink {
     /// and sealing happens several screens after it was typed. It lives here rather than
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
-    /// The join in `BLELink+Join.swift` reads it; only this file writes it.
+    /// Readable in the module: the join in `BLELink+Join.swift` seals with it, and a robot
+    /// update outlasts the robot's 300 s session, so `BLELink+Update.swift` opens it again
+    /// with this code. Only this file writes it.
     private(set) var verifiedPIN: String?
     /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
     /// it, so it never reads from a link that it did not start on.

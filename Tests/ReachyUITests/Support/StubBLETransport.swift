@@ -74,6 +74,21 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     /// A daemon 1.10.0 robot, which answers `SET_NAME`. Left false, it echoes the
     /// command back the way a 1.9.x robot does.
     var namesItself = false
+    /// What `UPDATE_CHECK` answers. Nil echoes it back, the way a Bluetooth service with no
+    /// update commands does — which is also why every flow test before the update step
+    /// goes straight on to the handoff.
+    var updateCheckReply: String?
+    var updateStartReply: String?
+    /// Handed out one per `UPDATE_INFO`; the last one stays.
+    var updateInfoReplies: [String] = []
+    /// A robot from 1.10.0, which answers `PRE`. Left false, it echoes `UPDATE_CHECK PRE`
+    /// and `UPDATE_START PRE` back the way 1.8.x and 1.9.x do.
+    var understandsPreRelease = false
+    /// The link drops at this `UPDATE_INFO`, counting from zero: the new daemon restarted
+    /// the Bluetooth service. Every write after it fails.
+    var dropsLinkAtUpdateInfo: Int?
+    private var updateInfoCount = 0
+    private var linkDropped = false
 
     init(
         hardwareID: String = "a1b2c3d4e5f60718",
@@ -156,11 +171,27 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             throw writeError
         }
         let command = String(bytes: payload, encoding: .utf8) ?? ""
-        try lock.withLock {
+        let drops: Bool = try lock.withLock {
             guard !linkLost else { throw BLETransportError.notConnected }
             writes.append(command)
+            if linkDropped || dropsLink(at: command) {
+                linkDropped = true
+                return true
+            }
             response = reply(to: command)
+            return false
         }
+        if drops {
+            emit(.disconnected(reason: "The robot disconnected.", failure: nil))
+            throw BLETransportError.notConnected
+        }
+    }
+
+    /// Called under `lock`.
+    private func dropsLink(at command: String) -> Bool {
+        guard command.hasPrefix("UPDATE_INFO ") else { return false }
+        defer { updateInfoCount += 1 }
+        return updateInfoCount == dropsLinkAtUpdateInfo
     }
 
     func read(_ characteristic: BLECharacteristicID) async throws -> Data {
@@ -241,8 +272,8 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         if namesItself, let name = command.dropPrefixIfPresent("SET_NAME ") {
             return "OK: Named \(name)"
         }
-        if let journal = journalReply(to: command) {
-            return journal
+        if let reply = journalReply(to: command) ?? updateReply(to: command) {
+            return reply
         }
         if let json = command.dropPrefixIfPresent("WIFI_CONNECT_ENC ") {
             applyJoin(of: Self.sealedSSID(in: json))
@@ -250,6 +281,30 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             return "OK: Connecting"
         }
         return "ECHO: \(command)"
+    }
+
+    /// Called under `lock`. Nil echoes the command back.
+    private func updateReply(to command: String) -> String? {
+        guard command.hasPrefix("UPDATE_") else { return nil }
+        if sessionEnded {
+            return "ERROR: Not connected. Please authenticate first."
+        }
+        switch command {
+        case "UPDATE_CHECK PRE":
+            return understandsPreRelease ? updateCheckReply : nil
+        case "UPDATE_START PRE":
+            return understandsPreRelease ? updateStartReply : nil
+        case "UPDATE_CHECK":
+            return updateCheckReply
+        case "UPDATE_START":
+            return updateStartReply
+        default:
+            guard command.hasPrefix("UPDATE_INFO "), let first = updateInfoReplies.first else { return nil }
+            if updateInfoReplies.count > 1 {
+                updateInfoReplies.removeFirst()
+            }
+            return first
+        }
     }
 
     /// Called under `lock`. The robot's side of a join: on the network and saved, or back

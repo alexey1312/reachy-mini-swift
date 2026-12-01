@@ -219,6 +219,78 @@ Written against the stubs and the daemon 1.15.1 source only.
 - [ ] Run `CMD_HOTSPOT`, enter the code, and open the Network section: the mode reads "Its own hotspot".
 - [ ] The Bluetooth link stays up through a change of network. The journal shows the `nmcli` lines meanwhile.
 
+## Updating a factory robot during setup
+
+A robot from the factory can run daemon 1.8.x.
+That is below `DaemonCompatibilityPolicy.minimumVersion`,
+so the connect gate refuses the robot once it is on the network.
+The update needs the internet,
+so onboarding asks for it straight after the Wi-Fi join, while the Bluetooth link is still up.
+This is the update step (`OnboardingUpdateModel`, `BLELink+Update.swift`).
+Written against the stubs and the daemon source only:
+`bluetooth_service.py` at the v1.8.2, v1.8.3 and v1.9.0 tags, and 1.15.1 in `.venv-sim`.
+
+- **The Bluetooth service has the three update commands from 1.8.2.**
+  The v1.8.2 and v1.8.3 files are the same as v1.9.0's,
+  with `UPDATE_CHECK`, `UPDATE_START`, `UPDATE_INFO` and the sealed Wi-Fi join.
+  The service of 1.8.0 and 1.8.1 has none of them,
+  so a robot on those cannot be set up over Bluetooth at all.
+  Pollen reports that OS image v0.2.6 ships 1.8.2 and v0.2.7 ships 1.8.3.
+- **All three need the PIN session, ack `OK: working`, and send the result as a notification.**
+  - `UPDATE_CHECK` gives `{"available","current","latest"}`.
+    `latest` is `"unknown"` when the robot cannot reach PyPI.
+    While a job runs it gives `ERROR: Update in progress`.
+  - `UPDATE_START` gives `OK: Update started <job_id>`,
+    or `ERROR: No update available or already in progress`, `ERROR: Start failed` or `ERROR: Daemon unreachable`.
+  - `UPDATE_INFO <job_id>` gives `{"status","lines","last"}`.
+    The robot cuts `last` until the whole reply is 180 bytes or less, so the status survives a cut.
+    After the restart it gives `ERROR: Daemon unreachable`, and then `ERROR: Unknown job`.
+- **`PRE` goes out only when the app-wide pre-release switch is on.**
+  A robot from before 1.10.0 echoes it.
+  The step then asks the stable question, and the install asks the same one.
+- **The step opens the PIN session again with the code entered on the same link.**
+  An update takes 10 to 20 minutes, and the session lasts 300 s.
+  A drop clears the code, and the robot clears its session too.
+- **Bluetooth cannot confirm the end, and the link does not survive it.**
+  The update ends with `systemctl restart reachy-mini-daemon`, which takes the job register with it.
+  The new daemon runs `check_and_update_bluetooth_service` at every start.
+  It copies its own `bluetooth_service.py` to `/bluetooth` when the file is different,
+  and restarts `reachy-mini-bluetooth`.
+  From 1.8.x to 1.15.1 the file is different, so the link drops.
+  So the step confirms over HTTP, with the same handshake that a connect makes,
+  at the address the join reported and then at `reachy-mini.local`.
+  It passes over a robot whose hardware id is not the one this link read,
+  and over a daemon with no hardware id.
+  `UPDATE_CHECK` gives the version through the daemon's semver conversion (`1.15.1-rc.1`),
+  and the handshake gives the package's own (`1.15.1rc1`), so the step converts before it compares.
+  When Bluetooth saw the daemon go, three readings in a row, the same version is a final answer.
+  One `Daemon unreachable` is not enough: the Bluetooth service can miss the daemon once while it installs.
+  When the link dropped first, the old daemon can still be installing,
+  so the step waits for a new version until the rest of the install budget and then its own budget (10 minutes) end.
+  "Try again" after that asks the network again, because the link is gone.
+- **The step is offered for every robot on a network.**
+  A robot that is up to date and new enough goes straight on to the handoff,
+  and so does a robot whose service echoes `UPDATE_CHECK`.
+  Skip is offered when the update is not required, and when a required update cannot run.
+  Then the gate offers the HTTP update in `DaemonUpdateScreen`.
+
+- [ ] A factory robot on 1.8.2 or 1.8.3: setup joins it to Wi-Fi,
+      the update step says that the robot needs a software update,
+      "Update now" installs it, and the step ends on "Updated to 1.15.x".
+      Record how long it takes, and how many `UPDATE_INFO` replies came before the link dropped.
+- [ ] The same robot with the pre-release switch on: `UPDATE_CHECK PRE` comes back as `ECHO: UPDATE_CHECK PRE`,
+      and the stable release is installed.
+- [ ] The link drops after the restart.
+      Record whether `UPDATE_INFO` read `Daemon unreachable` or `Unknown job` before the drop,
+      and how long the daemon took to answer over HTTP.
+- [ ] The installer's last line on screen changes while the robot installs.
+      Check the length of the `UPDATE_INFO` reply against the negotiated MTU.
+- [ ] More than 300 s after the PIN, the polls go on and no code is asked for.
+- [ ] The phone on another network than the robot:
+      the step says that it could not reach the robot, and Skip goes on to the handoff.
+- [ ] After the update, the connect goes through the gate with no `DaemonUpdateScreen`.
+- [ ] A robot already on 1.15.1: the step shows "Checking for updates…" for a moment, then "All set".
+
 ## Recovery scripts
 
 Run them in this order. The first three are the way back; the last one is the one you cannot undo.

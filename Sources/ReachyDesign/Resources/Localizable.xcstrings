@@ -6787,35 +6787,6 @@
         }
       }
     },
-    "Installing — this takes a minute or two…": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird installiert — das dauert ein bis zwei Minuten…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instalando — esto tarda un minuto o dos…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation — cela prend une à deux minutes…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устанавливаем — это займёт минуту-две…"
-          }
-        }
-      }
-    },
     "It is encrypted for the robot before it leaves this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -6957,35 +6928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Он попробовал три раза и сдался — чаще всего дело в неверном пароле."
-          }
-        }
-      }
-    },
-    "It will answer on the network from here on, and Bluetooth is no longer needed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ab jetzt antwortet er im Netzwerk, und Bluetooth wird nicht mehr gebraucht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A partir de ahora responderá en la red y Bluetooth ya no es necesario."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À partir de maintenant il répond sur le réseau, et Bluetooth n'est plus nécessaire."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дальше он будет отвечать по сети, и Bluetooth больше не нужен."
           }
         }
       }
@@ -26735,6 +26677,296 @@
           "stringUnit": {
             "state": "translated",
             "value": "Связь по Bluetooth прервалась до ответа робота. Робот может быть в новой сети или в собственной точке доступа. Найдите его в списке роботов."
+          }
+        }
+      }
+    },
+    "The robot is on the network now, so it can look for a newer release.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter ist jetzt im Netzwerk und kann nach einer neueren Version suchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot ya está en la red, así que puede buscar una versión más reciente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot est maintenant sur le réseau et peut donc chercher une version plus récente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот теперь в сети и может проверить, есть ли более новая версия."
+          }
+        }
+      }
+    },
+    "This app cannot use the robot until it runs a newer release.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App kann den Roboter erst nutzen, wenn er eine neuere Version ausführt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app no puede usar el robot hasta que tenga una versión más reciente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app ne peut pas utiliser le robot tant qu’il n’exécute pas une version plus récente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение не сможет работать с роботом, пока на нём не будет более новой версии."
+          }
+        }
+      }
+    },
+    "A newer release is ready. You can install it now, or later in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neuere Version ist verfügbar. Du kannst sie jetzt installieren oder später in den Einstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una versión más reciente. Puedes instalarla ahora o más tarde en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une version plus récente est disponible. Vous pouvez l’installer maintenant ou plus tard dans les Réglages."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступна более новая версия. Её можно установить сейчас или позже в Настройках."
+          }
+        }
+      }
+    },
+    "The robot downloads the update over its network and restarts when it is done. Keep this screen open until then.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter lädt das Update über sein Netzwerk herunter und startet danach neu. Lass diesen Bildschirm bis dahin geöffnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot descarga la actualización por su red y se reinicia al terminar. Mantén esta pantalla abierta hasta entonces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot télécharge la mise à jour via son réseau et redémarre une fois terminé. Gardez cet écran ouvert jusque-là."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот скачивает обновление по своей сети и перезапускается, когда закончит. Не закрывайте этот экран до тех пор."
+          }
+        }
+      }
+    },
+    "The robot answered on the network with its new release.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat sich im Netzwerk mit seiner neuen Version gemeldet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot ha respondido en la red con su nueva versión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot a répondu sur le réseau avec sa nouvelle version."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот ответил по сети уже с новой версией."
+          }
+        }
+      }
+    },
+    "You can try again, or finish setup now. The app asks for the update again when it connects to the robot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst es erneut versuchen oder die Einrichtung jetzt abschließen. Die App fragt erneut nach dem Update, wenn sie sich mit dem Roboter verbindet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes volver a intentarlo o terminar la configuración ahora. La app volverá a pedir la actualización cuando se conecte al robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez réessayer ou terminer la configuration maintenant. L’app redemandera la mise à jour lorsqu’elle se connectera au robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно попробовать ещё раз или завершить настройку сейчас. Приложение снова предложит обновление, когда подключится к роботу."
+          }
+        }
+      }
+    },
+    "You can try again, or skip the update and install it later in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst es erneut versuchen oder das Update überspringen und es später in den Einstellungen installieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes volver a intentarlo, u omitir la actualización e instalarla más tarde en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez réessayer, ou ignorer la mise à jour et l’installer plus tard dans les Réglages."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно попробовать ещё раз или пропустить обновление и установить его позже в Настройках."
+          }
+        }
+      }
+    },
+    "The app could not reach the robot over the network, so it cannot confirm the update. Make sure that this phone is on the same network as the robot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App konnte den Roboter nicht über das Netzwerk erreichen und kann das Update daher nicht bestätigen. Achte darauf, dass dieses Telefon im selben Netzwerk ist wie der Roboter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no ha podido contactar con el robot por la red, así que no puede confirmar la actualización. Comprueba que este teléfono está en la misma red que el robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app n’a pas pu joindre le robot via le réseau et ne peut donc pas confirmer la mise à jour. Vérifiez que ce téléphone est sur le même réseau que le robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложению не удалось связаться с роботом по сети, поэтому оно не может подтвердить обновление. Убедитесь, что телефон в той же сети, что и робот."
+          }
+        }
+      }
+    },
+    "Installing — this can take several minutes…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird installiert — das kann einige Minuten dauern…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalando — esto puede tardar varios minutos…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation — cela peut prendre plusieurs minutes…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устанавливаем — это может занять несколько минут…"
+          }
+        }
+      }
+    },
+    "It will answer on the network from here on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab jetzt antwortet er im Netzwerk."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partir de ahora responderá en la red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À partir de maintenant il répond sur le réseau."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дальше он будет отвечать по сети."
           }
         }
       }
