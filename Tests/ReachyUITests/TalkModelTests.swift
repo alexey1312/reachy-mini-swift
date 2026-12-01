@@ -6,7 +6,7 @@ import Testing
 /// One tap from the Robot tab to a conversation: each path through the plan, and the
 /// two it must never take.
 @MainActor
-@Suite("Talk model")
+@Suite("Talk model", .timeLimit(.minutes(1)))
 struct TalkModelTests {
     private let conversation = RobotApp.preview(name: ConversationLaunch.appName, installed: true)
     private let dance = RobotApp.preview(name: "reachy-mini-dance", installed: true)
@@ -16,8 +16,9 @@ struct TalkModelTests {
         var log: [String] = []
     }
 
-    private func session() -> RobotSession {
-        .preview()
+    private func talk(_ model: TalkModel) async {
+        let session = RobotSession.preview()
+        await model.talk(session: session, attemptID: session.connectionAttemptID)
     }
 
     private func model(
@@ -62,7 +63,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [nil], calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log == ["status", "installed", "start \(ConversationLaunch.appName)"])
         #expect(model.phase == .ready(conversation))
@@ -73,7 +74,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [nil], installed: false, calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log == [
             "status", "installed", "catalogue", "install \(ConversationLaunch.appName)",
@@ -87,7 +88,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [RobotAppStatus(app: conversation, state: .running)], calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log == ["status"])
         #expect(model.phase == .ready(conversation))
@@ -99,7 +100,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [RobotAppStatus(app: dance, state: .running)], calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(!calls.log.contains("stop"))
         #expect(model.phase == .busy(dance))
@@ -110,7 +111,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [RobotAppStatus(app: dance, state: .error), nil], calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log == ["status", "stop", "status", "installed", "start \(ConversationLaunch.appName)"])
         #expect(model.phase == .ready(conversation))
@@ -123,7 +124,7 @@ struct TalkModelTests {
         let ended = RobotAppStatus(app: dance, state: .error)
         let model = model(statuses: [ended, ended], calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log.filter { $0 == "stop" }.count == 1)
         #expect(model.phase == .failed(ConversationLaunchFailure.slotStaysTaken.message))
@@ -134,7 +135,7 @@ struct TalkModelTests {
         let calls = Calls()
         let model = model(statuses: [nil], installed: false, install: .failed("pip failed"), calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(!calls.log.contains { $0.hasPrefix("start") })
         #expect(model.phase == .failed("pip failed"))
@@ -151,7 +152,7 @@ struct TalkModelTests {
         let refusal = RemoteControlChannel.Failure.rpc(code: -32000, message: message, reason: nil)
         let model = model(statuses: [nil], installed: nil, startError: refusal, calls: calls)
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log == [
             "status", "installed", "start \(ConversationLaunch.appName)", "catalogue",
@@ -160,13 +161,33 @@ struct TalkModelTests {
         #expect(model.phase == .ready(conversation))
     }
 
+    @Test("a connection change during installation cancels the start")
+    func stopsAtReconnect() async {
+        let session = RobotSession.preview()
+        var seams = TalkModel.Seams()
+        seams.readStatus = { _ in nil }
+        seams.readInstalled = { _ in false }
+        seams.readCatalogue = { [conversation] _ in [conversation] }
+        seams.start = { [conversation] _, _ in
+            Issue.record("Talk sent a start to the new connection.")
+            return RobotAppStatus(app: conversation, state: .starting)
+        }
+        let model = TalkModel(seams: seams) { _ in
+            session.disconnect()
+            #expect(await session.connect(using: StoreRobotClient()))
+            return .installed
+        }
+        await model.talk(session: session, attemptID: session.connectionAttemptID)
+        #expect(model.phase == .idle)
+    }
+
     @Test("a second tap while one runs does nothing")
     func oneRunAtATime() async {
         let calls = Calls()
         let model = model(statuses: [nil], calls: calls)
         model.phase = .installing
 
-        await model.talk(session: session())
+        await talk(model)
 
         #expect(calls.log.isEmpty)
     }

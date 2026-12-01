@@ -145,6 +145,7 @@ final class AppInstallModel {
     }
 
     private func run(_ operation: Operation) async {
+        let attemptID = session.connectionAttemptID
         state = .running(operation)
         announceStart(of: operation)
         log.clear()
@@ -157,6 +158,9 @@ final class AppInstallModel {
         let jobID: String
         do {
             jobID = try await start(operation)
+            // The job runs on the robot that accepted it. Its events must not be
+            // read from another one.
+            try session.checkConnection(attemptID)
         } catch {
             fail(on: error, operation: operation)
             return

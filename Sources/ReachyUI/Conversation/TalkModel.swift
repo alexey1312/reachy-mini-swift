@@ -69,13 +69,17 @@ final class TalkModel {
 
     /// Runs the plan to its end. One run at a time: a second tap while one runs does
     /// nothing.
-    func talk(session: RobotSession) async {
-        guard !isWorking else { return }
+    func talk(session: RobotSession, attemptID: UUID) async {
+        guard !isWorking, attemptID == session.connectionAttemptID else { return }
         phase = .checking
         do {
-            try await advance(session: session, clearedOnce: false)
+            try await advance(session: session, attemptID: attemptID, clearedOnce: false)
         } catch {
-            fail(error)
+            if session.connectionAttemptID == attemptID {
+                fail(error)
+            } else {
+                phase = .idle
+            }
         }
     }
 
@@ -85,10 +89,12 @@ final class TalkModel {
         phase = .idle
     }
 
-    private func advance(session: RobotSession, clearedOnce: Bool) async throws {
+    private func advance(session: RobotSession, attemptID: UUID, clearedOnce: Bool) async throws {
         let running = try await seams.readStatus(session)
+        try session.checkConnection(attemptID)
         let needsInstalled = running == nil || running?.state == .done
         let installed = needsInstalled ? try await seams.readInstalled(session) : nil
+        try session.checkConnection(attemptID)
         switch ConversationLaunch.plan(running: running, isInstalled: installed) {
         case let .attach(app):
             phase = .ready(app)
@@ -100,34 +106,41 @@ final class TalkModel {
             guard !clearedOnce else { throw ConversationLaunchFailure.slotStaysTaken }
             phase = .clearing
             try await seams.stop(session)
-            try await advance(session: session, clearedOnce: true)
+            try session.checkConnection(attemptID)
+            try await advance(session: session, attemptID: attemptID, clearedOnce: true)
         case .install:
-            try await installThenStart(session: session)
+            try await installThenStart(session: session, attemptID: attemptID)
         case .start:
-            try await start(session: session, installIfMissing: installed == nil)
+            try await start(session: session, attemptID: attemptID, installIfMissing: installed == nil)
         }
     }
 
-    private func installThenStart(session: RobotSession) async throws {
+    private func installThenStart(session: RobotSession, attemptID: UUID) async throws {
         phase = .installing
         guard let card = try await ConversationLaunch.catalogueEntry(in: seams.readCatalogue(session)) else {
             throw ConversationLaunchFailure.notInCatalogue
         }
-        switch await install(card) {
+        try session.checkConnection(attemptID)
+        let outcome = await install(card)
+        try session.checkConnection(attemptID)
+        switch outcome {
         case .installed, .unconfirmed:
-            try await start(session: session, installIfMissing: false)
+            try await start(session: session, attemptID: attemptID, installIfMissing: false)
         case let .failed(message):
             phase = .failed(message)
         }
     }
 
-    private func start(session: RobotSession, installIfMissing: Bool) async throws {
+    private func start(session: RobotSession, attemptID: UUID, installIfMissing: Bool) async throws {
+        try session.checkConnection(attemptID)
         phase = .starting
         do {
             let status = try await seams.start(session, ConversationLaunch.appName)
+            try session.checkConnection(attemptID)
             phase = .ready(status.app)
         } catch let error where installIfMissing && Self.meansNotInstalled(error) {
-            try await installThenStart(session: session)
+            try session.checkConnection(attemptID)
+            try await installThenStart(session: session, attemptID: attemptID)
         }
     }
 

@@ -23,7 +23,9 @@ struct RobotTalkSection: View {
                 }
             } else {
                 Button {
-                    Task { await talk.talk(session: session) }
+                    Task { [attemptID = session.connectionAttemptID] in
+                        await talk.talk(session: session, attemptID: attemptID)
+                    }
                 } label: {
                     Label(.reachy("Talk to Reachy"), systemImage: "bubble.left.and.bubble.right")
                 }

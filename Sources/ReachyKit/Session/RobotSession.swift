@@ -224,7 +224,7 @@ public final class RobotSession {
 
     let configuration: Configuration
     var client: (any RobotAPIClient)?
-    var connectionAttemptID = UUID()
+    package internal(set) var connectionAttemptID = UUID()
 
     /// Not `private`: `connect(to:)` lives in `RobotSession+Connect.swift`, like
     /// the rest of the connection protocol.

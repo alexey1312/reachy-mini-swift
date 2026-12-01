@@ -121,12 +121,16 @@ public extension RobotSession {
     /// an app slot already taken leaves the robot awake, which is the right place
     /// for it to be when the reader is about to stop something and try again.
     func startApp(named name: String) async throws -> RobotAppStatus {
+        let attemptID = connectionAttemptID
         let woke = try await claimRobotForApp()
+        try checkConnection(attemptID)
         let status = try await withAppsClient { try await $0.startApp(named: name) }
+        try checkConnection(attemptID)
         if woke {
             appLifecycle.claimWakeOwnership(of: name)
         }
         let described = await describedFromInstalled(status) ?? status
+        try checkConnection(attemptID)
         recordRunning(described)
         return described
     }
