@@ -42,6 +42,11 @@ public protocol RobotAppsClient: Sendable {
     /// `nil` when nothing is running — the daemon says so with a literal `null`.
     func currentAppStatus() async throws -> RobotAppStatus?
     func startApp(named name: String) async throws -> RobotAppStatus
+    /// Starts the app only if no remote session holds the robot.
+    ///
+    /// A transport with no remote session to evict starts the plain way, which is
+    /// the default. The relay's own start already keeps the remote session.
+    func startAppWithoutEvictingRemote(named name: String) async throws -> RobotAppStatus
     func restartCurrentApp() async throws -> RobotAppStatus
     func stopCurrentApp() async throws
 
@@ -113,6 +118,10 @@ public extension RobotAppsClient {
 
     func startApp(named _: String) async throws -> RobotAppStatus {
         throw URLError(.unsupportedURL)
+    }
+
+    func startAppWithoutEvictingRemote(named name: String) async throws -> RobotAppStatus {
+        try await startApp(named: name)
     }
 
     func restartCurrentApp() async throws -> RobotAppStatus {
