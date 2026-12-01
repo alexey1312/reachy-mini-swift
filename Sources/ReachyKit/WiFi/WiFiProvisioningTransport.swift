@@ -20,9 +20,8 @@ public protocol WiFiProvisioningTransport: Sendable {
 
 /// How a join attempt ended.
 public enum WiFiJoinOutcome: Equatable, Sendable {
-    /// `address` is nil when the channel reports none, and when the robot was on the
-    /// network without one at the end of the budget. Either way it is a join: Bonjour and
-    /// the hardware id can find the robot without an address.
+    /// `address` is nil when the channel reports none: Bonjour and the hardware id can find
+    /// the robot without it. A channel that reports one has a join only with the address.
     case joined(WiFiStatus, address: String?)
     /// The budget ran out before the robot reported itself connected. `last` is what it
     /// reported at the end — back on its own access point means `nmcli` used up its
@@ -79,10 +78,8 @@ public enum WiFiProvisioning {
                 }
             }
             guard ContinuousClock.now < deadline else {
-                // On the network with no address yet is still a join, not a failure.
-                if let last, last.status.mode == .wlan {
-                    return .joined(last.status, address: last.address)
-                }
+                // Not a join without `wlan0`'s address, not even on a network: the robot
+                // reads `CONNECTED` when another interface has an address, such as `usb0`.
                 return .gaveUp(last: last?.status)
             }
             try await Task.sleep(for: pollInterval)

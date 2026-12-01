@@ -128,8 +128,9 @@ link-local IPv6). Our rules:
 - **The status characteristic reads `CONNECTED` before `wlan0` may have its lease.**
   `get_network_status` gives that mode as soon as any interface other than the hotspot has an IPv4 address,
   and the value refreshes only every 10 s.
-  So a join waits for `WiFiNetworkStatus.lanAddress`, which is `wlan0`'s address and nothing else's,
-  and a robot on the network with no address at the end of the budget is still a join.
+  So a join waits for `WiFiNetworkStatus.lanAddress`, which is `wlan0`'s address and nothing else's.
+  At the end of the budget a robot without that address has not joined, even when it reads `CONNECTED`:
+  that mode can come from `usb0` alone.
 - **The saved networks come only from `WIFI_STATUS`, and only inside the PIN session.**
   The characteristic has no names in it. A saved network rejoins with an empty password:
   the robot runs `nmcli connection up` for a connection it has and ignores the password sent.

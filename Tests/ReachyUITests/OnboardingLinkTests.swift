@@ -175,9 +175,10 @@ struct OnboardingLinkTests {
         #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
     }
 
-    /// A join without an address is still a join: Bonjour and the hardware id find the robot.
-    @Test("a robot that never reports its address still counts as joined")
-    func joinsWithoutAnAddress() async {
+    /// The robot reads `CONNECTED` while only `usb0` has an address, and `wlan0` may never
+    /// get one. That is not a join, and the flow must not offer to finish.
+    @Test("a robot whose only address is not wlan0's has not joined")
+    func doesNotJoinOnAnotherInterface() async {
         let transport = StubBLETransport()
         transport.networkStatusesAfterJoin = ["CONNECTED [usb0] 192.168.7.2"]
         let model = await unlockedModel(transport, timeout: .milliseconds(200))
@@ -185,9 +186,7 @@ struct OnboardingLinkTests {
         model.password = "hunter2"
         await model.join()
 
-        #expect(model.joinState == .joined)
-        let outcome = model.finish()
-        #expect(outcome.address == nil)
-        #expect(outcome.hardwareID == "a1b2c3d4e5f60718")
+        #expect(model.joinState == .gaveUp)
+        #expect(model.password == "hunter2")
     }
 }

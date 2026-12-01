@@ -127,8 +127,9 @@ Four more changes, written against the stubs and the daemon source only.
   so the mode can arrive before `wlan0` has its lease.
   `awaitJoin` now polls until `WiFiNetworkStatus.lanAddress` is there, inside the same 60 s budget,
   and takes the address from the same read.
-  At the end of the budget a robot on the network without an address is still a join,
-  and the handoff gets no address: Bonjour and the hardware id find the robot.
+  At the end of the budget a robot without `wlan0`'s address has not joined, and the join gives up.
+  It can read `CONNECTED` all the same, because another interface such as `usb0` has an address,
+  and then the mode says nothing about Wi-Fi.
   The budget stays at 60 s, so a wrong password still gives up after one minute.
   The characteristic refreshes only every 10 s (`update_network_status`), so the address can lag the lease by that much.
 - **A switched-off radio parks the scan.**
