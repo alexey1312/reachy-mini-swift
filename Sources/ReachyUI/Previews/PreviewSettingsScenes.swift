@@ -56,6 +56,15 @@ extension PreviewScene {
         .preview()
     }
 
+    /// The help screen, pushed the way Settings pushes it. Its one state is the whole
+    /// screen: every row is a link, and none of them reads anything.
+    static func helpSupport() -> some View {
+        NavigationHost {
+            HelpSupportScreen(session: .preview())
+        }
+        .preview()
+    }
+
     /// The Advanced group on its own, open.
     ///
     /// Captured here rather than through `SettingsScreen`, where it sits below the

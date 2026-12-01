@@ -23,7 +23,8 @@ struct ConnectGate: View {
                 session: session,
                 progress: progress,
                 showRemoteRobots: { router.showsRemoteRobots = true },
-                showPermissions: { router.showsPermissions = true }
+                showPermissions: { router.showsPermissions = true },
+                showHelp: { router.showsHelp = true }
             )
             .readablePage()
             .navigationTitle(.reachy("Connect"))

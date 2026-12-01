@@ -28,6 +28,9 @@ struct ConnectionScreen: View {
     /// the sheet belongs to the root, and a leaf that reached for the router
     /// directly could not be previewed.
     var showPermissions: (() -> Void)?
+    /// Help and support, from the root. Nil in previews, which keeps the gate's
+    /// references as they were.
+    var showHelp: (() -> Void)?
 
     @Environment(\.reachyPreviewMode) private var previewMode
     /// Everything the gate shows that is its own. The screen owns it, so a gate that
@@ -58,12 +61,14 @@ struct ConnectionScreen: View {
         route: ConnectRoute = .local,
         showsDeveloper: Bool = false,
         showRemoteRobots: (() -> Void)? = nil,
-        showPermissions: (() -> Void)? = nil
+        showPermissions: (() -> Void)? = nil,
+        showHelp: (() -> Void)? = nil
     ) {
         self.session = session
         self.progress = progress
         self.showRemoteRobots = showRemoteRobots
         self.showPermissions = showPermissions
+        self.showHelp = showHelp
         _model = State(initialValue: ConnectGateModel(
             session: session,
             browser: browser,
@@ -232,6 +237,9 @@ struct ConnectionScreen: View {
             }
             if let showPermissions {
                 Button(.reachy("Privacy permissions"), action: showPermissions)
+            }
+            if let showHelp {
+                Button(.reachy("Help & support"), action: showHelp)
             }
         } footer: {
             if model.browser.permissionLooksDenied {
