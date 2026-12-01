@@ -26,7 +26,6 @@ final class MovesModel {
         }
     }
 
-    private(set) var startingMove = false
     /// Why the last library fetch, playback or stop refused.
     ///
     /// Owned here rather than read off the session: a move that would not play is
@@ -99,7 +98,14 @@ final class MovesModel {
     /// Playing is deliberately *not* in the list: picking another move while one
     /// runs is how you change dance, and `playMove` clears the floor first.
     func rowsAreEnabled(_ session: RobotSession) -> Bool {
-        !startingMove && !session.isStoppingMove && !session.isRecentring
+        Self.robotTakesAPlay(session)
+    }
+
+    /// The robot's half of `rowsAreEnabled(_:)`, shared with the emotion wheel, which
+    /// plays into the same move slot. `isStartingMove` is the session's, not a
+    /// screen's, so a play pending on one screen holds the other one back too.
+    static func robotTakesAPlay(_ session: RobotSession) -> Bool {
+        !session.isStartingMove && !session.isStoppingMove && !session.isRecentring
             && session.powerTransition == nil && session.isAwake
     }
 
@@ -150,8 +156,6 @@ final class MovesModel {
     }
 
     func play(_ move: String, session: RobotSession) async {
-        startingMove = true
-        defer { startingMove = false }
         do {
             try await session.playMove(dataset: selectedLibrary.dataset, move: move)
             lastError = nil
@@ -187,7 +191,6 @@ final class MovesModel {
             moves: [String] = MovesModel.previewMoves,
             selection: Int = 0,
             loading: Bool = false,
-            startingMove: Bool = false,
             error: String? = nil
         ) -> MovesModel {
             let model = MovesModel()
@@ -202,7 +205,6 @@ final class MovesModel {
                 model.movesByDataset[model.selectedLibrary.dataset] = moves
                 model.attemptedDatasets.insert(model.selectedLibrary.dataset)
             }
-            model.startingMove = startingMove
             model.lastError = error
             // A preview is the state it was handed, never a debt to a robot.
             model.warmedDatasets = []

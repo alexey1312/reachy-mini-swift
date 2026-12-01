@@ -57,6 +57,25 @@ struct ConversationRPCRequestTests {
         #expect((object["params"] as? [String: Any])?["muted"] as? Bool == true)
     }
 
+    /// The LAN arm of `conversation.history`, which the transcript reads on every opening.
+    @Test("the history is asked for by name and read as lines")
+    func readsHistory() async throws {
+        let sent = Recorder()
+        let server = try server(recording: sent) {
+            #"{"jsonrpc":"2.0","id":\#($0),"result":{"events":["#
+                + #"{"method":"conversation.transcript","#
+                + #""params":{"role":"assistant","text":"Hi","final":true,"seq":7}}"#
+                + #"]}}"#
+        }
+        defer { server.stop() }
+        let port = try await server.readyPort()
+
+        let lines = try await client(port: port).history()
+
+        #expect(lines == [ConversationLine(role: .assistant, text: "Hi", sequence: 7)])
+        #expect(sent.first?.contains("conversation.history") == true)
+    }
+
     /// The socket carries the app's broadcast notifications too, and they arrive
     /// whenever the conversation moves — including in the gap between a request and
     /// its reply. A reader that took the first frame it saw would resolve on one.

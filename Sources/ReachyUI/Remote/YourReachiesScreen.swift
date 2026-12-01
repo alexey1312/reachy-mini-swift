@@ -5,9 +5,10 @@ import SwiftUI
 /// The robots this Hugging Face account can reach, wherever they are.
 ///
 /// The other way into a robot, beside discovery on the local network — and the
-/// only one that works from somewhere else. A robot that is off is absent rather
-/// than listed as offline: central sweeps a peer whose lease lapsed, so presence
-/// in the list *is* the online signal.
+/// only one that works from somewhere else. Central sweeps a peer whose lease
+/// lapsed, so presence in its list *is* the online signal. A robot central listed
+/// before and does not list now is one this device remembers, and it is drawn
+/// greyed out in a section of its own (`OfflineRobotsSection`).
 struct YourReachiesScreen<SignIn: View>: View {
     /// `@State`, not a `let`, for the same reason `HFAccountSection` holds its own:
     /// this screen is presented from a `.sheet`, and SwiftUI re-runs a sheet's
@@ -49,19 +50,24 @@ struct YourReachiesScreen<SignIn: View>: View {
             }
 
             switch model.state {
-            case let .listed(robots):
-                Section {
-                    ForEach(robots) { robot in
-                        Button {
-                            connect(robot)
-                        } label: {
-                            RemoteRobotRow(robot: robot)
+            case let .listed(robots, offline):
+                if !robots.isEmpty {
+                    Section {
+                        ForEach(robots) { robot in
+                            Button {
+                                connect(robot)
+                            } label: {
+                                RemoteRobotRow(robot: robot)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(robot.isBusy)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(robot.isBusy)
+                    } footer: {
+                        Text(.reachy("Reached through Hugging Face, so these work from anywhere."))
                     }
-                } footer: {
-                    Text(.reachy("Reached through Hugging Face, so these work from anywhere."))
+                }
+                if !offline.isEmpty {
+                    OfflineRobotsSection(model: model, records: offline)
                 }
             case .loading, .signedOut, .empty, .needsSignIn, .failed:
                 EmptyView()
@@ -106,7 +112,17 @@ struct YourReachiesScreen<SignIn: View>: View {
             ContentUnavailableView {
                 Label(.reachy("No Reachy online"), systemImage: "wifi.slash")
             } description: {
-                Text(.reachy("None linked to your Hugging Face account are online."))
+                VStack(spacing: Space.sm) {
+                    Text(.reachy("None linked to your Hugging Face account are online."))
+                    // A Lite owner lands here with a robot that works, and this is the
+                    // one place that can say why it is missing and where it is instead.
+                    Text(
+                        .reachy(
+                            // swiftlint:disable:next line_length
+                            "A Lite robot never appears here, because it does not register with Hugging Face. Plug it into a computer that runs the robot software, and reach it from Nearby."
+                        )
+                    )
+                }
             } actions: {
                 Button(.reachy("Refresh")) {
                     Task { await model.refresh() }
@@ -132,6 +148,20 @@ struct YourReachiesScreen<SignIn: View>: View {
 /// relay there isn't one, and the robot is identified by who owns it.
 struct RemoteRobotRow: View {
     let robot: CentralRobot
+
+    var body: some View {
+        RelayRobotRowLayout(title: robot.displayName, subtitle: subtitle, isDimmed: robot.isBusy)
+    }
+}
+
+/// The row both lists draw: a robot central lists, and one it used to list.
+///
+/// A dimmed row is one that cannot be opened — a busy robot, or an offline one —
+/// so it loses its chevron as well as its colour.
+struct RelayRobotRowLayout: View {
+    let title: String
+    let subtitle: String?
+    let isDimmed: Bool
     /// Scaled with the text beside it — the column was the one thing in the row
     /// that ignored the reader's size setting.
     @ScaledMetric(relativeTo: .title2) private var artworkWidth: CGFloat = 32
@@ -144,13 +174,13 @@ struct RemoteRobotRow: View {
                 .font(.title2)
                 // Erased because the two branches are different `ShapeStyle`
                 // types, and a ternary needs one.
-                .foregroundStyle(robot.isBusy ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                .foregroundStyle(isDimmed ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
                 .frame(width: artworkWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(robot.displayName)
+                Text(title)
                     .font(Typography.rowTitle)
-                    .foregroundStyle(robot.isBusy ? .secondary : .primary)
+                    .foregroundStyle(isDimmed ? .secondary : .primary)
                 if let subtitle {
                     Text(subtitle)
                         .font(Typography.status)
@@ -158,7 +188,7 @@ struct RemoteRobotRow: View {
                 }
             }
             Spacer()
-            if !robot.isBusy {
+            if !isDimmed {
                 Image(systemName: "chevron.forward")
                     // Optical: a disclosure chevron, weighted to match the system's own.
                     // swiftlint:disable:next raw_font

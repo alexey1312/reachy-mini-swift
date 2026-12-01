@@ -32,6 +32,12 @@ import SwiftUI
     PreviewScene.settings(.preview(status: .preview(state: .stopped)))
 }
 
+// A Wireless over the relay: no `/update/*`, but `start_update` on the data channel, so
+// the update card is there. The pre-release switch is off, and the footer says why.
+#Preview("Settings — update over the relay") {
+    PreviewScene.relaySettings(version: "1.14.0")
+}
+
 // MARK: - Usage data
 
 // Daemon 1.13.0 sends Pollen anonymous usage events while this is on, and every

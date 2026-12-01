@@ -58,8 +58,11 @@ struct ViewportView: View {
     @State private var pictureInsets = EdgeInsets()
 
     var body: some View {
-        ViewportContent(model: model, makeTeleop: makeTeleop, standDown: standDown)
+        ViewportContent(model: model, makeTeleop: makeTeleop, standDown: standDown, robot: robotSession)
             .environment(\.headTrackingMayDrive, headTrackingMayDrive)
+            // Where the pad starts from, when it stands down, whom it asks and whether
+            // it parks the robot on the way out (`TeleopOwnership`).
+            .environment(\.teleopSession, robotSession)
             .environment(\.viewportPictureInsets, pictureInsets)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // **Picture on one side of the fold, controls on the other.** Folded like

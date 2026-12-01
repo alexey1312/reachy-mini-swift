@@ -264,6 +264,7 @@ struct SystemUpdateModelTests {
         await model.install(preRelease: false)
 
         #expect(model.state == .installing)
+        #expect(!model.isMonitoring)
     }
 
     /// A cancelled call leaves the state exactly as it was — the rule `fail(on:)`
@@ -285,10 +286,12 @@ struct SystemUpdateModelTests {
 
         let install = Task { await model.install(preRelease: false) }
         await waitUntil("the job register has been asked") { client.updateInfoCalls > 0 }
+        #expect(model.isMonitoring)
         install.cancel()
         await install.value
 
         #expect(model.state == .installing)
+        #expect(!model.isMonitoring)
     }
 
     @Test("a register that reports the job failed stops the run")

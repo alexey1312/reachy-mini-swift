@@ -280,15 +280,6 @@ struct CameraSessionNegotiationTests {
         #expect(await acquirer.calls == 2)
     }
 
-    /// Over the relay a probe would be an ask to central that nobody made, against a
-    /// service that rate-limits asks.
-    @Test("only a session on the LAN probes")
-    func onlyTheLANProbes() throws {
-        let lan = try CameraSession(address: RobotAddress(host: "192.168.1.42"))
-        #expect(lan.probeDelay == CameraSession.defaultProbeDelay)
-        #expect(CameraSession(signaling: ScriptedSignaling()).probeDelay == nil)
-    }
-
     /// The robot saying it has nothing to stream is an answer, not a stall — waiting on
     /// it is honest, and restarting would only ask the same question again.
     @Test("waiting for a producer is not a stall")

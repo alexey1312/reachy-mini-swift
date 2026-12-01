@@ -28,6 +28,10 @@ struct MoveRecorderModelTests {
 
         func setLimiter(_: TargetSlewLimiter) async {}
 
+        func hold() async {}
+
+        func adopt(_: TeleopTarget) async {}
+
         func disconnect() async {}
     }
 

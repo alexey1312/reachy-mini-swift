@@ -294,6 +294,13 @@ A caller maps its own domain type onto a token (`RobotAppStatus.state` → `Stat
      reference, which is why `FloatingViewport` uses it.
   4. **Glass laid over a `Color.clear` does the same** — there is no backdrop to refract. It goes over the opaque
      `baseFill`, which is where `ReachySurfaceFill` puts it.
+  5. **A toolbar's `.confirm` button blanks the whole capture too.**
+     On iOS 26 `Button(role: .confirm)` is a prominent glass button,
+     so every reference of the two sheets that drew `ReachySheetDismissButton(.done)` was a white page:
+     the conversation's voice and personality sheet and Hidden authors, 28 references that passed any change.
+     Under `reachyPreviewMode` that kind now draws the word Done.
+     `.close` and `.cancel` keep their roles, because their plain glyphs survive a capture;
+     changing them as well moved 196 references for nothing.
 - **The scroll edge effect is the other thing no reference can see, and for a different reason.** It draws only where
   content passes under a bar, and a preview renders no bar — so `Console-installer-log-iPhone-16-Pro` is a plain page
   of log text, and a recorded variant would compare two identical images. Settled with a probe instead (#114):
