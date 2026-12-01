@@ -100,6 +100,18 @@ final class ConversationSettingsModel {
         hasLoaded = true
     }
 
+    /// Reads the language again after a change of personality.
+    ///
+    /// A personality can have a language of its own, and `language.get` answers the
+    /// language of the personality in use. Without a new reading, the picker keeps the
+    /// last personality's language, and a choice of the language it shows is not sent.
+    func personalityChanged(app: RobotApp, session: RobotSession) async {
+        guard languages != nil else { return }
+        if let languages = await read({ try await self.seams.readLanguages(session, app) }) {
+            self.languages = languages
+        }
+    }
+
     /// The app saves the language and restarts its voice backend, so the conversation
     /// reconnects. The picker shows what the app answers, not what was asked for.
     func setLanguage(_ code: String, app: RobotApp, session: RobotSession) async {

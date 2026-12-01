@@ -160,6 +160,33 @@ struct ConversationSettingsModelTests {
         #expect(model.unlistedLanguage == nil)
     }
 
+    /// The new personality has a language of its own. The picker shows it, and a choice
+    /// of the old language is sent rather than taken for the language already set.
+    @Test("a change of personality reads the language again")
+    func rereadsTheLanguageAfterAPersonalityChange() async {
+        let choices = [
+            ConversationLanguages.Choice(code: "en", name: "English", nativeName: "English"),
+            ConversationLanguages.Choice(code: "fr", name: "French", nativeName: "Français"),
+        ]
+        var current = "en"
+        var sent: [String] = []
+        var seams = seams()
+        seams.readLanguages = { _, _ in ConversationLanguages(current: current, choices: choices) }
+        seams.setLanguage = { _, _, code in
+            sent.append(code)
+            return ConversationLanguages(current: code, choices: choices)
+        }
+        let model = ConversationSettingsModel(seams: seams)
+        await model.load(app: Self.app, session: session())
+
+        current = "fr"
+        await model.personalityChanged(app: Self.app, session: session())
+        await model.setLanguage("en", app: Self.app, session: session())
+
+        #expect(sent == ["en"])
+        #expect(model.currentLanguage == "en")
+    }
+
     /// The app restarts its voice backend on every change, so the same language twice
     /// would restart it for nothing.
     @Test("the language already set is not sent again")

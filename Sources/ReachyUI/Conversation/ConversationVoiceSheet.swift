@@ -51,6 +51,12 @@ struct ConversationVoiceSheet: View {
                 await model.load(app: app, session: session)
                 await settings.load(app: app, session: session)
             }
+            // The language can belong to the personality, so a new one is read again.
+            // Not on the first reading, which `load` covers.
+            .onChange(of: model.personalities?.current) { previous, _ in
+                guard !isPreview, previous != nil else { return }
+                Task { await settings.personalityChanged(app: app, session: session) }
+            }
         }
         .reachySheet()
     }
