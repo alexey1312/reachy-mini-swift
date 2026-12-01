@@ -55,6 +55,9 @@ final class BLEWiFiModel {
     var onSessionEnded: (@MainActor () -> Void)?
 
     private let link: BLELink
+    /// Counts the sends. `stop()` counts one too, so a join that the closed console cut
+    /// off cannot write its ending over the reset screen.
+    private var sends = 0
 
     init(link: BLELink) {
         self.link = link
@@ -194,6 +197,7 @@ final class BLEWiFiModel {
 
     /// The console went away. The password is the one thing worth clearing at once.
     func stop() {
+        sends += 1
         password = ""
         phase = .editing
         statusIsCurrent = false
@@ -206,8 +210,12 @@ final class BLEWiFiModel {
             previousNetwork = current
         }
         phase = .joining(ssid: ssid)
+        sends += 1
+        let send = sends
         do {
-            switch try await link.join(ssid: ssid, password: password) {
+            let outcome = try await link.join(ssid: ssid, password: password)
+            guard send == sends else { return }
+            switch outcome {
             case let .joined(status, address):
                 self.password = ""
                 phase = .joined(ssid: status.connected ?? ssid, address: address)
@@ -217,6 +225,7 @@ final class BLEWiFiModel {
                 unconfirmed(ssid)
             }
         } catch {
+            guard send == sends else { return }
             guard (error as? BLECommandError) != .notAuthenticated else {
                 // The editor holds what went out, so "send again" sends the same network:
                 // after "Join the previous network again" that is the previous network.

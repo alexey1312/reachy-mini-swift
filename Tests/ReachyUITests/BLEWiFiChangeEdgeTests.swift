@@ -77,6 +77,29 @@ struct BLEWiFiChangeEdgeTests {
         #expect(wifi.statusIsCurrent == false)
     }
 
+    /// The console stops the link on its way out, and that ends the join. The screen it
+    /// leaves behind must read as reset, not as a join that went wrong.
+    @Test("a join that the closed console cut off does not write over the reset screen")
+    func leavesTheResetScreenAlone() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.losesLinkOnJoin = .afterTheReply
+        let budget = Duration.seconds(20)
+        let model = await unlockedConsole(transport, joinTimeout: budget)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+
+        let start = ContinuousClock.now
+        let join = Task { await wifi.join() }
+        await waitUntil("the password is sent") {
+            transport.writtenCommands.contains { $0.hasPrefix("WIFI_CONNECT_ENC") }
+        }
+        model.stop()
+        await join.value
+
+        #expect(wifi.phase == .editing)
+        #expect(ContinuousClock.now - start < budget / 2)
+    }
+
     // MARK: - The PIN session
 
     /// The prompt says to enter the code and send again. What goes out then must be the
