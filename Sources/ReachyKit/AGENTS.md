@@ -430,4 +430,5 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     and the export prints the raw value so that a report reads the same in every language.
   - `SessionIncidentFeed` is the reducer for `RobotSession.phase`:
     only `.connected → .unreachable` and back produce an incident.
+    A connect from `.idle` or `.connecting` also writes a note with the link and the daemon version (`connectNote`).
     The camera's reducer is in `ReachyUI`, because `CameraSession.Phase` is a `ReachyMedia` type.

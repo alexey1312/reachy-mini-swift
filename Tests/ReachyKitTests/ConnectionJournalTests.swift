@@ -30,6 +30,27 @@ struct ConnectionJournalTests {
             == nil)
     }
 
+    @Test("a connect writes a note with the link and the daemon version")
+    func connectWritesANote() {
+        let note = SessionIncidentFeed.connectNote(
+            from: .connecting(.checkingBackend(robot)),
+            to: .connected(robot),
+            link: "relay"
+        )
+        #expect(note == .init(.note, detail: "Connected over relay, daemon 1.15.1."))
+        let unknown = RobotIdentity(hardwareID: "hw-2")
+        #expect(SessionIncidentFeed.connectNote(from: .idle, to: .connected(unknown), link: "lan")
+            == .init(.note, detail: "Connected over lan, daemon unknown."))
+    }
+
+    @Test("a recovery, a change while connected and a drop write no connect note")
+    func onlyAConnectWritesTheNote() {
+        #expect(SessionIncidentFeed.connectNote(from: .unreachable(robot), to: .connected(robot), link: "lan") == nil)
+        #expect(SessionIncidentFeed.connectNote(from: .connected(robot), to: .connected(robot), link: "lan") == nil)
+        #expect(SessionIncidentFeed.connectNote(from: .connected(robot), to: .unreachable(robot), link: "lan") == nil)
+        #expect(SessionIncidentFeed.connectNote(from: .connecting(.handshaking), to: .idle, link: "lan") == nil)
+    }
+
     @Test("a disconnect and a failed attempt record nothing")
     func choicesRecordNothing() {
         let failed = RobotSession.ConnectionPhase.connecting(.failed(.connect, message: "refused"))
@@ -99,6 +120,8 @@ struct ConnectionJournalTests {
             ("stopped at 10.0.0.7.", "stopped at <address>."),
             ("peer fe80::1c2b:3d4e%en0 failed", "peer <address> failed"),
             ("dial [2001:db8::7]:8000", "dial [<address>]:8000"),
+            ("peer:2001:db8::42 lost", "peer:<address> lost"),
+            ("remote=fe80::1%en0", "remote=<address>"),
             ("host 2001:0db8:85a3:0000:0000:8a2e:0370:7334 lost", "host <address> lost"),
             ("loopback ::1 refused", "loopback <address> refused"),
             ("mapped ::ffff:192.168.1.42", "mapped ::ffff:<address>"),
