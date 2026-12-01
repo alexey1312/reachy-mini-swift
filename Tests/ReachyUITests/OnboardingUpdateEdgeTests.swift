@@ -89,4 +89,27 @@ struct OnboardingUpdateEdgeTests {
 
         #expect(update.state == .failed(SystemUpdateModel.stillReports("1.15.1rc1")))
     }
+
+    // MARK: - Which robot
+
+    /// While the robot restarts, another daemon can answer at `reachy-mini.local`, with a
+    /// newer release and no hardware id. Its version is not this robot's.
+    @Test("a daemon that does not say which robot it is does not confirm the update")
+    func passesOverADaemonWithNoHardwareID() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = ["ERROR: Unknown job"]
+        let (_, update) = try await updateStep(transport, probe: { address in
+            address.host == "reachy-mini.local" ? Self.reading("1.15.1", hardwareID: nil) : nil
+        })
+
+        await update.install()
+
+        #expect(update.state != .finished(version: "1.15.1"))
+        guard case .failed = update.state else {
+            Issue.record("expected a failure, got \(update.state)")
+            return
+        }
+    }
 }

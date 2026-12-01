@@ -255,8 +255,9 @@ final class OnboardingUpdateModel {
     }
 
     /// The address the robot reported after its join, then the name every robot answers
-    /// to. Another robot can answer at either, so a hardware id that differs from the
-    /// one this link read is passed over (rule 4).
+    /// to. Another robot can answer at either, so a reading whose hardware id is not the
+    /// one this link read is passed over (rule 4), and so is a reading with none: a
+    /// daemon that does not say which robot it is cannot confirm this robot's update.
     private func networkVersion() async -> String? {
         var addresses: [RobotAddress] = []
         if let joined = link.robotAddress.flatMap(RobotAddress.init(parsing:)) {
@@ -268,7 +269,9 @@ final class OnboardingUpdateModel {
         }
         for address in addresses {
             guard let reading = await probe(address), let version = reading.version else { continue }
-            if let expected = link.hardwareID, let reported = reading.hardwareID, expected != reported {
+            // Over Bluetooth a robot with no hardware id reads `unknown`, and over the
+            // network it reads none. Then there is nothing to compare.
+            if let expected = link.hardwareID, expected != "unknown", reading.hardwareID != expected {
                 continue
             }
             return version
