@@ -62,6 +62,15 @@ public extension RobotSession {
         /// between `state == running` and `backend.ready`.
         public var readinessTimeout: Duration = .seconds(8)
         public var readinessPollInterval: Duration = .milliseconds(500)
+        /// How long the robot waits, after the last teleop surface lets go, for another
+        /// one to take over before it is parked (`RobotSession.endTeleop`).
+        ///
+        /// A hand-over, not a timeout: pushing the Controller screen over the camera's
+        /// pad, or popping it, ends one visit and starts the next, and SwiftUI does not
+        /// promise which of the two it reports first. One second is longer than a
+        /// navigation transition and short enough that the park still reads as the
+        /// answer to leaving.
+        public var teleopHandOverGrace: Duration = .seconds(1)
 
         public init() {}
     }

@@ -20,6 +20,8 @@ struct ControllerScreen: View {
     @State private var driver: TeleopDriver
     @State private var setupError: String?
     @State private var recorder: MoveRecorderModel
+    /// Reads nothing on construction, so a default is safe here (`AGENTS.md`, TN3211).
+    @State private var ownership = TeleopOwnership()
     /// `nil` is the shared hub, resolved in the body as `gamepad` is; a preview hands in
     /// one in the state it shows.
     var headTracking: HeadphoneTeleop?
@@ -43,11 +45,13 @@ struct ControllerScreen: View {
         self.headTracking = headTracking
     }
 
-    /// When a head may steer the robot: the moments a thumb could, and only while the
-    /// robot is not in the middle of waking — a stream of targets just after the motors
-    /// come on can take the daemon down (pollen-robotics/reachy_mini#1430).
-    private var headTrackingDrives: Bool {
-        session.isAwake && session.powerTransition == nil
+    /// When this screen drives: awake, no move and no power change under way
+    /// (`RobotSession.teleopHold`), and no app holding the robot. A stream of targets
+    /// just after the motors come on can take the daemon down
+    /// (pollen-robotics/reachy_mini#1430), and the daemon ignores targets during a move,
+    /// so every control, the game controller and the headphones follow this one gate.
+    private var drivesFreely: Bool {
+        TeleopOwnership.drivesFreely(session)
     }
 
     /// The injected hub, else the shared one — never in a capture, which must not read
@@ -98,6 +102,11 @@ struct ControllerScreen: View {
                 Section {
                     ReachyErrorRow(setupError, retry: start)
                 }
+            }
+            // Above the pad for the reason the setup error is: it says why every control
+            // below is inert. The asleep banner already speaks for a sleeping robot.
+            if session.isAwake, let caption = ownership.caption(session, namesUndecidedApp: true) {
+                standDownSection(caption)
             }
             Group {
                 Section {
@@ -165,26 +174,44 @@ struct ControllerScreen: View {
                     Button(.reachy("Reset to neutral")) { driver.reset() }
                 }
             }
-            .disabled(!session.isAwake)
+            .disabled(!drivesFreely)
         }
         .formStyle(.grouped)
         .navigationTitle(.reachy("Controller"))
+        // A game controller and a followed head drive without a touch on the screen.
+        .keepsScreenAwake(session.isAwake)
         // The controller drives this pad exactly when a thumb could: the controls
-        // below are disabled while the robot sleeps, and so is the controller.
-        .gamepadTeleop(driver, priority: .screen, standDown: standDown, isActive: session.isAwake, hub: gamepad)
-        .onAppear { start() }
+        // below are disabled while the robot sleeps or stands down, and so is the controller.
+        .gamepadTeleop(driver, priority: .screen, standDown: standDown, isActive: drivesFreely, hub: gamepad)
+        .onAppear {
+            start()
+            // Opening the screen over an app that holds the robot asks at once.
+            if !previewMode {
+                ownership.ask(session)
+            }
+        }
         // Above the pad over the camera when both are on screen, the same order the game
         // controller keeps. Leaving the screen gives the head to that pad, still on.
-        .headphoneTeleop(driver, priority: .screen, isActive: headTrackingDrives, hub: headTracking)
+        .headphoneTeleop(driver, priority: .screen, isActive: drivesFreely, hub: headTracking)
+        .teleopTakeOverDialog(ownership, session: session)
         // A take starts and ends under a thumb that is on the pad rather than on the
         // button, so the moment is felt rather than watched.
         .sensoryFeedback(trigger: recorder.isRecording) { _, isRecording in
             isRecording ? .start : .stop
         }
-        .onChange(of: session.isAwake) { _, awake in
-            // Targets accumulated while asleep would be replayed as one jump.
-            if awake {
-                driver.reset()
+        // A wake, a move, a parking or an app left the head somewhere else, so the
+        // screen starts again from where it is (neutral when that cannot be read).
+        .onChange(of: drivesFreely) { _, drives in
+            if drives {
+                Task { await driver.readopt() }
+            } else {
+                driver.hold()
+                // The stand-down disables Stop recording too, and the sampler would go on
+                // adding frames of a head nobody drives. So the take ends here, as on
+                // leaving the screen, and not in a preview, for the same reason.
+                if !previewMode {
+                    recorder.endRecording(named: Self.defaultName(for: recorder.recordings.count))
+                }
             }
         }
         .onDisappear {
@@ -196,7 +223,19 @@ struct ControllerScreen: View {
             if !previewMode {
                 recorder.endRecording(named: Self.defaultName(for: recorder.recordings.count))
             }
+            // Hands the visit back, which parks the robot once no other surface drives it.
             driver.stop()
+        }
+    }
+
+    /// Why the controls are off, and the way back to them when an app holds the robot.
+    private func standDownSection(_ caption: String) -> some View {
+        Section {
+            Text(caption)
+                .foregroundStyle(.secondary)
+            if session.teleopMayDrive, !ownership.isTakingOver, TeleopOwnership.app(holding: session) != nil {
+                Button(.reachy("Stop the app")) { ownership.ask(session) }
+            }
         }
     }
 
@@ -285,7 +324,7 @@ struct ControllerScreen: View {
     private func start() {
         guard !previewMode else { return }
         do {
-            try driver.start { try session.makeTeleop() }
+            try driver.start({ try session.makeTeleop() }, session: session)
         } catch {
             setupError = RobotSession.describe(error)
         }

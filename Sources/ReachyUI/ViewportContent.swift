@@ -25,6 +25,9 @@ struct ViewportContent: View {
     /// Travels beside `makeTeleop` and is `nil` in the same places: only the host that
     /// offers a joystick has anything to hand the head over from.
     var standDown: TeleopStandDown?
+    /// The robot behind the picture, for the stopped camera's caption: whether an app
+    /// took the robot's media, and which app. Both hosts have one; a preview may not.
+    var robot: RobotSession?
 
     var body: some View {
         if let setupError = model.setupError {
@@ -47,7 +50,7 @@ struct ViewportContent: View {
                 }
             case .camera:
                 if let session = model.cameraSession {
-                    CameraViewport(session: session, makeTeleop: makeTeleop, standDown: standDown)
+                    CameraViewport(session: session, makeTeleop: makeTeleop, standDown: standDown, robot: robot)
                 } else {
                     ViewportStatus.loading("Connecting…", progress: nil)
                 }
@@ -88,8 +91,13 @@ struct TeleopPadCluster: View {
     var headphones: HeadphoneTeleop?
 
     @State private var driver: TeleopDriver
+    /// Read nothing on construction, so a default is safe here (`AGENTS.md`, TN3211).
+    @State private var ownership = TeleopOwnership()
     @Environment(\.reachyPreviewMode) private var previewMode
     @Environment(\.headTrackingMayDrive) private var headTrackingMayDrive
+    /// The robot behind the picture, from `ViewportView`. Nil in a preview that hands
+    /// in none, and then the pad drives as it always did.
+    @Environment(\.teleopSession) private var session
 
     init(
         isVisible: Bool,
@@ -109,40 +117,95 @@ struct TeleopPadCluster: View {
         headphones ?? (previewMode ? nil : .shared)
     }
 
+    /// Why the pad stands down, or nil while a touch may drive. An app that holds the
+    /// robot is named only after a Cancel: until then a touch is what asks.
+    private var standDownCaption: String? {
+        session.flatMap { ownership.caption($0, namesUndecidedApp: false) }
+    }
+
+    /// What the game controller and the headphones follow: they take the robot from
+    /// nobody, so an app that holds it keeps it until a touch has asked.
+    private var drivesFreely: Bool {
+        session.map(TeleopOwnership.drivesFreely) ?? true
+    }
+
     var body: some View {
         ZStack {
             if isVisible {
-                HStack(spacing: Space.md) {
-                    // Each button is a conditional child of its own, so a capture with
-                    // neither lays the pad out exactly as before they existed.
-                    headTrackingButton
-                    recenterButton
-                    JoystickPad(mapping: driver.mapping) { deflection in
-                        driver.apply(deflection)
-                        standDown?()
+                // A stack of one while the pad may drive, so a capture without the
+                // caption lays the pad out exactly as before it existed.
+                VStack(alignment: .trailing, spacing: Space.sm) {
+                    if let standDownCaption {
+                        standDownLabel(standDownCaption)
                     }
-                    .frame(width: 140, height: 140)
-                    // Two writers on one target fight every frame.
-                    .disabled(headphonesHub?.drives(driver) == true)
-                    // On the same chrome as the buttons beside it: over a camera
-                    // frame the pad's own quaternary fill was invisible, and a knob
-                    // floating over the picture read as a stray dot.
-                    .padding(Space.sm)
-                    .reachySurface(.chrome, in: .circle)
+                    HStack(spacing: Space.md) {
+                        // Each button is a conditional child of its own, so a capture with
+                        // neither lays the pad out exactly as before they existed.
+                        headTrackingButton
+                        recenterButton
+                        JoystickPad(mapping: driver.mapping) { deflection in
+                            // With an app on the robot the first touch asks, and moves
+                            // nothing until the reader has answered.
+                            guard ownership.mayDrive(session) else { return }
+                            driver.apply(deflection)
+                            standDown?()
+                        }
+                        .frame(width: 140, height: 140)
+                        // Two writers on one target fight every frame, and a move or a
+                        // power change has the head already.
+                        .disabled(headphonesHub?.drives(driver) == true || standDownCaption != nil)
+                        // On the same chrome as the buttons beside it: over a camera
+                        // frame the pad's own quaternary fill was invisible, and a knob
+                        // floating over the picture read as a stray dot.
+                        .padding(Space.sm)
+                        .reachySurface(.chrome, in: .circle)
+                    }
                 }
+                // On the pad and not on the cluster: a pad hidden under a picture that
+                // does not stream would hold its visit, and no parking could follow.
+                .onAppear { connectTeleop() }
+                // Hands the visit back, which parks the robot once no other surface drives it.
+                .onDisappear { driver.stop() }
                 .padding()
                 .animation(Motion.stateChange, value: driver.isBodyTurned)
+                .animation(Motion.stateChange, value: standDownCaption)
             }
         }
         // Below the Controller screen when both are on screen — an iPad under a
         // sidebar shows the two at once — so a controller never drives two drivers.
-        .gamepadTeleop(driver, priority: .overlay, standDown: standDown, isActive: isVisible)
+        .gamepadTeleop(driver, priority: .overlay, standDown: standDown, isActive: isVisible && drivesFreely)
         // The same order for a head: the Controller screen outranks this pad, and leaving
         // it hands the head here, so a reader can follow with their head and watch the
         // picture at once.
-        .headphoneTeleop(driver, priority: .overlay, isActive: isVisible && headTrackingMayDrive, hub: headphones)
-        .onAppear { connectTeleop() }
-        .onDisappear { driver.stop() }
+        .headphoneTeleop(
+            driver,
+            priority: .overlay,
+            isActive: isVisible && headTrackingMayDrive && drivesFreely,
+            hub: headphones
+        )
+        // A move, a wake or an app left the head somewhere else.
+        .onChange(of: drivesFreely) { _, drives in
+            if drives {
+                Task { await driver.readopt() }
+            } else {
+                driver.hold()
+            }
+        }
+        .teleopTakeOverDialog(ownership, session: session)
+    }
+
+    /// One short line over the pad, on the chrome the buttons sit on, so it reads over
+    /// any picture. A rounded rectangle rather than the hearing badge's capsule, because
+    /// a power sentence wraps on a portrait phone.
+    private func standDownLabel(_ caption: String) -> some View {
+        Text(caption)
+            .font(Typography.status)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.trailing)
+            .padding(.horizontal, Space.md)
+            .padding(.vertical, Space.sm)
+            .reachySurface(.chrome, in: Radius.rect(Radius.md))
+            .transition(.opacity)
     }
 
     /// Offered only once the body is actually turned — at neutral there is nothing
@@ -158,6 +221,7 @@ struct TeleopPadCluster: View {
     private var recenterButton: some View {
         if driver.isBodyTurned {
             Button {
+                guard ownership.mayDrive(session) else { return }
                 driver.reset()
             } label: {
                 Label(.reachy("Reset to neutral"), systemImage: "arrow.counterclockwise")
@@ -165,6 +229,7 @@ struct TeleopPadCluster: View {
             }
             .buttonStyle(ViewportControlButtonStyle())
             .help(Text(.reachy("Reset to neutral")))
+            .disabled(standDownCaption != nil)
             .transition(.scale.combined(with: .opacity))
         }
     }
@@ -197,9 +262,15 @@ struct TeleopPadCluster: View {
         #endif
     }
 
+    /// With the robot's session the driver starts from the robot's own pose and holds a
+    /// visit, so leaving parks the robot; without one it starts as it always did.
     private func connectTeleop() {
         guard !previewMode else { return }
-        try? driver.start(makeTeleop)
+        if let session {
+            try? driver.start(makeTeleop, session: session)
+        } else {
+            try? driver.start(makeTeleop)
+        }
     }
 }
 

@@ -279,8 +279,11 @@ extension RobotSession {
     /// - an asleep robot's `goto` travels nowhere, motors being disabled — the
     ///   reason parking is already skipped after a recorded move;
     /// - a robot that has started something else owns the one move slot;
-    /// - a remote session has no `goto` at all, `RemoteRobotConnection` leaving it
-    ///   to the throwing default in `RobotAPIClient`.
+    /// - a remote session is left alone. The relay does carry a `goto` —
+    ///   `RemoteRobotConnection.gotoNeutral` sends `goto_target`, and the parking after
+    ///   a recorded move and after a teleop visit both use it — but this guard is
+    ///   older than that command, and no relayed run of an app ending has measured
+    ///   what the daemon does there. Widening it is a change of behaviour of its own.
     private func returnToBase(client: any RobotAPIClient) async {
         guard isAwake, !isRemote, moveActivity == nil, let moves = client as? any MovePlaybackClient else { return }
         _ = await recentre(client: moves)

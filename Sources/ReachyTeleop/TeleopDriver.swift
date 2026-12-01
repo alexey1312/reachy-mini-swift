@@ -28,8 +28,14 @@ public final class TeleopDriver {
     /// orientation pre-multiplied by `Rz(body)`. It stays exact only while `x` and `y`
     /// are zero — they are world-frame too, and driving them would need `Rz(bodyYaw)`
     /// applied to the pair. `z` is on the yaw axis and so is invariant.
+    /// After `adopt(_:)` the channel holds the robot's `x` and `y` while this keeps
+    /// them at zero, until the first push walks the two back.
     public private(set) var target: TeleopTarget {
-        didSet { push() }
+        didSet {
+            if !isAdopting {
+                push()
+            }
+        }
     }
 
     public let mapping: JoystickMapping
@@ -54,31 +60,22 @@ public final class TeleopDriver {
         abs(target.bodyYaw) > Self.turnedThreshold
     }
 
-    /// The URDF's `yaw_body` limit, which is what the daemon clamps `body_yaw` to.
-    ///
-    /// Mirrored here **not** as a safety limit — those stay in the daemon (project
-    /// rule 2) — but because the head's world yaw is computed from this number: a body
-    /// yaw the daemon silently truncates would leave the head cocked by exactly the
-    /// truncation, which is the bug this file exists to fix. It was ±180°, and on a
-    /// real robot that was clipped to about ±105° anyway: the daemon also clamps body
-    /// yaw so `|head_yaw − body_yaw| ≤ 65°`, and this app used to send a head held at
-    /// −40° forever. Composing the head makes that difference `|relativeHeadYaw|`,
-    /// which never exceeds `mapping.headAngle`, so the relative clamp stays inert and
-    /// the whole ±160° is reachable.
-    public static let bodyYawLimit = 160.0 * .pi / 180
-
-    /// The height and antenna sliders' ranges, which a game controller's held buttons
-    /// integrate inside (`steer`). Comfortable ranges rather than safety limits — the
-    /// daemon clamps anyway (project rule 2) — but an integral it truncated would wind
-    /// up: hold "up" for ten seconds and the opposite button would then spend ten
-    /// seconds bringing the head back from somewhere it never went.
-    public nonisolated static let heightLimit = 0.03
-    public nonisolated static let antennaLimit = 150.0 * .pi / 180
+    /// Whether a push reached an open channel since `start`, which decides whether
+    /// leaving parks the robot (`RobotSession.endTeleop`). `adopt(_:)` moves nothing.
+    public private(set) var hasDriven = false
 
     private static let turnedThreshold = 0.5 * .pi / 180
     private static let tick = Duration.milliseconds(20)
     private var client: (any TeleopChannel)?
+    /// `stop()` waits for it, so a `connect()` after the `disconnect()` opens no socket.
+    private var startup: Task<Void, Never>?
     private var rotationTask: Task<Void, Never>?
+    /// Counts the writes of `target`, so a pose read before a gesture is not adopted
+    /// after it (`adopt(from:)`).
+    private var revision = 0
+    private var isAdopting = false
+    /// The session driven and the visit held there, from `start(_:session:)` to `stop()`.
+    private var visit: (session: RobotSession, visit: TeleopVisit)?
 
     public init(
         target: TeleopTarget = TeleopTarget(),
@@ -96,15 +93,97 @@ public final class TeleopDriver {
     /// to dial, and the channel that carries the targets is the peer connection the
     /// session is already on. Smoothing, the rotation ticker and the slider bindings
     /// are the same either way — they are about the gesture, not the transport.
+    ///
+    /// The channel starts from this driver's own target, not from neutral, so a driver
+    /// back on screen does not walk the head out of neutral to where it already is.
     public func start(_ makeChannel: () throws -> any TeleopChannel) throws {
         guard client == nil else { return }
         let client = try makeChannel()
         self.client = client
+        hasDriven = false
         let limiter = limiter
-        Task {
+        let seed = target
+        startup = Task {
+            await client.adopt(seed)
+            guard !Task.isCancelled else { return }
             await client.connect()
             await client.setLimiter(limiter)
         }
+    }
+
+    /// `start(_:)` for a surface that sees the robot's session, which is every surface
+    /// outside a preview: it also starts from the robot's own pose, and claims a teleop
+    /// visit, so the robot is parked once the last surface lets go.
+    ///
+    /// A gesture that lands before the pose arrives wins, because the robot has
+    /// already followed it; then nothing is adopted (`adopt(from:)`).
+    public func start(_ makeChannel: () throws -> any TeleopChannel, session: RobotSession) throws {
+        guard client == nil else { return }
+        try start(makeChannel)
+        visit = (session, session.beginTeleop())
+        Task { await adopt(from: session.currentPose) }
+    }
+
+    /// Starts from `pose`, the robot's own, with nothing sent: the target becomes the
+    /// pose and the channel takes it as both its goal and the pose it last sent, so the
+    /// first deflection moves the head from there rather than from neutral.
+    ///
+    /// The head's own angle is the difference of the two world-frame yaws, as `init`
+    /// seeds it. `x` and `y` stay at zero here, because this type never drives them,
+    /// and the channel takes the measured pair, so the first push walks them back.
+    public func adopt(_ pose: TeleopTarget) {
+        stopRotation()
+        var held = pose
+        held.x = 0
+        held.y = 0
+        isAdopting = true
+        target = held
+        isAdopting = false
+        relativeHeadYaw = held.yaw - held.bodyYaw
+        let client = client
+        Task { await client?.adopt(pose) }
+    }
+
+    /// Reads a pose and adopts it, unless the target was written while the read was in
+    /// flight — the robot has followed that write, so the pose read before it is stale.
+    /// Answers whether it adopted.
+    @discardableResult
+    public func adopt(from read: @MainActor () async -> TeleopTarget?) async -> Bool {
+        let before = revision
+        guard let pose = await read(), revision == before, client != nil else { return false }
+        adopt(pose)
+        return true
+    }
+
+    /// Starts again from where the robot is, after something other than this driver
+    /// moved it: a move, a wake, an app, a parking. The surfaces call it when they may
+    /// drive again.
+    ///
+    /// Back to neutral when the pose cannot be read, as the surfaces did on a wake
+    /// before. That reset is not this visit's driving.
+    public func readopt() async {
+        guard let session = visit?.session else { return }
+        let before = revision
+        let pose = await session.currentPose()
+        guard revision == before, client != nil else { return }
+        if let pose {
+            adopt(pose)
+        } else {
+            let drove = hasDriven
+            reset()
+            hasDriven = drove
+        }
+    }
+
+    /// Stands down when a move, an app or a power change takes the robot. A control
+    /// disabled under a thumb ends its drag with no end event, so the ticker went on
+    /// turning the body. The channel stops at its last pose, and a pose read in flight
+    /// is dropped, not adopted or reset; `readopt()` reads it again after the hold.
+    public func hold() {
+        revision += 1
+        stopRotation()
+        let client = client
+        Task { await client?.hold() }
     }
 
     /// How fast the emitted pose chases `target`. The default is tuned for a thumb;
@@ -120,11 +199,23 @@ public final class TeleopDriver {
         Task { await client?.setLimiter(limiter) }
     }
 
+    /// Closes the channel, and hands back a visit `start(_:session:)` claimed, which
+    /// parks the robot once no other surface drives it and this visit moved the head.
     public func stop() {
         stopRotation()
         let client = client
         self.client = nil
-        Task { await client?.disconnect() }
+        let startup = startup
+        self.startup = nil
+        startup?.cancel()
+        Task {
+            await startup?.value
+            await client?.disconnect()
+        }
+        guard let visit else { return }
+        self.visit = nil
+        let drove = hasDriven
+        Task { await visit.session.endTeleop(visit.visit, drove: drove) }
     }
 
     /// Head follows the deflection; past the rotation zone the body starts turning.
@@ -292,7 +383,9 @@ public final class TeleopDriver {
     }
 
     private func push() {
+        revision += 1
         guard let client else { return }
+        hasDriven = true
         let target = target
         Task { await client.send(target) }
     }
