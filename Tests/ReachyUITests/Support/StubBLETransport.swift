@@ -61,6 +61,12 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
         values[.availableCommands] = availableCommands
     }
 
+    /// The robot this stub is: change it between two connects to stand in for another one.
+    var hardwareID: String? {
+        get { lock.withLock { values[.hardwareID] } }
+        set { lock.withLock { values[.hardwareID] = newValue } }
+    }
+
     var writtenCommands: [String] {
         lock.withLock { writes }
     }
