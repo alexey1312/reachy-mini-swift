@@ -1,3 +1,4 @@
+import ReachyKit
 import ReachyMedia
 import ReachyTeleop
 @testable import ReachyUI
@@ -145,6 +146,19 @@ import SwiftUI
                     makeTeleop: PreviewScene.teleopFactory,
                     headphones: .preview(status: .following)
                 )
+            }
+    }
+}
+
+// The pad stands down while a move plays: inert, with the reason above it. It reads the robot
+// from the environment, as it does under `ViewportView`; every preview above hands it none.
+#Preview("Camera — pad standing down") {
+    let session = RobotSession.preview(moveActivity: .playing(.preview(move: "happy_dance")))
+    PreviewScene.pane {
+        CameraViewport(session: .preview(.streaming))
+            .overlay(alignment: .bottomTrailing) {
+                TeleopPadCluster(isVisible: true, makeTeleop: PreviewScene.teleopFactory)
+                    .environment(\.teleopSession, session)
             }
     }
 }

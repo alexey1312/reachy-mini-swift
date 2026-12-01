@@ -200,6 +200,10 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   cancelled — `playMove` does exactly that — or fail, and the phase has to end when the task does. It is also skipped
   in three places on purpose: between two dances (it would run beside the second), after a stop the daemon rejected
   (the move is still running), and while the robot is asleep (motors disabled, so the task travels nowhere).
+  - **The end of a teleop visit parks through the same `recentre`** (`RobotSession+TeleopParking.swift`),
+    by way of the public `returnToNeutral()`, over the LAN and the relay alike.
+    `teleopParkingSkip` refuses it during a power transition, under a running app, while asleep, under a move,
+    and when no surface moved the head. `Sources/ReachyUI/AGENTS.md` ("Who holds the head") has the rest.
 - **`RobotSession.swift` is at SwiftLint's file and type limits.** Recorded moves moved out to
   `RobotSession+Moves.swift` when adding parking crossed both at once. New session behaviour belongs in a
   `RobotSession+<Feature>.swift`, not in the class body.

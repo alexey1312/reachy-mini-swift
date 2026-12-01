@@ -755,9 +755,10 @@ It is a spike: everything here is tested except the signs and the feel, which ne
   On and off belong to the hub, so they survive a change of screen,
   and a hand-over keeps the reference, so the next surface starts from the same straight ahead.
   The surface that loses the head gets it back at neutral.
-- **The pad over the picture sees no robot session**, so `ViewportView` publishes the gate it needs
+- **The pad over the picture has no robot session of its own**, so `ViewportView` publishes the gate it needs
   as `\.headTrackingMayDrive`: awake, and no power transition under way.
   Anywhere else it is false, and nothing claims the headphones.
+  It also publishes the session itself as `\.teleopSession`, for the reasons in "Who holds the head" below.
   The pad carries a "Follow my head" button beside it,
   absent where the device cannot read headphones and after a refusal,
   because only the Controller screen's section can say why and open Settings.
@@ -801,8 +802,9 @@ It is a spike: everything here is tested except the signs and the feel, which ne
   `HeadphoneMotionMapping` assumes a right-handed frame with its vertical axis up.
   A wrong sign shows at once on the robot, and it is one number to flip.
 - **It drives only while a thumb could, and never during a wake.**
-  `ControllerScreen.headTrackingDrives` adds `powerTransition == nil` to the game controller's gate,
-  because a stream of targets just after the motors come on can take the daemon down (pollen-robotics/reachy_mini#1430).
+  The Controller screen's controls, its game controller and its headphones all follow one gate,
+  `TeleopOwnership.drivesFreely`: awake, no move and no power change, and no app holding the robot.
+  A stream of targets just after the motors come on can take the daemon down (pollen-robotics/reachy_mini#1430).
 - **Every way out puts the head back** — a lost claim, a switch-off, Recentre,
   and silence for `HeadphoneTeleop.staleAfter`, because an AirPod that leaves an ear stops the readings with no event.
   A head that was never followed is not put back: the pad may have a thumb on it.
@@ -820,6 +822,78 @@ It is a spike: everything here is tested except the signs and the feel, which ne
   four `Controller —` previews hand in the states they show,
   and `Camera — head tracking offered` and `— following a head` hand the pad a hub, off and on.
   `Controller — following a head` also hands in a reading, so its references show the live line.
+
+## Who holds the head
+
+`TeleopOwnership.swift` here, `RobotSession+Teleop.swift` and `RobotSession+TeleopParking.swift` in ReachyKit,
+and `TeleopDriver.adopt` in ReachyTeleop.
+A review against Pollen's app found four gaps, and each one is a rule now.
+
+- **A surface starts from where the robot is, not from neutral.**
+  Each pacer used to start at `TeleopTarget()`, so a head left turned by a move jumped to neutral at the first touch.
+  `TeleopDriver.start(_:session:)` reads `RobotSession.currentPose()` once and adopts it:
+  the target becomes the pose, and the channel takes it as its goal and as the pose it last sent,
+  so the first tick sends nothing (`TeleopChannel.adopt`).
+  The reading's head yaw is world yaw already, because the daemon measures the head from the base;
+  the driver takes the head's own angle out as `yaw − bodyYaw`, as `init` does.
+  A gesture that lands before the pose arrives wins, because the robot has already followed it.
+  Nil keeps the old neutral start.
+- **The LAN read is not `fullState()`.**
+  The daemon stamps `/api/state/full` with microseconds, and the generated client's ISO 8601 transcoder refuses them,
+  the trap `probeBackendReady` names.
+  `RobotConnection.stateFrame()` decodes the same body through `JSONCodec.daemon` into `RobotStateFrame`.
+- **A surface stands down while a move plays, a power change runs, or the robot parks** (`RobotSession.teleopHold`).
+  The daemon ignores every target during a move, so a pad that moved would only pretend.
+  The controls go inert under one line that says why, in the words the Moves strip and the power rows already use
+  (`TeleopHold.caption`, in ReachyTeleop so the TV app shares it).
+  When the gate opens again the surface reads the pose again (`TeleopDriver.readopt()`),
+  because the move left the head somewhere else; a pose it cannot read falls back to the old reset to neutral.
+- **Standing down also stops what is already moving** (`TeleopDriver.hold()`).
+  A control disabled under a thumb cancels its drag with no end,
+  so the knob stays off centre and the rotation ticker went on turning the body.
+  A slider that jumped also leaves seconds of walk in the pacer.
+  `hold()` stops the ticker, sets the channel's goal to the pose it last sent (`TeleopChannel.hold`),
+  and drops a pose read in flight, so no reset goes out under a sleep.
+  The Controller screen also ends a take that is recording,
+  because the stand-down disables its Stop recording button.
+- **The pad over the picture reads the session from the environment, not a flag.**
+  It asks the session four questions: may it drive and why not, from where, who holds the robot,
+  and whether to park on the way out.
+  A `\.teleopMayDrive` flag beside it would be a second answer to the first question.
+  With no session — a preview, or a host that publishes none — the pad drives as it always did.
+- **Leaving parks the robot, once, when the last surface lets go** (`RobotSession.endTeleop`).
+  Pollen's app parks the head when its controller closes.
+  A visit opens at `start(_:session:)` and closes at `stop()`.
+  The pad over the picture opens it while the pad is on screen, not while the picture is:
+  a pad hidden under a camera that does not stream held its visit, and nothing parked.
+  The robot parks only after the last visit closes and `teleopHandOverGrace` (1 s) passes with no new one,
+  because pushing the Controller screen over the camera's pad ends one visit around the moment the next one begins,
+  and SwiftUI does not promise the order.
+  Only the visit that closed last may park, and a new connection forgets every visit,
+  so an earlier grace does not park under a later visit or on another robot.
+  A visit that drove marks the robot, so the screen that follows a pad still parks for what the pad did.
+  Nothing parks while a power transition runs, an app holds the robot (the app and the daemon's idle reset own the head),
+  the robot sleeps, a move holds the slot, or no visit moved the head.
+  Each skip is a test in `RobotSessionTeleopParkingTests`, checked by deleting its guard.
+- **A surface asks before it takes the robot from an app** (`Stop <app>?`).
+  The Controller screen asks as it opens, and the pad over the picture at the first touch, which moves nothing.
+  Confirm calls `RobotSession.takeRobotFromApp(named:)`, which waits until the daemon stops naming the app,
+  and gives up a wake this session made for the app:
+  without that, the parking after the stop puts the robot to sleep under the pad the reader asked to drive.
+  It reads the daemon first and stops nothing when another app replaced the one the dialog named,
+  because the daemon's stop names no app.
+  A stop that fails keeps the wake's promise, because the app still runs.
+  A failed stop's caption belongs to its own app, so a replacement app can still be asked about.
+  Cancel leaves the surface inert with a caption naming the app, and it does not ask again for that app.
+  The Controller screen keeps a Stop the app button under that caption, so a Cancel is not a dead end.
+  The game controller and the headphones never take the robot from an app: only a touch asks.
+  The dialog captures as nothing, so `TeleopOwnershipTests` holds its copy and its answers.
+- **A daemon from 1.10 to 1.13 on the LAN puts the robot to sleep after a requested stop**
+  (`daemonParksAfterRequestedStop`), so on those robots Confirm ends in a sleep the surfaces stand down for.
+  From 1.14.0 a stop leaves the robot awake at zero.
+- **Covered by references:** `Controller — a move is playing`, `Controller — app running`
+  (the screen under the question and after a Cancel) and `Camera — pad standing down`.
+  Not covered: the dialog itself, the re-read after a move, and the park, which are temporal.
 
 ## visionOS
 

@@ -263,6 +263,8 @@ public final class RobotSession {
     /// Whether this session woke the robot for the app now running, and whether a
     /// restart is in flight. Lives in `RobotSession+AppLifecycle`.
     var appLifecycle = AppLifecycleState()
+    /// The teleop surfaces driving the robot now. Lives in `RobotSession+Teleop`.
+    var teleopVisits = TeleopVisits()
     /// The daemon answers `hf-auth/status` by running `whoami` against the Hub, so
     /// this is held for the connection too. Lives in `RobotSession+HFAuth`.
     var hfAccountCache: HFAuthStatus?
@@ -321,6 +323,9 @@ public final class RobotSession {
         // A wake performed for an app names *this* robot, and the next connection
         // may be a different one. Nothing is owed across that boundary.
         appLifecycle = AppLifecycleState()
+        // The same for a parking: a visit that closed on the last robot must not
+        // park the next one when its grace runs out.
+        teleopVisits = TeleopVisits()
         moveCache = [:]
         moveIndexTakenAt = nil
         appCatalogueCache = nil

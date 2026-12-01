@@ -26014,6 +26014,35 @@
         }
       }
     },
+    "The app controls the robot. Stop it to drive the robot from here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App steuert den Roboter. Stoppe sie, um den Roboter von hier aus zu steuern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app controla el robot. Detenla para manejar el robot desde aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app contrôle le robot. Arrêtez-la pour piloter le robot d'ici."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Роботом управляет приложение. Остановите его, чтобы управлять роботом отсюда."
+          }
+        }
+      }
+    },
     "Offline": {
       "extractionState": "manual",
       "localizations": {

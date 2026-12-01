@@ -84,14 +84,18 @@ struct TVDriveScreen: View {
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            // Hands the visit back, which parks the robot if this screen moved its head.
             driver.stop()
             camera?.stop()
             camera = nil
         }
-        .onChange(of: session.isAwake) { _, awake in
-            // Targets accumulated while asleep would be replayed as one jump.
-            if awake {
-                driver.reset()
+        // A wake, a move or a parking left the head somewhere else, so the controller
+        // starts again from where it is (neutral when that cannot be read).
+        .onChange(of: drives) { _, drives in
+            if drives {
+                Task { await driver.readopt() }
+            } else {
+                driver.hold()
             }
         }
         .gamepadTeleop(driver, priority: .screen, standDown: nil, isActive: drives)
@@ -104,9 +108,11 @@ struct TVDriveScreen: View {
     }
 
     /// Never during a wake: a stream of targets just after the motors come on can take
-    /// the daemon down (pollen-robotics/reachy_mini#1430), which is the phone's gate too.
+    /// the daemon down (pollen-robotics/reachy_mini#1430). Never during a move either,
+    /// which the daemon would ignore the targets of. The phone's gate, without its app
+    /// half: the TV offers no way to stop an app, so it does not ask to.
     private var drives: Bool {
-        session.isAwake && session.powerTransition == nil
+        session.isAwake && session.teleopMayDrive
     }
 
     /// Only while there is a picture to watch or a robot to drive. A camera error over
@@ -119,6 +125,9 @@ struct TVDriveScreen: View {
         VStack(alignment: .leading, spacing: Space.lg) {
             if !session.isAwake {
                 Label(.reachy("Robot is asleep"), systemImage: "moon.zzz")
+            } else if let hold = session.teleopHold {
+                // Why the controller does nothing now, in the phone's words.
+                Label(hold.caption, systemImage: "pause.circle")
             }
             if let setupError {
                 Text(setupError)
@@ -266,7 +275,8 @@ struct TVDriveScreen: View {
 
     private func start() {
         do {
-            try driver.start { try session.makeTeleop() }
+            // From the robot's own pose, and holding a visit so that leaving parks it.
+            try driver.start({ try session.makeTeleop() }, session: session)
         } catch {
             setupError = RobotSession.describe(error)
         }
