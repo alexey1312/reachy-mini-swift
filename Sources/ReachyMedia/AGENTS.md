@@ -116,7 +116,7 @@ integration is three types with one direction of trust:
   `track.isEnabled = isMicEnabled`, so a call rides a renegotiation out. `RootCallLifecycle` in
   ReachyUI owns that predicate.
   `.stalled` ends a call the way `.failed` does:
-  the session has spent its two attempts, and a LAN probe a minute later is nothing a call can wait for.
+  the session has spent its two attempts, and a probe up to a minute later is nothing a call can wait for.
   **Known remainder: `.failed` is not only a stream that died.** `CameraSession.accept()` sets it
   on its own renegotiation path when the peer cannot be built or a description is refused, and
   over the relay `CentralSignalingTransport` yields `.failed` for every refusal and every refused token
@@ -217,8 +217,59 @@ it is the phase that waits.
   The quick retry used to send it, and so took the camera back about 15 s after an app let go of it;
   a probe would do the same on its own schedule.
   `CameraSessionNegotiationTests` counts the asks through `MediaAcquiring`.
-  Over the relay there is no probe:
-  each would be an ask to central that nobody made, against a service that rate-limits asks.
+- **Over the relay `.stalled` probes three times, and then it gives up** (`CameraSession+Recovery.swift`).
+  Each probe is one ask to central, and central rate-limits asks, so the relay cannot probe for ever as the LAN does.
+  The waits are the LAN's, 15, 30 and 60 s, and `relayProbeLimit` is 3.
+  A probe that finds no robot on central asks nothing and spends nothing.
+  The carrier answers `.waitingForProducer`, which stops the clock,
+  and the robot's return to central is what asks for a session.
+  So the limit counts only the probes that reached a robot and did not connect.
+  A probe that the carrier fails, such as a 503 from central that restarts, is one of those:
+  it does not end the session, and Try again stays (`signalingFailed`).
+  The phase stays `.stalled`, and `recovery` tells the viewport how it stands:
+  `.reconnecting` while a probe is still to come, and `.gaveUp` when they are spent.
+  At `.gaveUp` the viewport asks for the robot to be switched off and on, which is the advice Pollen's mobile app gives.
+  Try again stays in both, and it refills the probes.
+  On the LAN `recovery` is nil, and the caption is the one it always was.
+- **`robot_stopping` is a lull, not an ending** (`RemoteSessionEnd.isRobotStopping`).
+  Daemon 1.13.0 ends every session as it stops, and the daemon comes back after an update or a restart.
+  So the session goes to `.stalled` at once and probes, with the full budget.
+  It skips the quick retry, because a daemon that is stopping answers nothing.
+  A `robot_stopping` that ends a probe spends that probe and refills nothing,
+  so a daemon that keeps restarting still reaches `.gaveUp`.
+  Every other reason stays `.failed`, and a robot that somebody took is still not tried again.
+- **`extendRecovery(for:)` lets the probes of one outage go on past the limit, until a deadline.**
+  It is for a robot that is known to be away for minutes, for example during a daemon update over the relay.
+  The probes keep their spacing, so the extension costs central at most one ask a minute.
+  The first probe that stalls after the deadline gives up as usual,
+  and a session that has already given up starts to probe again.
+  The extension ends when the stream connects or the session stops.
+  Try again keeps it, because the outage is the same.
+  On the LAN it does nothing.
+- **Back in the foreground, a relay stream that streamed when the app left is checked** (`RelayLinkUpkeep` in ReachyUI).
+  A path that died while the app was in the background reads as connected until ICE consent fails, about 30 s later.
+  So `RemoteRobotLink.confirmLink()` sends one `get_version` past the cached identity.
+  Silence for the reply budget counts as the peer's own `failed`: one quick retry, with `client_redial`.
+  A reply leaves the stream alone, also an error, and so does an ask with no verdict, such as one on a closed channel.
+  Only `.background` counts as away, and previews and the LAN do nothing.
+- **At termination a relay session hangs up with `client_stop`, within 2 s** (`hangUpBeforeTermination(within:)`).
+  Without it, daemon 1.13.0 keeps the session while its peer link looks live.
+  It then refuses the next launch as `robot_busy_local` for up to 12 s.
+  The termination holds the main thread, and the relay's token comes from `HFAccount`, which is on the main actor.
+  So the hang-up is a detached task, and the wait runs the main run loop in short slices instead of blocking it.
+  The detached hang-up is the session's `ending`, so the hang-up that `stop()` chains after it starts only when it returned.
+  Otherwise the second hang-up could take the session first, and the wait would end while the real one was still on its way.
+  Under `swift test` the main run loop does not serve the main actor.
+  So the tests hold the hang-up and its bound, and only a device can show that the token arrives in time.
+- **Every recovery step over the relay is a note in `ConnectionJournal`.**
+  The notes are each probe and its wait, the give-up, the lull, an extension, a silent link and a stream that is back.
+  The LAN writes none: its probe goes on for ever, and a note a minute would push every other incident out of the journal's fifty.
+  `CameraIncidentFeed` records one `camera-stalled` for each outage, so a probe that stalls too adds no incident.
+- **A session that heals keeps its pose and its version fresh.**
+  `RemotePoseStream` waits for the pose channel to open again after it ended, and sends `subscribe_pose` again,
+  so the 3D model moves again after a recovery on the same camera.
+  `RemoteRobotConnection` asks the version again in the first session after the channel ended,
+  because a daemon that stopped can come back updated.
 - **From daemon 1.15.0 the acquire can say that the robot's media did not start, and then nothing else is tried**
   (`.mediaDidNotStart`).
   The daemon stops a pipeline that cannot start, and stops its central relay with it.
@@ -334,6 +385,19 @@ after a call, and this entry is where to start.
   log for `stuck mid-negotiation` before blaming the client.
 - On the LAN, with the Live tab open, take the robot off Wi-Fi for longer than 30 s and bring it back:
   "Camera unavailable" turns into a picture again within about a minute, with nobody tapping Try again.
+- Over the relay, with the Live tab open, take the robot off its network for about a minute and bring it back:
+  the camera shows "Reconnecting…" or "Waiting for camera", and the picture comes back with nobody tapping Try again.
+- Over the relay, restart the robot's software (Settings › Advanced › Recovery over Bluetooth › Commands):
+  the camera shows "Reconnecting…", not "The robot is shutting down.", and the picture comes back on its own.
+- Over the relay, make the negotiation fail while the robot stays on central, for example on a network that drops UDP:
+  after three probes, a little over three minutes, the caption asks for the robot to be switched off and on.
+  Try again then starts a full set of attempts again.
+- Over the relay, put the app in the background for two minutes while the camera streams, then bring it back.
+  A dead link dials again within about 10 s, and Settings › Advanced › Diagnostics notes that the robot did not answer.
+  A live link shows no change.
+- Over the relay, quit the app while the camera streams, and open it again at once:
+  the camera connects, and the robot does not refuse it as in use.
+  This is the check that the termination's hang-up got its token from the main actor in time.
 
 Untested by design, and the reason in one line each: `RobotCallController`'s adapter needs
 callservicesd; `WebRTCDataChannel` and the audio side of `CameraSession` need a live robot on the

@@ -67,15 +67,7 @@ struct CameraViewport: View {
                 description: Text(.reachy("The robot has not registered a video stream yet."))
             )
         case .stalled:
-            // The one ending that offers a retry: the session already made its own
-            // and gave up, so the next is the reader's to ask for.
-            ContentUnavailableView {
-                Label(.reachy("Camera unavailable"), systemImage: "video.slash")
-            } description: {
-                Text(.reachy("The video connection did not finish setting up, even on a second try."))
-            } actions: {
-                Button(.reachy("Try again"), action: session.retry)
-            }
+            stalledStatus
         case .mediaDidNotStart:
             // The robot said so at once (daemon 1.15.0), and what frees the camera is on
             // the robot, so the retry is the reader's to ask for here too.
@@ -99,6 +91,49 @@ struct CameraViewport: View {
             )
         case .streaming:
             EmptyView()
+        }
+    }
+
+    /// The one ending that offers a retry: the session already made its own, so the
+    /// next is the reader's to ask for.
+    ///
+    /// **Three captions, because the session stands three ways here.** On the LAN it
+    /// probes until the robot answers, quietly, and says what it always said. Over the
+    /// relay it probes a few times (`.reconnecting`), and then it stops and asks for the
+    /// robot to be switched off and on (`.gaveUp`) — the advice Pollen's own app gives.
+    /// Try again stays in all three.
+    @ViewBuilder
+    private var stalledStatus: some View {
+        switch session.recovery {
+        case .reconnecting:
+            ContentUnavailableView {
+                Label(.reachy("Reconnecting…"), systemImage: "video.badge.ellipsis")
+            } description: {
+                Text(.reachy("The video connection does not work now. The app tries again a few times."))
+            } actions: {
+                Button(.reachy("Try again"), action: session.retry)
+            }
+        case .gaveUp:
+            ContentUnavailableView {
+                Label(.reachy("Camera unavailable"), systemImage: "video.slash")
+            } description: {
+                Text(
+                    .reachy(
+                        // swiftlint:disable:next line_length
+                        "The video connection did not come back after several tries. Switch the robot off and then on. Then try again."
+                    )
+                )
+            } actions: {
+                Button(.reachy("Try again"), action: session.retry)
+            }
+        case nil:
+            ContentUnavailableView {
+                Label(.reachy("Camera unavailable"), systemImage: "video.slash")
+            } description: {
+                Text(.reachy("The video connection did not finish setting up, even on a second try."))
+            } actions: {
+                Button(.reachy("Try again"), action: session.retry)
+            }
         }
     }
 

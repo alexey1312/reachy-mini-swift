@@ -21,6 +21,10 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
     /// Asked once and held: neither changes for the life of a session, and the
     /// status poll runs every three seconds.
     private var identityCache: (version: String, hardwareID: String)?
+    /// The channel's `endedSessions` when the cache was filled. A session that heals
+    /// after the robot stopped (`robot_stopping`) can reach a daemon that came back on
+    /// another version, so the next session asks again.
+    private var identitySession = 0
     /// What the robot can be asked to install by name, read off the Hub by this
     /// device — see `RemoteRobotConnection+Apps`.
     let catalogue: HubAppCatalogue
@@ -148,7 +152,8 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
     /// Not `private`: the startup-app verbs in `RemoteRobotConnection+AppStore` gate
     /// on the version, and an extension in a sibling file cannot see this otherwise.
     func identity() async throws -> (version: String, hardwareID: String) {
-        if let identityCache {
+        let session = await control.endedSessions
+        if let identityCache, identitySession == session {
             return identityCache
         }
         let version = try await control.perform(
@@ -163,6 +168,7 @@ public actor RemoteRobotConnection: RobotAPIClient, RobotUnlinkClient, MovePlayb
         )
         let identity = (version: version.version, hardwareID: hardware.hardwareID)
         identityCache = identity
+        identitySession = session
         await sayHello(ifAskedBy: version)
         return identity
     }

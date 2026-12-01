@@ -4,10 +4,11 @@ import ReachyTeleop
 import SwiftUI
 
 // The video layer is a Metal-backed `RTCMTLVideoView` and captures as an empty rectangle, so the
-// five phases that draw an overlay carry this screen's cover. `.streaming` is here anyway, twice:
-// its chrome is not the video and does render, and the return-to-neutral button is conditional —
-// a reference for the turned state alone could not tell it apart from a permanent one. Expect a
-// black frame with controls on it, which is exactly what is under test.
+// phases that draw an overlay carry this screen's cover — `.stalled` three times, once per caption.
+// `.streaming` is here anyway, twice: its chrome is not the video and does render, and the
+// return-to-neutral button is conditional — a reference for the turned state alone could not tell
+// it apart from a permanent one. Expect a black frame with controls on it, which is exactly what
+// is under test.
 
 #Preview("Camera — connecting") {
     PreviewScene.pane {
@@ -30,6 +31,20 @@ import SwiftUI
 #Preview("Camera — stalled") {
     PreviewScene.pane {
         CameraViewport(session: .preview(.stalled))
+    }
+}
+
+// Over the relay a stalled camera probes a few times, then gives up and asks for the robot to
+// be switched off and on. Only a relay session reaches either, so the recovery is handed in.
+#Preview("Camera — reconnecting") {
+    PreviewScene.pane {
+        CameraViewport(session: .preview(.stalled, recovery: .reconnecting))
+    }
+}
+
+#Preview("Camera — gave up") {
+    PreviewScene.pane {
+        CameraViewport(session: .preview(.stalled, recovery: .gaveUp))
     }
 }
 

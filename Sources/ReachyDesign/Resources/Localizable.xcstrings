@@ -26362,6 +26362,93 @@
         }
       }
     },
+    "Reconnecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wird wiederhergestellt…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnexion…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переподключаемся…"
+          }
+        }
+      }
+    },
+    "The video connection does not work now. The app tries again a few times.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Videoverbindung funktioniert gerade nicht. Die App versucht es noch einige Male."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión de vídeo no funciona ahora mismo. La app lo intentará de nuevo unas cuantas veces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion vidéo ne fonctionne pas pour le moment. L'app réessaie encore quelques fois."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видеосоединение сейчас не работает. Приложение попробует ещё несколько раз."
+          }
+        }
+      }
+    },
+    "The video connection did not come back after several tries. Switch the robot off and then on. Then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Videoverbindung kam auch nach mehreren Versuchen nicht zurück. Schalte den Roboter aus und wieder ein. Versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión de vídeo no ha vuelto tras varios intentos. Apaga el robot y vuelve a encenderlo. Después, inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion vidéo n'est pas revenue après plusieurs tentatives. Éteignez le robot, puis rallumez-le. Réessayez ensuite."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видеосоединение не восстановилось после нескольких попыток. Выключите робота и снова включите. Затем попробуйте снова."
+          }
+        }
+      }
+    },
     "Reachy ended the conversation and went to sleep.": {
       "extractionState": "manual",
       "localizations": {
