@@ -191,6 +191,7 @@ it is the phase that waits.
   and the producer list on the new stream asks for no second session, because `negotiate` asks only with none held.
   A 5xx or a 429 from central counts as a drop, and a 429 waits the full 8 s at once.
   A missing or refused token still ends the attempt as `.failed`, because only the person can fix it.
+  So does any other 4xx: the same stream gets the same answer, and a retry every 8 s would hide it.
   Before the offer a drop ends the attempt as it always did, because the offer goes to the stream that dropped.
   `CameraSession` has no part in this: the peer connection stays the judge.
   A peer that really dies reports `failed`, the session redials, and that cancels the stream and its wait.
@@ -231,6 +232,8 @@ it is the phase that waits.
   The carrier answers `.waitingForProducer`, which stops the clock,
   and the robot's return to central is what asks for a session.
   So the limit counts only the probes that reached a robot and did not connect.
+  A probe that the carrier fails, such as a 503 from central that restarts, is one of those:
+  it does not end the session, and Try again stays (`signalingFailed`).
   The phase stays `.stalled`, and `recovery` tells the viewport how it stands:
   `.reconnecting` while a probe is still to come, and `.gaveUp` when they are spent.
   At `.gaveUp` the viewport asks for the robot to be switched off and on, which is the advice Pollen's mobile app gives.
@@ -240,6 +243,8 @@ it is the phase that waits.
   Daemon 1.13.0 ends every session as it stops, and the daemon comes back after an update or a restart.
   So the session goes to `.stalled` at once and probes, with the full budget.
   It skips the quick retry, because a daemon that is stopping answers nothing.
+  A `robot_stopping` that ends a probe spends that probe and refills nothing,
+  so a daemon that keeps restarting still reaches `.gaveUp`.
   Every other reason stays `.failed`, and a robot that somebody took is still not tried again.
 - **`extendRecovery(for:)` lets the probes of one outage go on past the limit, until a deadline.**
   It is for a robot that is known to be away for minutes, for example during a daemon update over the relay.
@@ -260,12 +265,19 @@ it is the phase that waits.
   It then refuses the next launch as `robot_busy_local` for up to 12 s.
   The termination holds the main thread, and the relay's token comes from `HFAccount`, which is on the main actor.
   So the hang-up is a detached task, and the wait runs the main run loop in short slices instead of blocking it.
+  The detached hang-up is the session's `ending`, so the hang-up that `stop()` chains after it starts only when it returned.
+  Otherwise the second hang-up could take the session first, and the wait would end while the real one was still on its way.
   Under `swift test` the main run loop does not serve the main actor.
   So the tests hold the hang-up and its bound, and only a device can show that the token arrives in time.
 - **Every recovery step over the relay is a note in `ConnectionJournal`.**
   The notes are each probe and its wait, the give-up, the lull, an extension, a silent link and a stream that is back.
   The LAN writes none: its probe goes on for ever, and a note a minute would push every other incident out of the journal's fifty.
   `CameraIncidentFeed` records one `camera-stalled` for each outage, so a probe that stalls too adds no incident.
+- **A session that heals keeps its pose and its version fresh.**
+  `RemotePoseStream` waits for the pose channel to open again after it ended, and sends `subscribe_pose` again,
+  so the 3D model moves again after a recovery on the same camera.
+  `RemoteRobotConnection` asks the version again in the first session after the channel ended,
+  because a daemon that stopped can come back updated.
 - **From daemon 1.15.0 the acquire can say that the robot's media did not start, and then nothing else is tried**
   (`.mediaDidNotStart`).
   The daemon stops a pipeline that cannot start, and stops its central relay with it.

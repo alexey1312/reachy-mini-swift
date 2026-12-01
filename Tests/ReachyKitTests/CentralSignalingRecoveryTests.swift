@@ -145,6 +145,21 @@ struct CentralSignalingRecoveryTests {
         #expect(rig.eventStreamsOpened == 2)
     }
 
+    /// Any other 4xx is a refusal as well: the same stream gets the same answer, so
+    /// the consumer hears it rather than a retry every 8 s for as long as the peer lives.
+    @Test("a stream that central refuses with a 4xx ends the attempt")
+    func reportsAClientError() async {
+        let rig = await rig([
+            .init(statusCode: 200, lines: [Self.list, Self.offer]),
+            .init(statusCode: 410),
+        ])
+
+        let events = await collect(rig.transport)
+
+        #expect(events.last == .failed(CentralSignalingTransport.describe(.http(410))))
+        #expect(rig.eventStreamsOpened == 2)
+    }
+
     /// With nothing asked for, there is nothing to keep.
     @Test("with no session, a drop ends the attempt as before")
     func endsWithNoSession() async {

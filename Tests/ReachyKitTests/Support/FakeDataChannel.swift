@@ -39,6 +39,20 @@ final class FakeDataChannel: RemoteDataChannel, @unchecked Sendable {
         lock.unlock()
     }
 
+    /// A new peer's channel is attached: what a robot that came back after a restart gives.
+    func regainPeer() {
+        lock.lock()
+        open = true
+        lock.unlock()
+    }
+
+    /// Answers one command differently from now on: the robot after an update, say.
+    func setReply(_ reply: String, for command: String) {
+        lock.lock()
+        scripted[command] = reply
+        lock.unlock()
+    }
+
     /// Stops answering one command while leaving the channel itself available.
     /// Useful when a test needs a successful warm-up followed by a pending call.
     func removeReply(for command: String) {
