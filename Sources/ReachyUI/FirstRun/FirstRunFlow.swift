@@ -63,6 +63,8 @@ struct FirstRunFlow: View {
         NavigationStack {
             step
                 .navigationTitle(title)
+                // Every check is something to watch the robot do.
+                .keepsScreenAwake()
                 .firstRunTitleStyle()
                 .toolbar {
                     if model.step != .done {

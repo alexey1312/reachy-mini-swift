@@ -24,6 +24,8 @@ struct ConversationScreen: View {
     var body: some View {
         content
             .navigationTitle(.reachy("Conversation"))
+            // A transcript is read while the robot talks, with no touch on the screen.
+            .keepsScreenAwake(model.isLive)
             .toolbar { toolbar }
             .reachyOverflowMenu(fallbackPlacement: .secondaryAction) { moreItems }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }

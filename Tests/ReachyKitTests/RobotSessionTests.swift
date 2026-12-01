@@ -205,6 +205,24 @@ struct RobotSessionTests {
         #expect(session.address != nil)
     }
 
+    @Test("the update reconnect stays active between attempts")
+    func updateReconnectStaysActiveBetweenAttempts() async {
+        let session = RobotSession { _ in throw URLError(.cannotConnectToHost) }
+        session.link = .lan(RobotAddress(host: "10.0.0.9"))
+        #expect(!session.isReconnectingAfterUpdate)
+
+        let reconnect = Task {
+            await session.reconnectAfterUpdate(timeout: .seconds(30), pollInterval: .milliseconds(20))
+        }
+        await waitUntil(session.robotError != nil)
+        #expect(session.robotError != nil)
+        #expect(session.isReconnectingAfterUpdate)
+
+        reconnect.cancel()
+        #expect(await reconnect.value == nil)
+        #expect(!session.isReconnectingAfterUpdate)
+    }
+
     @Test("wake enables the motors before playing the animation")
     func wakeEnablesMotorsFirst() async {
         let client = MockRobotClient(probes: [])
