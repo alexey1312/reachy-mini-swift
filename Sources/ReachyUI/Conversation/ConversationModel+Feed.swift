@@ -40,8 +40,8 @@ extension ConversationModel {
         do {
             let history = try await readHistory(session, app)
             guard !Task.isCancelled else { return }
-            keepsHistory = true
             merge(history: history)
+            keepsHistory = true
         } catch ConversationFailure.methodNotFound {
             keepsHistory = false
         } catch {}
@@ -52,26 +52,44 @@ extension ConversationModel {
     /// A line is known by its ``TranscriptEntry/sequence``, which the live frame and the
     /// recorded line share. So a line that arrived live while the history was on its way
     /// is not drawn twice, and a line that Clear removed does not come back.
+    ///
+    /// The first reading holds what was said before this screen listened. So there, a
+    /// line older than every numbered row on screen goes above all the rows on screen,
+    /// also above a message typed while the reading was on its way. A typed row has no
+    /// number to sort by.
     func merge(history: [ConversationLine]) {
         let recorded = history.compactMap { line in line.sequence.map { (sequence: $0, line: line) } }
         guard !recorded.isEmpty else { return }
         var merged = entries
         let known = Set(merged.compactMap(\.sequence))
+        let olderThanScreen = keepsHistory == true ? nil : merged.compactMap(\.sequence).min() ?? .max
+        var top = 0
         for (sequence, line) in recorded.sorted(by: { $0.sequence < $1.sequence }) {
             guard !known.contains(sequence), sequence > (clearedThrough ?? .min) else { continue }
-            let entry = TranscriptEntry(line)
-            if let index = merged.firstIndex(where: { ($0.sequence ?? .min) > sequence }) {
-                merged.insert(entry, at: index)
-            } else if let last = merged.last, !last.isFinal {
-                // A line still being heard stays last: the recorded one was said before it.
-                merged.insert(entry, at: merged.count - 1)
+            let index: Int
+            if let olderThanScreen, sequence < olderThanScreen {
+                index = top
+                top += 1
             } else {
-                merged.append(entry)
+                index = Self.insertionIndex(for: sequence, in: merged)
             }
+            merged.insert(TranscriptEntry(line), at: index)
         }
         merged = Self.withoutCutOffLines(merged)
         entries = Self.withoutFilledGaps(merged, recorded: Set(recorded.map(\.sequence)))
         trim()
+    }
+
+    /// Before the first numbered row said after the line. A line still being heard stays
+    /// last, because the recorded line was said before it.
+    static func insertionIndex(for sequence: Int, in entries: [TranscriptEntry]) -> Int {
+        if let index = entries.firstIndex(where: { ($0.sequence ?? .min) > sequence }) {
+            return index
+        }
+        if let last = entries.last, !last.isFinal {
+            return entries.count - 1
+        }
+        return entries.count
     }
 
     /// Drops a row still being heard that is not the last row.

@@ -116,6 +116,31 @@ struct ConversationHistoryTests {
         #expect(model.entries.map(\.text) == ["Hello", "Wha"])
     }
 
+    /// A message typed while the first reading was on its way has no number. What the
+    /// record holds was said before the screen listened, so it goes above that message.
+    @Test("the first reading goes above a message typed before it arrived")
+    func firstReadingGoesAboveATypedMessage() {
+        let model = model()
+        model.appendTyped("happy birthday")
+
+        model.merge(history: [line("Hello", 1), line("Hi there", 2, role: .assistant)])
+
+        #expect(model.entries.map(\.text) == ["Hello", "Hi there", "happy birthday"])
+    }
+
+    /// The answer to the typed message arrived live, with a number. The older lines
+    /// still go above the typed message, and not between it and its answer.
+    @Test("the first reading does not split a typed message from its answer")
+    func firstReadingKeepsTheAnswerBelowTheTypedMessage() {
+        let model = model()
+        model.appendTyped("happy birthday")
+        model.receive(.transcript(line("Many happy returns!", 3, role: .assistant)))
+
+        model.merge(history: [line("Hello", 1), line("Hi there", 2, role: .assistant)])
+
+        #expect(model.entries.map(\.text) == ["Hello", "Hi there", "happy birthday", "Many happy returns!"])
+    }
+
     /// The feed dropped in the middle of a sentence, and the app recorded the whole
     /// sentence while it was down. The cut-off row goes, and the sentence is drawn once.
     @Test("a row cut off by a drop goes when the record completes it")
