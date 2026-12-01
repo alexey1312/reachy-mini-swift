@@ -1946,6 +1946,8 @@ and a row on that tab that is always there.
 - **macOS has no idle timer.**
   The hub starts a `ProcessInfo` activity with `.idleDisplaySleepDisabled` there, and ends it on the last release.
 - **The TV app writes `isIdleTimerDisabled` itself**, in `TVDriveScreen`, because it does not link this target.
+  It holds the setting only while the picture streams or the controls drive the robot,
+  so a camera error over a sleeping robot does not keep the screen saver away.
 - **No reference covers this, and none can.**
   The setting draws nothing.
   `ScreenAwakeTests` holds the hub's arithmetic and the modifier's gate.
