@@ -60,6 +60,11 @@ extension RobotSession {
     /// screen's news, and `MovesModel` is what puts it on screen.
     public func playMove(dataset: String, move: String) async throws {
         guard let client = movesClient else { throw ReachyKitError.movesUnavailable }
+        // One play at a time across every screen: the Moves list and the emotion
+        // wheel each start one, and two that both found the floor clear ran together.
+        guard !isStartingMove else { throw ReachyKitError.moveBusy }
+        isStartingMove = true
+        defer { isStartingMove = false }
         // Whatever the robot is doing has to be off the daemon's task list before
         // the new move is asked for. Before 1.14.0 the daemon does not refuse a play
         // over a running move — both run, and both write the head target — and from
@@ -340,6 +345,32 @@ extension RobotSession {
         case .stopping:
             // `stopMove` owns this one and is awaiting the daemon's reply.
             break
+        }
+    }
+}
+
+/// What the daemon's move slot holds, for the screens that draw it.
+public extension RobotSession {
+    var currentMove: MovePlayback? {
+        moveActivity?.playback
+    }
+
+    var isStoppingMove: Bool {
+        if case .stopping = moveActivity {
+            true
+        } else {
+            false
+        }
+    }
+
+    /// The robot is walking back to its zero pose. Nothing to stop, and the
+    /// library is briefly unavailable — the daemon would run a play issued now
+    /// beside the parking, and the two would fight over the head.
+    var isRecentring: Bool {
+        if case .recentring = moveActivity {
+            true
+        } else {
+            false
         }
     }
 }

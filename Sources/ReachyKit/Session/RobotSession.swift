@@ -169,30 +169,9 @@ public final class RobotSession {
     /// attempt is held to. A test replaces it with a store on a suite of its own, because
     /// `--parallel` connects other sessions against the shared one at the same time.
     var knownRobots = KnownRobots.store
+    /// True from a `playMove` call until the daemon answered it (`RobotSession+Moves`).
+    public internal(set) var isStartingMove = false
     public internal(set) var moveActivity: MoveActivity?
-
-    public var currentMove: MovePlayback? {
-        moveActivity?.playback
-    }
-
-    public var isStoppingMove: Bool {
-        if case .stopping = moveActivity {
-            true
-        } else {
-            false
-        }
-    }
-
-    /// The robot is walking back to its zero pose. Nothing to stop, and the
-    /// library is briefly unavailable — the daemon would run a play issued now
-    /// beside the parking, and the two would fight over the head.
-    public var isRecentring: Bool {
-        if case .recentring = moveActivity {
-            true
-        } else {
-            false
-        }
-    }
 
     /// The app holding the robot, as the daemon last reported it — raw, including
     /// the states the widget snapshot filters out. A dock has to be able to say
