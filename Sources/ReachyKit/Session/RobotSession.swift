@@ -224,7 +224,7 @@ public final class RobotSession {
 
     let configuration: Configuration
     var client: (any RobotAPIClient)?
-    var connectionAttemptID = UUID()
+    package internal(set) var connectionAttemptID = UUID()
     /// Read through `isReconnectingAfterUpdate` (`RobotSession+Update`).
     var updateReconnectCount = 0
 

@@ -1912,6 +1912,22 @@ and `PreviewScene.conversationVoices` hands an app with none of the three unless
 so the references taken before them show only the two pickers.
 `docs/privacy.md` says what the memory is and where it lives.
 
+**"Talk to Reachy" on the Robot tab is one tap to a conversation** (`RobotTalkSection`, `TalkModel`).
+The order of its steps is `ConversationLaunch` in ReachyKit, so a later Shortcut and the tests share it:
+attach to a conversation that holds the robot, refuse when another app holds it,
+clear an app that ended in `error` (once only, because a slot that stays taken is the daemon's `stopping` wedge),
+start over an app that is `done`, which the daemon allows and which it refuses to stop,
+install the conversation app when the robot does not list it, then start it.
+**It never stops another app.** Taking the robot from an app somebody started is not a tap's decision,
+so the caption names the app and the reader stops it from the dock.
+The install goes through the shell's `AppInstallModel`, so the Apps tab shows the same job and its log.
+The relay before daemon 1.13 cannot list what is installed, so the start goes first there,
+and a refusal that says the app is not installed is what starts the install (`apps.install` by name).
+The screen opens as soon as the app holds the robot, and `ConversationScreen` waits for the voice backend itself.
+The section needs `canControlConversation` and `canControlRunningApp`, so a robot on 1.9.x and the in-app simulator have none.
+Not measured: whether a fresh install of conversation app 1.2.0 runs on a daemon below 1.11.0,
+because the app's own venv asks for `reachy-mini>=1.11.0`.
+
 **`conversation.say` is not text-to-speech and the copy may not imply it is.** The app
 injects the text as a user message and answers it; the words are never read out and never
 return as a transcript line. The control is "Type to Reachy", and the client appends its
