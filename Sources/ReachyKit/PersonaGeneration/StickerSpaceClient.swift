@@ -99,8 +99,8 @@ public struct StickerSpaceClient: Sendable {
     /// the model picks from the voices the robot can speak with.
     public func writePersona(idea: String, voices: [String]) async throws -> GeneratedPersona {
         guard let url = url(path: "/api/chat/completions") else { throw Failure.http(-1) }
-        // Up to three models, each with the Space's 60 s budget, and a fallback in between.
-        var request = URLRequest(url: url, timeoutInterval: 90)
+        // Allow 60 seconds for each of three providers and one retry without a schema.
+        var request = URLRequest(url: url, timeoutInterval: 300)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONCodec.web.encode(Self.personaRequest(idea: idea, voices: voices))

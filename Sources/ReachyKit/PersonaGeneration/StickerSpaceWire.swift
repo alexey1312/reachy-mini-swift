@@ -149,7 +149,7 @@ extension StickerSpaceClient {
                 if let string = try? container.decode(String.self) {
                     text = string
                 } else if let parts = try? container.decode([Part].self) {
-                    text = parts.compactMap(\.text).first { !$0.isEmpty }
+                    text = parts.compactMap(\.text).joined()
                 } else {
                     text = nil
                 }

@@ -281,6 +281,7 @@ extension StickerSpaceClientTests {
         #expect(persona.instructions == "## IDENTITY\nYou are a chef. Use {braces} freely.")
 
         let request = try #require(StubURLProtocol.requests(for: session).first)
+        #expect(request.timeoutInterval >= 240)
         #expect(!request.httpShouldHandleCookies)
         #expect(!StickerSpaceClient.sharedSession.configuration.httpShouldSetCookies)
         #expect(StickerSpaceClient.sharedSession.configuration.httpCookieStorage == nil)
@@ -295,6 +296,16 @@ extension StickerSpaceClientTests {
         let schema = try #require((format["json_schema"] as? [String: Any])?["schema"] as? [String: Any])
         let voice = try #require((schema["properties"] as? [String: Any])?["voice"] as? [String: Any])
         #expect(voice["enum"] as? [String] == ["alloy", "coral"])
+    }
+
+    @Test("the client joins text parts in order")
+    func multipartText() async throws {
+        let body = #"""
+        {"choices":[{"message":{"content":[{"text":"{\"instructions\":\"Be "},{"type":"image"},{"text":"kind.\"}"}]}}]}
+        """#
+        let (client, _) = makeClient(["/api/chat/completions": .init(statusCode: 200, json: body)])
+        let persona = try await client.writePersona(idea: "kind", voices: [])
+        #expect(persona.instructions == "Be kind.")
     }
 
     @Test("a robot with no voices is asked for none")
