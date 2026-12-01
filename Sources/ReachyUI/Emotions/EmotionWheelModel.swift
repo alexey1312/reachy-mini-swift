@@ -18,7 +18,6 @@ final class EmotionWheelModel {
     /// The move this screen asked for last. The robot may have finished it since:
     /// nothing reports the end of a move but the session's own poll.
     private(set) var lastPlayed: String?
-    private(set) var startingMove = false
     private(set) var failure: String?
 
     private let read: Read
@@ -46,7 +45,7 @@ final class EmotionWheelModel {
     }
 
     func playsAreEnabled(_ session: RobotSession) -> Bool {
-        !startingMove && MovesModel.robotTakesAPlay(session)
+        MovesModel.robotTakesAPlay(session)
     }
 
     func load(session: RobotSession) async {
@@ -67,8 +66,6 @@ final class EmotionWheelModel {
 
     func play(move: String, session: RobotSession) async {
         guard playsAreEnabled(session) else { return }
-        startingMove = true
-        defer { startingMove = false }
         do {
             try await play(session, move)
             lastPlayed = move

@@ -60,6 +60,11 @@ extension RobotSession {
     /// screen's news, and `MovesModel` is what puts it on screen.
     public func playMove(dataset: String, move: String) async throws {
         guard let client = movesClient else { throw ReachyKitError.movesUnavailable }
+        // One play at a time across every screen: the Moves list and the emotion
+        // wheel each start one, and two that both found the floor clear ran together.
+        guard !isStartingMove else { throw ReachyKitError.moveBusy }
+        isStartingMove = true
+        defer { isStartingMove = false }
         // Whatever the robot is doing has to be off the daemon's task list before
         // the new move is asked for. Before 1.14.0 the daemon does not refuse a play
         // over a running move — both run, and both write the head target — and from

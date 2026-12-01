@@ -169,6 +169,8 @@ public final class RobotSession {
     /// attempt is held to. A test replaces it with a store on a suite of its own, because
     /// `--parallel` connects other sessions against the shared one at the same time.
     var knownRobots = KnownRobots.store
+    /// True from a `playMove` call until the daemon answered it (`RobotSession+Moves`).
+    public internal(set) var isStartingMove = false
     public internal(set) var moveActivity: MoveActivity?
 
     public var currentMove: MovePlayback? {

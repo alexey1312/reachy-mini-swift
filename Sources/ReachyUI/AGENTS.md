@@ -366,6 +366,8 @@ Shared SwiftUI views for all platforms (macOS/iPadOS/iOS). Depends on ReachyKit 
   and that no stem in the table is dead.
   A tap plays one move of the cell at random, through the move slot the Moves screen uses,
   so the gate is the same one (`MovesModel.robotTakesAPlay`).
+  A play waiting for the daemon is the session's (`RobotSession.isStartingMove`), not a screen's:
+  with a flag on each screen, a play from the wheel and one from the list both found the floor clear.
   Each cell is a button with its sector as its hit shape, so VoiceOver reads it as a family and a strength.
   The entry is a toolbar item on the Moves screen, beside the soundboard's, and it moved every `Moves —` reference.
 - **`.unreachable` belongs to the shell, not the gate.** Only `.idle` and `.connecting` show the gate. A network blip

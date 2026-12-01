@@ -6,7 +6,7 @@ import Testing
 
 /// The wheel's grouping of Pollen's emotions library, and the model that plays it.
 @MainActor
-@Suite("Emotion wheel")
+@Suite("Emotion wheel", .timeLimit(.minutes(1)))
 struct EmotionWheelTests {
     private static let library = EmotionWheelModel.previewMoves
 
@@ -90,5 +90,34 @@ struct EmotionWheelTests {
 
         #expect(model.failure != nil)
         #expect(model.lastPlayed == nil)
+    }
+
+    @Test("both screens refuse another play until the robot answers")
+    func pendingPlayBlocksBothScreens() async {
+        var resume: CheckedContinuation<Void, Never>?
+        let client = MovesUIClient { move in
+            if move == "yes1" {
+                await withCheckedContinuation { resume = $0 }
+            }
+        }
+        let session = RobotSession.preview(client: client)
+        defer { session.disconnect() }
+        let wheel = EmotionWheelModel()
+        let moves = MovesModel()
+        let first = Task { await wheel.play(move: "yes1", session: session) }
+        await waitUntil("the robot receives the first play") { resume != nil }
+
+        #expect(!moves.rowsAreEnabled(session))
+        #expect(!EmotionWheelModel().playsAreEnabled(session))
+        await moves.play("other", session: session)
+        await #expect(throws: ReachyKitError.moveBusy) {
+            try await session.playMove(dataset: EmotionCatalogue.dataset, move: "another")
+        }
+        #expect(client.played.isEmpty)
+
+        resume?.resume()
+        await first.value
+        #expect(client.played.map(\.1) == ["yes1"])
+        #expect(moves.rowsAreEnabled(session))
     }
 }
