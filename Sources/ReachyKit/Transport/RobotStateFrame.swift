@@ -41,7 +41,12 @@ public struct RobotStateFrame: Sendable, Equatable, Decodable {
     /// Seven values: `[body_yaw, stewart_1 ... stewart_6]`. Absent unless the
     /// stream was opened with `StateStreamOptions.headJoints`.
     public let headJoints: [Double]?
-    /// Two values, `(left, right)`, radians.
+    /// Two values, radians, in the order a target sends them: `[right, left]`.
+    ///
+    /// The daemon's own docstring says `(left, right)`, and the readings disagree:
+    /// a robot at rest reads about `[-0.19, 0.19]`, the pose the zero `goto` sends as
+    /// right −0.17 and left +0.17, and the simulator reports `[antennaRight,
+    /// antennaLeft]`. `RobotJointState.resolve` and `TeleopTarget(pose:)` read it so.
     public let antennas: [Double]?
     public let headPose: HeadPose?
     /// Twenty-one values, and only from a Placo-backed daemon.

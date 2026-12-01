@@ -8,6 +8,9 @@ import SwiftUI
 /// a daemon before 1.10.0 cannot take a beta (`RobotSession.refusesPreReleaseUpdates`),
 /// while `DaemonUpdateScreen` — which only a daemon below 1.9.0 ever reaches — kept
 /// offering one to every robot it was shown to (#153).
+///
+/// The relay closes it too: its first version sends stable releases only
+/// (`RobotSession.offersPreReleaseUpdates`).
 struct PreReleaseToggle: View {
     let session: RobotSession
     let model: SystemUpdateModel?
@@ -20,9 +23,9 @@ struct PreReleaseToggle: View {
         // session asks the stable question either way.
         Toggle(
             .reachy("Include pre-release versions"),
-            isOn: session.refusesPreReleaseUpdates ? .constant(false) : $preRelease
+            isOn: session.offersPreReleaseUpdates ? $preRelease : .constant(false)
         )
-        .disabled((model?.isBusy ?? true) || session.refusesPreReleaseUpdates)
+        .disabled((model?.isBusy ?? true) || !session.offersPreReleaseUpdates)
         .onChange(of: preRelease) { _, newValue in
             Task { await model?.check(preRelease: newValue) }
         }
@@ -34,7 +37,9 @@ struct PreReleaseToggle: View {
         let session: RobotSession
 
         var body: some View {
-            if session.refusesPreReleaseUpdates {
+            if session.updatesOverRelay {
+                Text(.reachy("Over the relay, the robot installs stable releases only."))
+            } else if session.refusesPreReleaseUpdates {
                 Text(.reachy(
                     // swiftlint:disable:next line_length
                     "Pre-release versions need robot software 1.10 or later. An older robot finds the wrong version and refuses to install it."

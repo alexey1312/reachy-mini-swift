@@ -240,6 +240,33 @@ struct RemoteTeleopChannelTests {
         #expect(body["body_yaw"] as? Double == 0.3)
     }
 
+    /// The relay's half of `SetTargetClientTests.adoptSendsNothing`.
+    @Test("the first tick after adopt sends nothing")
+    func adoptSendsNothing() async {
+        let (teleop, spy) = teleop(limiter: TargetSlewLimiter())
+
+        await teleop.adopt(TeleopTarget(roll: 0.1, yaw: 0.8, bodyYaw: 0.6, antennaLeft: 0.3))
+        await teleop.tick()
+
+        #expect(spy.sent.isEmpty)
+    }
+
+    /// From neutral the first 100 ms tick moves the body 12° (`slewLimitsAStep`), about
+    /// 0.21 rad; from the adopted 1 rad it lands between 1 and the goal.
+    @Test("a goal after adopt is walked to from the adopted pose")
+    func walksFromTheAdoptedPose() async throws {
+        let (teleop, spy) = teleop(tickInterval: .milliseconds(100), limiter: TargetSlewLimiter())
+
+        await teleop.adopt(TeleopTarget(bodyYaw: 1.0))
+        await teleop.send(TeleopTarget(bodyYaw: 1.1))
+        await teleop.tick()
+
+        let body = try object(#require(spy.sent.first))
+        let sent = try #require(body["body_yaw"] as? Double)
+        #expect(sent > 1.0)
+        #expect(sent < 1.1)
+    }
+
     /// This pacer rides a channel the peer connection opened long before a
     /// joystick existed. Disconnecting stops the pacer, not the shared channel.
     @Test("connecting and disconnecting leave the shared channel alone")

@@ -103,4 +103,41 @@ struct StoredFormatTests {
         #expect(!json.contains(#""runningApp":"#))
         #expect(!json.contains(#""runningAppName":"#))
     }
+
+    /// The robots central listed, per Hugging Face account (`RelayRobotStore`). Pinned
+    /// from the first build that writes it, so a later change to `.stored` or to the
+    /// field names fails here instead of emptying every device's offline list.
+    @Test("a relay robot record in the shape this build writes still decodes")
+    func decodesARelayRobotBook() throws {
+        let written = #"{"alice":[{"schema":1,"hardwareID":"a1b2","name":"Kitchen","lastSeen":776000000}]}"#
+
+        let book = try JSONCodec.stored.decode([String: [RelayRobotRecord]].self, from: Data(written.utf8))
+
+        let record = try #require(book["alice"]?.first)
+        // The literal `1`, for the reason the catalogue record above gives.
+        #expect(record.schema == 1)
+        #expect(record.hardwareID == "a1b2")
+        #expect(record.name == "Kitchen")
+        #expect(record.lastSeen == Date(timeIntervalSinceReferenceDate: 776_000_000))
+    }
+
+    @Test("and one written now is still that shape")
+    func writesTheSameRelayRobotShape() throws {
+        let book = ["alice": [
+            RelayRobotRecord(
+                schema: 1,
+                hardwareID: "a1b2",
+                name: "Kitchen",
+                lastSeen: Date(timeIntervalSinceReferenceDate: 776_000_000)
+            ),
+        ]]
+
+        let json = try #require(String(bytes: JSONCodec.stored.encode(book), encoding: .utf8))
+
+        #expect(json.hasPrefix(#"{"alice":["#))
+        #expect(json.contains(#""schema":1"#))
+        #expect(json.contains(#""hardwareID":"a1b2""#))
+        #expect(json.contains(#""name":"Kitchen""#))
+        #expect(json.contains(#""lastSeen":776000000"#))
+    }
 }

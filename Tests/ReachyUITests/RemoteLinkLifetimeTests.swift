@@ -33,21 +33,42 @@ struct RemoteLinkLifetimeTests {
         }
     }
 
+    /// A robot that only a reflash or the desktop app can bring up to date leaves
+    /// nothing for the link to carry.
     @Test("terminal remote phases release the relay link")
     func releasesAfterTerminalPhases() {
-        let update = DaemonUpdateRequirement(
+        let flasher = DaemonUpdateRequirement(
             reported: "1.8.0",
             minimum: "1.9.0",
-            canSelfUpdate: true
+            canSelfUpdate: false,
+            needsFlasher: true
         )
+        let lite = DaemonUpdateRequirement(reported: "1.8.0", minimum: "1.9.0", canSelfUpdate: false)
         let phases: [RobotSession.ConnectionPhase] = [
             .idle,
-            .connecting(.needsDaemonUpdate(identity, update)),
+            .connecting(.needsDaemonUpdate(identity, flasher)),
+            .connecting(.needsDaemonUpdate(identity, lite)),
             .connecting(.failed(.backend, message: "offline")),
         ]
 
         for phase in phases {
             #expect(!RemoteLinkLifetime.shouldKeepAlive(isRemote: true, phase: phase))
         }
+    }
+
+    /// A Wireless on daemon 1.8.2 or later updates over the link's own data channel, so
+    /// the gate keeps the link while the update runs and while the robot restarts.
+    @Test("the update gate keeps the relay link for a robot that can update itself")
+    func retainsBehindTheUpdateGate() {
+        let update = DaemonUpdateRequirement(reported: "1.8.4", minimum: "1.9.0", canSelfUpdate: true)
+
+        #expect(RemoteLinkLifetime.shouldKeepAlive(
+            isRemote: true,
+            phase: .connecting(.needsDaemonUpdate(identity, update))
+        ))
+        #expect(!RemoteLinkLifetime.shouldKeepAlive(
+            isRemote: false,
+            phase: .connecting(.needsDaemonUpdate(identity, update))
+        ))
     }
 }

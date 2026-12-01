@@ -18,15 +18,23 @@ struct RobotScreen: View {
     /// `init`: this screen is rebuilt on every status poll, and each rebuild would
     /// otherwise construct an `SSHFileSystem` for `@State` to throw away.
     @State private var health: RobotHealthModel?
+    /// The one-tap conversation. Nil hides the section, which is what a preview of the
+    /// screen alone gets.
+    private let talk: TalkModel?
+    private let conversation: ConversationModel?
 
     @Environment(\.reachyPreviewMode) private var previewMode
 
     init(
         session: RobotSession,
         health: RobotHealthModel? = nil,
-        powerOff: RobotPowerOffModel? = nil
+        powerOff: RobotPowerOffModel? = nil,
+        talk: TalkModel? = nil,
+        conversation: ConversationModel? = nil
     ) {
         self.session = session
+        self.talk = talk
+        self.conversation = conversation
         _health = State(initialValue: health)
         _powerOff = State(initialValue: powerOff ?? RobotPowerOffModel())
     }
@@ -47,6 +55,9 @@ struct RobotScreen: View {
                 }
             }
             controlSection
+            if let talk, let conversation, offersTalk {
+                RobotTalkSection(session: session, talk: talk, conversation: conversation)
+            }
             identitySection
             if let error = session.robotError {
                 // No retry beside it: the Link row above reconnects on its own, and a
@@ -126,6 +137,12 @@ struct RobotScreen: View {
             robot: robot,
             host: session.address?.host ?? ""
         )
+    }
+
+    /// The conversation needs the app relay (daemon 1.10.0) and a link that can start
+    /// apps. A robot on 1.9.x gets the update card in Settings instead.
+    private var offersTalk: Bool {
+        session.canControlConversation && session.canControlRunningApp
     }
 
     private var identity: RobotIdentity? {

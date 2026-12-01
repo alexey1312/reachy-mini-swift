@@ -23,12 +23,16 @@ struct ConnectGate: View {
                 session: session,
                 progress: progress,
                 showRemoteRobots: { router.showsRemoteRobots = true },
-                showPermissions: { router.showsPermissions = true }
+                showPermissions: { router.showsPermissions = true },
+                showHelp: { router.showsHelp = true }
             )
             .readablePage()
             .navigationTitle(.reachy("Connect"))
             .hfAccountToolbar(isPresented: $router.showsAccount)
         }
+        // The update screen held the display on, and the first reconnect attempt
+        // replaces it. The robot can take two minutes to come back.
+        .keepsScreenAwake(session.isReconnectingAfterUpdate)
     }
 }
 

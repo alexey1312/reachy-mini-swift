@@ -11,8 +11,9 @@ struct LogExport: Transferable, Sendable {
     let totalCount: Int
     let filterSummary: String?
 
-    /// UTC so exports from different machines sort together.
-    private static let stamp: Date.ISO8601FormatStyle = .iso8601
+    /// UTC so exports from different machines sort together. Not `private`:
+    /// `IncidentJournalExport` names its files with the same stamp.
+    static let stamp: Date.ISO8601FormatStyle = .iso8601
         .year().month().day()
         .dateSeparator(.omitted)
         .dateTimeSeparator(.standard)

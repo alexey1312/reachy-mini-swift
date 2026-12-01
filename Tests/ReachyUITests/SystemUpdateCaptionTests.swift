@@ -1,4 +1,6 @@
+import Foundation
 import ReachyDesign
+import ReachyKit
 @testable import ReachyUI
 import Testing
 
@@ -114,6 +116,39 @@ struct SystemUpdateCaptionTests {
                     value: String(localized: .reachy("1.10.0 → 1.11.0"))
                 )
         )
+    }
+
+    /// The gate's footer: what to do, for each kind of robot below this app's floor. The
+    /// Flasher's page is linked for a Wireless too old for `start_update`, and for no other.
+    @Test("the gate names the remedy the robot has")
+    func remedyFollowsTheRobot() {
+        let selfUpdate = SystemUpdateCaption.remedy(
+            for: DaemonUpdateRequirement(reported: "1.8.4", minimum: "1.9.0", canSelfUpdate: true)
+        )
+        let flasher = SystemUpdateCaption.remedy(
+            for: DaemonUpdateRequirement(reported: "1.8.1", minimum: "1.9.0", canSelfUpdate: false, needsFlasher: true)
+        )
+        let lite = SystemUpdateCaption.remedy(
+            for: DaemonUpdateRequirement(reported: "1.8.1", minimum: "1.9.0", canSelfUpdate: false)
+        )
+
+        #expect(selfUpdate.link == nil)
+        #expect(selfUpdate.sentence.contains("downloads the update itself"))
+        #expect(flasher.link == URL(string: "https://pollen-robotics.com/reachy-mini/flasher/"))
+        #expect(flasher.sentence.contains("Reachy Mini Flasher"))
+        // The LAN updates such a robot with no reset, so the sentence names it first.
+        #expect(flasher.sentence.contains("same network as the robot"))
+        #expect(lite.link == nil)
+        #expect(lite.sentence.contains("over USB"))
+        #expect(Set([selfUpdate.sentence, flasher.sentence, lite.sentence]).count == 3)
+    }
+
+    /// The Flasher's page is on Pollen's site, over HTTPS, and nothing else is opened from here.
+    @Test("the Flasher's page is Pollen's, over HTTPS")
+    func flasherPageIsPollens() throws {
+        let url = try #require(SystemUpdateCaption.flasherURL)
+        #expect(url.scheme == "https")
+        #expect(url.host == "pollen-robotics.com")
     }
 
     private func text(of row: SystemUpdateCaption.Row) -> String {

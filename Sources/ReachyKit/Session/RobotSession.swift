@@ -173,29 +173,6 @@ public final class RobotSession {
     public internal(set) var isStartingMove = false
     public internal(set) var moveActivity: MoveActivity?
 
-    public var currentMove: MovePlayback? {
-        moveActivity?.playback
-    }
-
-    public var isStoppingMove: Bool {
-        if case .stopping = moveActivity {
-            true
-        } else {
-            false
-        }
-    }
-
-    /// The robot is walking back to its zero pose. Nothing to stop, and the
-    /// library is briefly unavailable — the daemon would run a play issued now
-    /// beside the parking, and the two would fight over the head.
-    public var isRecentring: Bool {
-        if case .recentring = moveActivity {
-            true
-        } else {
-            false
-        }
-    }
-
     /// The app holding the robot, as the daemon last reported it — raw, including
     /// the states the widget snapshot filters out. A dock has to be able to say
     /// "stopped with an error", which is exactly what `isBusy` discards.
@@ -226,7 +203,9 @@ public final class RobotSession {
 
     let configuration: Configuration
     var client: (any RobotAPIClient)?
-    var connectionAttemptID = UUID()
+    package internal(set) var connectionAttemptID = UUID()
+    /// Read through `isReconnectingAfterUpdate` (`RobotSession+Update`).
+    var updateReconnectCount = 0
 
     /// Not `private`: `connect(to:)` lives in `RobotSession+Connect.swift`, like
     /// the rest of the connection protocol.
@@ -263,6 +242,8 @@ public final class RobotSession {
     /// Whether this session woke the robot for the app now running, and whether a
     /// restart is in flight. Lives in `RobotSession+AppLifecycle`.
     var appLifecycle = AppLifecycleState()
+    /// The teleop surfaces driving the robot now. Lives in `RobotSession+Teleop`.
+    var teleopVisits = TeleopVisits()
     /// The daemon answers `hf-auth/status` by running `whoami` against the Hub, so
     /// this is held for the connection too. Lives in `RobotSession+HFAuth`.
     var hfAccountCache: HFAuthStatus?
@@ -321,6 +302,9 @@ public final class RobotSession {
         // A wake performed for an app names *this* robot, and the next connection
         // may be a different one. Nothing is owed across that boundary.
         appLifecycle = AppLifecycleState()
+        // The same for a parking: a visit that closed on the last robot must not
+        // park the next one when its grace runs out.
+        teleopVisits = TeleopVisits()
         moveCache = [:]
         moveIndexTakenAt = nil
         appCatalogueCache = nil
