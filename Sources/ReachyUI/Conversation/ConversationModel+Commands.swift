@@ -30,6 +30,9 @@ extension ConversationModel {
         while !Task.isCancelled {
             do {
                 let status = try await readStatus(session, app)
+                // A reading that was on its way when the app ended the conversation
+                // says nothing about now. The ending outranks it.
+                guard !hasEndedItself else { return }
                 backend = status
                 if isStartingUp(status) {
                     phase = .preparing
@@ -37,10 +40,11 @@ extension ConversationModel {
                     continue
                 }
                 isMicrophoneMuted = try await readMicrophone(session, app)
+                guard !hasEndedItself else { return }
                 settle(with: status)
                 return
             } catch {
-                guard !Task.isCancelled, keepWaiting(after: error) else { return }
+                guard !Task.isCancelled, !hasEndedItself, keepWaiting(after: error) else { return }
                 try? await Task.sleep(for: configuration.retryInterval)
             }
         }

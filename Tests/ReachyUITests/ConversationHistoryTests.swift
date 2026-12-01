@@ -4,7 +4,8 @@ import ReachyKit
 import Testing
 
 /// What conversation app 1.2.0 adds to the record: its own history of the run, read on
-/// every opening, and its word that it ended the conversation itself.
+/// every opening. Its word that it ended the conversation itself is
+/// `ConversationEndingTests`.
 @MainActor
 @Suite("Conversation history", .timeLimit(.minutes(1)))
 struct ConversationHistoryTests {
@@ -181,7 +182,7 @@ struct ConversationHistoryTests {
     func retriesALostReading() async {
         var configuration = ConversationModel.Configuration()
         configuration.retryInterval = .milliseconds(1)
-        let attempts = Count()
+        let attempts = SeamCallCount()
         let model = model(configuration: configuration, history: { _, _ in
             attempts.value += 1
             guard attempts.value > 1 else { throw ConversationFailure.timedOut }
@@ -262,7 +263,7 @@ struct ConversationHistoryTests {
     /// line before the new gap and nothing of the outage, so the gap stays.
     @Test("a reply older than a drop does not remove the drop's gap")
     func keepsAGapThatCameDuringTheReading() async {
-        let reference = ModelReference()
+        let reference = ConversationModelReference()
         let model = model(history: { _, _ in
             // The feed drops while the reply is on its way.
             reference.model?.receive(.closed)
@@ -276,98 +277,4 @@ struct ConversationHistoryTests {
 
         #expect(model.entries.map(\.kind) == [.spoken(.user), .gap])
     }
-
-    // MARK: The app ending the conversation
-
-    /// The app says so before it goes to sleep and stops, so the reader learns it before
-    /// the poll notices the app gone.
-    @Test("an ended phase closes the conversation and says why")
-    func endedBySleep() {
-        let model = model()
-        model.receive(.opened)
-        model.receive(.transcript(line("Goodnight", 1)))
-
-        model.receive(.ended(reason: "sleep"))
-
-        #expect(model.phase == .unavailable(.appStopped))
-        #expect(model.entries.last?.kind == .ended(.conversationEnded))
-        #expect(model.entries.last?.text.contains("went to sleep") == true)
-    }
-
-    /// The app's last frames arrive between its word and its exit. They must not make
-    /// the conversation look live again.
-    @Test("a frame after the ending does not bring the conversation back")
-    func staysEndedThroughLastFrames() {
-        let model = model()
-        model.receive(.opened)
-        model.receive(.ended(reason: "sleep"))
-
-        model.receive(.turn(.listening))
-        model.receive(.level(ConversationLevel(role: .assistant, rms: 0.5)))
-
-        #expect(model.phase == .unavailable(.appStopped))
-        #expect(model.turn == nil)
-        #expect(model.level == nil)
-    }
-
-    /// Over the relay a new run of the same app opens no new feed, and the poll can
-    /// miss the stop and the start. Once the app has had its time to exit, a frame is
-    /// the new run's, and it makes the conversation live.
-    @Test("an ending lapses once the app has had its time to exit")
-    func endingLapsesAfterTheExitBudget() {
-        var configuration = ConversationModel.Configuration()
-        configuration.exitBudget = 0
-        let model = model(configuration: configuration)
-        model.receive(.opened)
-        model.receive(.ended(reason: "sleep"))
-
-        model.receive(.turn(.listening))
-
-        #expect(model.turn == .listening)
-        #expect(model.phase == .live)
-    }
-
-    /// The poll then sees the app gone. The record already says where it stops.
-    @Test("the app stopping after its ending adds no second ending")
-    func oneEndingOnly() {
-        let model = model()
-        model.receive(.opened)
-        model.receive(.transcript(line("Goodnight", 1)))
-        model.receive(.ended(reason: "sleep"))
-
-        model.noteAppEnded()
-
-        #expect(model.entries.filter {
-            if case .ended = $0.kind {
-                true
-            } else {
-                false
-            }
-        }.count == 1)
-    }
-
-    /// A new run of the app opens the feed again, and that is a conversation that works.
-    @Test("a new opening after the ending lets the conversation go live")
-    func reopensAfterEnding() {
-        let model = model()
-        model.receive(.opened)
-        model.receive(.ended(reason: "sleep"))
-
-        model.receive(.opened)
-
-        #expect(model.phase == .live)
-    }
-}
-
-/// Lets a seam reach the model it was given to, for a step that has to happen while
-/// the seam runs.
-@MainActor
-private final class ModelReference {
-    var model: ConversationModel?
-}
-
-/// How many times a seam ran.
-@MainActor
-private final class Count {
-    var value = 0
 }
