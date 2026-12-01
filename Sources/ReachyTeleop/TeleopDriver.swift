@@ -67,6 +67,8 @@ public final class TeleopDriver {
     private static let turnedThreshold = 0.5 * .pi / 180
     private static let tick = Duration.milliseconds(20)
     private var client: (any TeleopChannel)?
+    /// `stop()` waits for it, so a `connect()` after the `disconnect()` opens no socket.
+    private var startup: Task<Void, Never>?
     private var rotationTask: Task<Void, Never>?
     /// Counts the writes of `target`, so a pose read before a gesture is not adopted
     /// after it (`adopt(from:)`).
@@ -101,8 +103,9 @@ public final class TeleopDriver {
         hasDriven = false
         let limiter = limiter
         let seed = target
-        Task {
+        startup = Task {
             await client.adopt(seed)
+            guard !Task.isCancelled else { return }
             await client.connect()
             await client.setLimiter(limiter)
         }
@@ -202,7 +205,13 @@ public final class TeleopDriver {
         stopRotation()
         let client = client
         self.client = nil
-        Task { await client?.disconnect() }
+        let startup = startup
+        self.startup = nil
+        startup?.cancel()
+        Task {
+            await startup?.value
+            await client?.disconnect()
+        }
         guard let visit else { return }
         self.visit = nil
         let drove = hasDriven

@@ -189,6 +189,24 @@ extension TeleopDriverTests {
         driver.stop()
     }
 
+    @Test("Closing during startup leaves the channel closed")
+    func stopDuringStartup() async throws {
+        let entered = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let channel = ChannelSpy {
+            entered.continuation.finish()
+            for await _ in release.stream {}
+        }
+        let driver = TeleopDriver()
+        try driver.start { channel }
+        for await _ in entered.stream {}
+        driver.stop()
+        release.continuation.finish()
+        await waitUntil(channel.disconnects == 1)
+        #expect(channel.disconnects == 1)
+        #expect(channel.connects == 0)
+    }
+
     /// The surface holds the driver when it stands down, as the sleep starts here.
     @Test("A failed pose read cannot reset the robot during sleep")
     func failedReadDuringSleep() async throws {
@@ -235,14 +253,35 @@ final class ChannelSpy: TeleopChannel, @unchecked Sendable {
         lock.withLock { sentTargets }
     }
 
+    private let beforeAdopt: @Sendable () async -> Void
     private var holdCount = 0
+    private var connectCount = 0
+    private var disconnectCount = 0
+
+    /// `beforeAdopt` can hold the startup inside its first step.
+    init(beforeAdopt: @escaping @Sendable () async -> Void = {}) {
+        self.beforeAdopt = beforeAdopt
+    }
 
     var holds: Int {
         lock.withLock { holdCount }
     }
 
-    func connect() async {}
-    func disconnect() async {}
+    var connects: Int {
+        lock.withLock { connectCount }
+    }
+
+    var disconnects: Int {
+        lock.withLock { disconnectCount }
+    }
+
+    func connect() async {
+        lock.withLock { connectCount += 1 }
+    }
+
+    func disconnect() async {
+        lock.withLock { disconnectCount += 1 }
+    }
 
     func hold() async {
         lock.withLock { holdCount += 1 }
@@ -255,6 +294,7 @@ final class ChannelSpy: TeleopChannel, @unchecked Sendable {
     }
 
     func adopt(_ pose: TeleopTarget) async {
+        await beforeAdopt()
         lock.withLock { adoptedPoses.append(pose) }
     }
 }
