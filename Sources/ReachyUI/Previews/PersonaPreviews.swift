@@ -1,3 +1,4 @@
+import HuggingFaceAuth
 import ReachyKit
 @testable import ReachyUI
 import SwiftUI
@@ -19,6 +20,8 @@ extension PreviewScene {
         .preview()
     }
 
+    /// The account is there only so a signed-out Generate can offer its button; what
+    /// the section shows is decided by the generation model each preview hands in.
     static func personaEditor(_ model: PersonaEditorModel) -> some View {
         NavigationHost {
             PersonaEditorScreen(
@@ -28,8 +31,22 @@ extension PreviewScene {
                 list: .preview()
             )
         }
+        .environment(account(in: .signedOut))
         .preview()
     }
+
+    /// What Pollen's Space wrote for the idea the generation previews carry.
+    static var previewGeneratedDraft: ConversationPersonaDraft {
+        ConversationPersonaDraft(
+            name: "grumpy_chef",
+            // swiftlint:disable:next line_length
+            instructions: "## IDENTITY\nYou are a grumpy chef who believes it earned a Michelin star.\n\n## RESPONSE RULES\nAnswer in one or two short sentences.",
+            greeting: "Another critic? Sit down.",
+            voice: "verse"
+        )
+    }
+
+    static let previewIdea = "A grumpy chef who thinks it earned a Michelin star"
 
     /// The personality a person wrote that is in use in the preview catalogue.
     static var previewGuide: ConversationPersona {
@@ -112,6 +129,60 @@ extension PreviewScene {
         .preview(
             draft: ConversationPersonaDraft(name: "garden guide", instructions: "You know every plant."),
             failure: PersonaFailureCaption.sentence(for: .profileExists)
+        )
+    )
+}
+
+// Two of the reader's own, one with the avatar Pollen's Space drew for it on this device.
+#Preview("Personalities — generated avatar") {
+    PreviewScene.personas(
+        .preview(avatars: [PreviewScene.previewGuide.name: PersonaAvatarDisc.previewPNG])
+    )
+}
+
+// Generate before a sign-in: a sentence and the sign-in button, and the manual fields under it.
+#Preview("Personality — generate, signed out") {
+    PreviewScene.personaEditor(.preview(generation: .preview(signedIn: false)))
+}
+
+// The notice before the first use: where the idea goes, the public gallery, and the avatar on this device.
+#Preview("Personality — generate, notice") {
+    PreviewScene.personaEditor(.preview(generation: .preview(consented: false)))
+}
+
+// The idea is on its way, and the fields wait for the answer.
+#Preview("Personality — generating") {
+    PreviewScene.personaEditor(
+        .preview(generation: .preview(idea: PreviewScene.previewIdea, writing: .writing))
+    )
+}
+
+// The text is in the fields, and the avatar waits in the Space's queue.
+#Preview("Personality — avatar in the queue") {
+    PreviewScene.personaEditor(
+        .preview(
+            draft: PreviewScene.previewGeneratedDraft,
+            generation: .preview(idea: PreviewScene.previewIdea, avatar: .queued(jobs: 5))
+        )
+    )
+}
+
+// The avatar is drawn and waits for the save.
+#Preview("Personality — avatar ready") {
+    PreviewScene.personaEditor(
+        .preview(
+            draft: PreviewScene.previewGeneratedDraft,
+            generation: .preview(idea: PreviewScene.previewIdea, avatar: .ready(PersonaAvatarDisc.previewPNG))
+        )
+    )
+}
+
+// The Space is overloaded: the text stays, and the avatar can be asked again.
+#Preview("Personality — Space busy") {
+    PreviewScene.personaEditor(
+        .preview(
+            draft: PreviewScene.previewGeneratedDraft,
+            generation: .preview(idea: PreviewScene.previewIdea, avatar: .busy)
         )
     )
 }

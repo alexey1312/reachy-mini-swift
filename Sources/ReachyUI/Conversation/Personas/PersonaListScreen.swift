@@ -1,3 +1,4 @@
+import HuggingFaceAuth
 import ReachyDesign
 import ReachyKit
 import SwiftUI
@@ -11,13 +12,14 @@ struct PersonaListScreen: View {
     let session: RobotSession
 
     @Environment(\.reachyPreviewMode) private var isPreview
+    @Environment(HFAccount.self) private var account: HFAccount?
     @State private var model: PersonaListModel
     @State private var deleting: ConversationPersona?
 
     init(app: RobotApp, session: RobotSession, model: PersonaListModel? = nil) {
         self.app = app
         self.session = session
-        _model = State(initialValue: model ?? PersonaListModel())
+        _model = State(initialValue: model ?? PersonaListModel(avatarLibrary: .shared))
     }
 
     var body: some View {
@@ -73,7 +75,7 @@ struct PersonaListScreen: View {
         } message: { _ in
             Text(.reachy("The robot forgets it, and nothing brings it back."))
         }
-        .task {
+        .task(id: session.connectedRobotID) {
             guard !isPreview else { return }
             await model.load(app: app, session: session)
         }
@@ -118,13 +120,14 @@ struct PersonaListScreen: View {
 
     @ViewBuilder
     private func row(_ persona: ConversationPersona, opening mode: PersonaEditorModel.Mode) -> some View {
+        let isInUse = model.catalogue?.current == persona.name
         if model.isLocked {
-            PersonaRow(persona: persona, isInUse: model.catalogue?.current == persona.name)
+            PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatar(named: persona.name))
         } else {
             NavigationLink {
                 editor(mode)
             } label: {
-                PersonaRow(persona: persona, isInUse: model.catalogue?.current == persona.name)
+                PersonaRow(persona: persona, isInUse: isInUse, avatar: model.avatar(named: persona.name))
             }
         }
     }
@@ -142,8 +145,28 @@ struct PersonaListScreen: View {
         PersonaEditorScreen(
             app: app,
             session: session,
-            model: PersonaEditorModel(mode: mode, currentName: model.catalogue?.current),
+            model: PersonaEditorModel(
+                mode: mode,
+                currentName: model.catalogue?.current,
+                generation: mode == .create ? generation() : nil,
+                takenNames: Set(model.userMade.map(\.bareName))
+            ),
             list: model
+        )
+    }
+
+    /// Pollen's Space for a new personality. The sign-in is read through the
+    /// account, so the editor follows it; the avatar goes to this list's store.
+    private func generation() -> PersonaGenerationModel {
+        let account = account
+        return PersonaGenerationModel(
+            signedIn: {
+                if case .signedIn = account?.state {
+                    return true
+                }
+                return false
+            },
+            destination: model.avatarLibrary.destination
         )
     }
 
@@ -159,14 +182,16 @@ struct PersonaListScreen: View {
     }
 }
 
-/// One personality: its letter, its name, and the start of its instructions.
+/// One personality: its avatar or its letter, its name, and the start of its instructions.
 struct PersonaRow: View {
     let persona: ConversationPersona
     let isInUse: Bool
+    /// The avatar Pollen's Space drew for it, when this device keeps one.
+    var avatar: Data?
 
     var body: some View {
         HStack(spacing: Space.md) {
-            MonogramDisc(text: ConversationVoiceSheet.prettified(persona.name))
+            PersonaAvatarDisc(png: avatar, name: ConversationVoiceSheet.prettified(persona.name))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(ConversationVoiceSheet.prettified(persona.name))

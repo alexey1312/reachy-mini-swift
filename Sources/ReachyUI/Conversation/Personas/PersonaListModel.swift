@@ -6,6 +6,9 @@ import ReachyKit
 /// The robot owns the list, so every change reads it again from the robot.
 /// No edit waits on this device for a robot that is away: a change that the robot
 /// did not take is reported, and the reader makes it again.
+///
+/// The one thing kept here is the avatars Pollen's Space drew, by personality
+/// (`PersonaAvatarStore`). A confirmed deletion also removes the local avatar.
 @MainActor
 @Observable
 final class PersonaListModel {
@@ -17,6 +20,11 @@ final class PersonaListModel {
     var isUnsupported = false
     var failure: String?
     var isBusy = false
+    /// The PNG of each personality this device has an avatar for, by its identifier.
+    func avatar(named name: String) -> Data? {
+        guard let robot else { return nil }
+        return avatarLibrary.image(robot: robot, name: name)
+    }
 
     private enum Retry {
         case read
@@ -28,15 +36,20 @@ final class PersonaListModel {
     private let didChange: @MainActor () async -> Void
     let read: Read
     let delete: Delete
+    let avatarLibrary: PersonaListAvatars
+    /// The robot the avatars belong to, from the last read.
+    private var robot: String?
 
     init(
         read: @escaping Read = { try await $0.conversationPersonas(for: $1) },
         delete: @escaping Delete = { try await $0.deleteConversationPersona(named: $2, for: $1) },
+        avatarLibrary: PersonaListAvatars = PersonaListAvatars(),
         didChange: @escaping @MainActor () async -> Void = {}
     ) {
         self.didChange = didChange
         self.read = read
         self.delete = delete
+        self.avatarLibrary = avatarLibrary
     }
 
     /// The ones a person wrote, which can be changed and deleted.
@@ -64,24 +77,39 @@ final class PersonaListModel {
     }
 
     func load(app: RobotApp, session: RobotSession) async {
-        guard catalogue == nil, !isUnsupported else { return }
+        guard robot != session.connectedRobotID || (catalogue == nil && !isUnsupported) else { return }
         await refresh(app: app, session: session)
     }
 
     private func refresh(app: RobotApp, session: RobotSession) async {
         failedAction = .read
-        do {
-            catalogue = try await read(session, app)
+        let robot = session.connectedRobotID
+        if self.robot != robot {
+            self.robot = robot
+            catalogue = nil
             failure = nil
+            isUnsupported = false
+        }
+        do {
+            let fresh = try await read(session, app)
+            guard session.connectedRobotID == robot else { return }
+            catalogue = fresh
+            failure = nil
+            if let robot {
+                await avatarLibrary.load(robot: robot, names: userMade.map(\.name))
+            }
         } catch ConversationFailure.methodNotFound {
+            guard session.connectedRobotID == robot else { return }
             isUnsupported = true
         } catch {
+            guard session.connectedRobotID == robot else { return }
             failure = PersonaFailureCaption.message(for: error) ?? failure
         }
     }
 
     func remove(_ persona: ConversationPersona, app: RobotApp, session: RobotSession) async {
-        guard canDelete(persona) else { return }
+        let robot = session.connectedRobotID
+        guard self.robot == robot, canDelete(persona) else { return }
         isBusy = true
         defer { isBusy = false }
         failure = nil
@@ -91,6 +119,9 @@ final class PersonaListModel {
             failure = PersonaFailureCaption.message(for: error) ?? failure
             failedAction = .delete(persona)
             return
+        }
+        if let robot {
+            await avatarLibrary.remove(robot: robot, name: persona.name)
         }
         await refresh(app: app, session: session)
         await didChange()
@@ -142,12 +173,17 @@ final class PersonaListModel {
         static func preview(
             _ catalogue: ConversationPersonaCatalogue? = .preview,
             isUnsupported: Bool = false,
-            failure: String? = nil
+            failure: String? = nil,
+            avatars: [String: Data] = [:]
         ) -> PersonaListModel {
             let model = PersonaListModel(read: { _, _ in .preview }, delete: { _, _, _ in })
             model.catalogue = catalogue
             model.isUnsupported = isUnsupported
             model.failure = failure
+            model.robot = "preview"
+            for (name, png) in avatars {
+                model.avatarLibrary.entry(robot: "preview", name: name).png = png
+            }
             return model
         }
     }
