@@ -114,7 +114,15 @@ final class ViewportModel {
     /// **In memory only, unlike `callMicVolume`.** A mute that outlived the app would
     /// open the next session silent, and that reads as a robot whose microphone broke.
     var isRobotAudioMuted = false {
-        didSet { cameraSession?.setRobotAudioMuted(isRobotAudioMuted) }
+        didSet {
+            // The relay's camera plays the robot's sound while the 3D model is up,
+            // and `cameraSession` is nil then, so the flag goes to it directly.
+            if case let .remote(camera, _) = source {
+                camera.setRobotAudioMuted(isRobotAudioMuted)
+            } else {
+                cameraSession?.setRobotAudioMuted(isRobotAudioMuted)
+            }
+        }
     }
 
     static let micVolumeKey = "callMicVolume"

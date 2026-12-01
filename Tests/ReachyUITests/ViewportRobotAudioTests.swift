@@ -63,4 +63,22 @@ struct ViewportRobotAudioTests {
         #expect(model.cameraSession === camera)
         #expect(camera.isRobotAudioMuted)
     }
+
+    /// The viewport drops its reference to the relay's camera under the 3D model, and
+    /// the camera goes on playing the robot's sound.
+    @Test("the relay camera follows the mute while the viewport shows the 3D model")
+    func muteReachesRelayInScene() {
+        let camera = CameraSession.preview(.streaming)
+        let model = ViewportModel()
+        model.setActive(true)
+        model.attach(to: .remote(camera, connection: .preview()))
+        model.setContent(.scene)
+
+        #expect(model.cameraSession == nil)
+        model.isRobotAudioMuted = true
+        #expect(camera.isRobotAudioMuted)
+        model.isRobotAudioMuted = false
+        #expect(!camera.isRobotAudioMuted)
+        model.detach()
+    }
 }
