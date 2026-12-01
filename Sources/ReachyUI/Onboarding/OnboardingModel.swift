@@ -260,7 +260,7 @@ final class OnboardingModel {
         let update = update ?? makeUpdate(session)
         self.update = update
         step = .update
-        await update.check()
+        await update.checkOrConfirm()
         if update.hasNothingToOffer, step == .update {
             step = .handoff
         }

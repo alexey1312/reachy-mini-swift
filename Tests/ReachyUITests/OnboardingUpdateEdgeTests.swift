@@ -197,6 +197,46 @@ struct OnboardingUpdateEdgeTests {
         #expect(transport.writtenCommands.count { $0.hasPrefix("UPDATE_START") } == 1)
         #expect(update.state == .finished(version: "1.15.1"))
     }
+
+    /// The new daemon restarted the Bluetooth service, and the phone was on another network
+    /// until the confirmation ran out. Asking the robot over the dropped link again cannot
+    /// confirm anything: the network can, once the phone is on the robot's network.
+    @Test("Try again after an unconfirmed install asks the network, not Bluetooth")
+    func confirmsAgainOverTheNetwork() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = [Self.installing]
+        transport.dropsLinkAtUpdateInfo = 0
+        let network = NetworkSwitch()
+        let (model, update) = try await updateStep(
+            transport,
+            probe: { _ in network.isOn ? Self.reading("1.15.1") : nil },
+            installBudget: .milliseconds(50)
+        )
+        await update.install()
+        guard case .failed = update.state else {
+            Issue.record("expected a failure, got \(update.state)")
+            return
+        }
+
+        network.isOn = true
+        await model.checkForUpdate()
+
+        #expect(update.state == .finished(version: "1.15.1"))
+        #expect(transport.writtenCommands.count { $0.hasPrefix("UPDATE_CHECK") } == 1)
+    }
+}
+
+/// Whether the phone is on the robot's network yet.
+private final class NetworkSwitch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var on = false
+
+    var isOn: Bool {
+        get { lock.withLock { on } }
+        set { lock.withLock { on = newValue } }
+    }
 }
 
 /// The time since the first call, which starts the clock.

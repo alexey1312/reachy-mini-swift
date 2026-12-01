@@ -66,6 +66,9 @@ final class OnboardingUpdateModel {
     private let configuration: Configuration
     /// Whether the robot answered the pre-release question, so the install asks the same.
     private var channel = false
+    /// The version an install started from, until the network or the robot said how the
+    /// install ended. "Try again" then asks the network, not Bluetooth.
+    private var unconfirmedFrom: String?
     private var work: Task<Void, Never>?
 
     /// - Parameter preRelease: the app-wide choice that Settings and the update gate keep
@@ -129,6 +132,20 @@ final class OnboardingUpdateModel {
         await task.value
     }
 
+    /// The check, or, after an install whose end nothing confirmed, the confirmation over
+    /// the network again. The new daemon restarts the Bluetooth service, so the link is
+    /// gone by then, and the phone may only now be on the robot's network.
+    func checkOrConfirm() async {
+        guard let previous = unconfirmedFrom else {
+            await check()
+            return
+        }
+        let deadline = ContinuousClock.now + configuration.confirmBudget
+        let task = Task { await confirm(from: previous, restartSeen: false, until: deadline) }
+        replaceWork(with: task)
+        await task.value
+    }
+
     /// Runs to a terminal state, or to the cancel.
     func install() async {
         guard case let .available(current, _) = state else { return }
@@ -182,6 +199,7 @@ final class OnboardingUpdateModel {
             fail(on: error)
             return
         }
+        unconfirmedFrom = current
         let installDeadline = ContinuousClock.now + configuration.installBudget
         let confirmBudget = configuration.confirmBudget
         switch await follow(jobID, until: installDeadline) {
@@ -253,6 +271,7 @@ final class OnboardingUpdateModel {
         switch status {
         case .failed:
             state = .failed(SystemUpdateModel.reportedFailure)
+            unconfirmedFrom = nil
             return .over
         // The restart is on its way, and the old daemon can still answer for a moment, so
         // its version does not count yet.
@@ -284,10 +303,12 @@ final class OnboardingUpdateModel {
                 answered = version
                 if !Self.isSameRelease(version, previous) {
                     state = .finished(version: version)
+                    unconfirmedFrom = nil
                     return
                 }
                 if restartSeen {
                     state = .failed(SystemUpdateModel.stillReports(version))
+                    unconfirmedFrom = nil
                     return
                 }
             }
@@ -330,41 +351,12 @@ final class OnboardingUpdateModel {
         state = .failed((error as? any LocalizedError)?.errorDescription ?? error.localizedDescription)
     }
 
-    /// Whether two spellings name one release. `UPDATE_CHECK` reads the version through the
-    /// daemon's semver conversion (`1.15.1-rc.1`), and the handshake reads the package's own
-    /// (`1.15.1rc1`), so a plain comparison sees an update that did not happen.
-    static func isSameRelease(_ lhs: String, _ rhs: String) -> Bool {
-        semver(lhs) == semver(rhs)
-    }
-
-    /// The daemon's own `_semver_version`: a PEP 440 pre-release suffix becomes a semver one.
-    private static func semver(_ version: String) -> String {
-        guard let pep440 = try? Regex(#"(\d+\.\d+\.\d+)\.?(a|b|c|rc|alpha|beta|dev)\.?(\d+)"#),
-              let match = version.wholeMatch(of: pep440),
-              let base = match.output[1].substring,
-              let kind = match.output[2].substring,
-              let number = match.output[3].substring
-        else { return version }
-        return "\(base)-\(kind).\(number)"
-    }
-
     private static var unreachable: String {
         String(
             localized: .reachy(
                 // swiftlint:disable:next line_length
                 "The app could not reach the robot over the network, so it cannot confirm the update. Make sure that this phone is on the same network as the robot."
             )
-        )
-    }
-
-    /// The same handshake that a connect makes, so the version is the one the gate reads.
-    nonisolated static let handshakeProbe: Probe = { address in
-        guard let connection = try? RobotConnection(address: address),
-              let handshake = try? await connection.handshake()
-        else { return nil }
-        return RobotVersionReading(
-            hardwareID: handshake.identity.hardwareID,
-            version: handshake.identity.daemonVersion
         )
     }
 }
