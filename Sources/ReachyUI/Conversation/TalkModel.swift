@@ -42,7 +42,7 @@ final class TalkModel {
         var readInstalled: ReadInstalled = { session in
             // The relay before daemon 1.13 cannot list what is installed.
             guard !session.isRemote || session.hasRelayAppStore else { return nil }
-            return try await session.installedApps().contains(where: \.exposesConversationRPC)
+            return try await session.installedApps(refresh: true).contains(where: \.exposesConversationRPC)
         }
 
         var readCatalogue: ReadCatalogue = { try await $0.appCatalogue() }
@@ -198,13 +198,18 @@ enum ConversationLaunchFailure: Error, Equatable {
 extension TalkModel {
     /// The install through the shell's `AppInstallModel`, so the Apps tab sees the same
     /// job and its log.
-    static func install(with model: AppInstallModel) -> Install {
+    static func install(with model: AppInstallModel, store: AppStoreModel) -> Install {
         { card in
+            let attemptID = store.session.connectionAttemptID
             guard let result = await model.perform(.install(card)) else {
                 return .failed(String(localized: AppInstallModel.busyCaption))
             }
             switch result {
-            case .succeeded: return .installed
+            case .succeeded:
+                if store.session.connectionAttemptID == attemptID, store.session.canInstallFromCatalogue {
+                    await store.reloadInstalled(session: store.session, after: result)
+                }
+                return .installed
             case .unconfirmed: return .unconfirmed
             case let .failed(_, message): return .failed(message)
             case .daemonRestarted: return .installed

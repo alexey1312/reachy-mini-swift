@@ -80,10 +80,11 @@ struct ReachyTabShell: View {
         self.remoteLink = remoteLink
         self.call = call
         self.findRobot = findRobot
-        _store = State(initialValue: AppStoreModel(session: session))
+        let store = AppStoreModel(session: session)
+        _store = State(initialValue: store)
         let install = AppInstallModel(session: session)
         _install = State(initialValue: install)
-        _talk = State(initialValue: TalkModel(install: TalkModel.install(with: install)))
+        _talk = State(initialValue: TalkModel(install: TalkModel.install(with: install, store: store)))
     }
 
     var body: some View {

@@ -199,6 +199,26 @@ struct TalkModelTests {
         #expect(client.motorWrites.isEmpty)
     }
 
+    @Test("Talk checks the installed list after another client removes the app")
+    func checksForExternalRemoval() async throws {
+        let client = StoreRobotClient()
+        client.catalogueResponse = [conversation]
+        let session = RobotSession.preview(client: client)
+        #expect(try await session.installedApps() == [conversation])
+        let card = RobotApp.preview(name: ConversationLaunch.appName)
+        client.catalogueResponse = [card]
+        var installs: [RobotApp] = []
+        var seams = TalkModel.Seams()
+        seams.start = { [conversation] _, _ in RobotAppStatus(app: conversation, state: .starting) }
+        let model = TalkModel(seams: seams) { app in
+            installs.append(app)
+            return .installed
+        }
+        await model.talk(session: session, attemptID: session.connectionAttemptID)
+        #expect(installs == [card])
+        #expect(model.phase == .ready(conversation))
+    }
+
     @Test("a second tap while one runs does nothing")
     func oneRunAtATime() async {
         let calls = Calls()
