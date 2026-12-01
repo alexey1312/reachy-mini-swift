@@ -289,6 +289,8 @@ private extension BLELink {
             pin.invalidate()
             verifiedPIN = nil
             networks = []
+            // The robot lists them only inside the PIN session, which has just ended.
+            savedNetworks = nil
             if failure == .stalePairing {
                 pairingIsStale = true
             }

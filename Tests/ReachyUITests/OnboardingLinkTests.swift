@@ -209,4 +209,19 @@ struct OnboardingLinkTests {
         #expect(model.robotHasSavedNetwork == false)
         #expect(model.canJoin == false)
     }
+
+    /// The robot lists its saved networks only inside the PIN session, which a drop ends.
+    @Test("a drop forgets which networks the robot has saved")
+    func forgetsTheSavedNetworksOnADrop() async {
+        let transport = StubBLETransport()
+        transport.savedNetworks = ["Home"]
+        let model = await unlockedModel(transport)
+        #expect(model.robotHasSavedNetwork)
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil))
+
+        await waitUntil("the saved networks are forgotten") { model.robotHasSavedNetwork == false }
+        #expect(model.canJoin == false)
+    }
 }
