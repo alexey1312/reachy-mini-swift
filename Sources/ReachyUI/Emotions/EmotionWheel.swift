@@ -81,14 +81,16 @@ struct EmotionWheel: View {
             .accessibilityHidden(true)
     }
 
-    private func centre(side: CGFloat) -> some View {
-        let diameter = side * Self.rings[.strong, default: 0.3 ... 0.5].lowerBound * 2
+    func centre(side: CGFloat) -> some View {
+        let diameter = side * Self.rings[.strong, default: 0.3 ... 0.5].lowerBound
+        // The diagonal of the label must fit inside the hole.
+        let labelSide = (diameter / sqrt(2)).rounded(.down)
         return centreText
             .font(Typography.status)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .minimumScaleFactor(0.6)
-            .frame(width: diameter * 0.8, height: diameter * 0.8)
+            .frame(width: labelSide, height: labelSide)
     }
 
     /// The move's own name: the robot's file stem, which no catalogue translates.

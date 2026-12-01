@@ -371,6 +371,7 @@ Shared SwiftUI views for all platforms (macOS/iPadOS/iOS). Depends on ReachyKit 
   The disk cache puts the library on screen first, and the robot is still asked once per visit,
   as the Moves screen asks over a warmed library.
   A load failure has a slot of its own, so a Stop that clears a play failure does not bring the spinner back.
+  The label in the centre is a square inscribed in the hole, so a long move name stays off the strongest ring.
   Each cell is a button with its sector as its hit shape, so VoiceOver reads it as a family and a strength.
   The entry is a toolbar item on the Moves screen, beside the soundboard's, and it moved every `Moves —` reference.
 - **`.unreachable` belongs to the shell, not the gate.** Only `.idle` and `.connecting` show the gate. A network blip

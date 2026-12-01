@@ -2,6 +2,7 @@ import Foundation
 import ReachyKit
 @testable import ReachyUI
 import ReachyWidgetUI
+import SwiftUI
 import Testing
 
 /// The wheel's grouping of Pollen's emotions library, and the model that plays it.
@@ -90,6 +91,19 @@ struct EmotionWheelTests {
 
         #expect(model.failure != nil)
         #expect(model.lastPlayed == nil)
+    }
+
+    @Test("the centre label fits inside the strongest ring")
+    func centreLabelFits() throws {
+        let side: CGFloat = 240
+        let wheel = EmotionWheel(
+            grouping: EmotionCatalogue.group([]), isEnabled: true,
+            lastPlayed: "a_long_recording_name", play: { _ in }
+        )
+        let image = try #require(ImageRenderer(content: wheel.centre(side: side)).cgImage)
+        let innerDiameter = side * EmotionWheel.sector(for: EmotionCell(.joy, .strong)).inner
+
+        #expect(hypot(Double(image.width), Double(image.height)) <= innerDiameter)
     }
 
     @Test("both screens refuse another play until the robot answers")
