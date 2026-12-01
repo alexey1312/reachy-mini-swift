@@ -123,7 +123,11 @@ final class PersonaGenerationModel {
 
     /// Writes a personality from the idea and starts its avatar. Nil on a failure,
     /// which leaves the editor's draft alone, and once the editor has closed.
-    func generate(voices: [String], taken: Set<String>) async -> ConversationPersonaDraft? {
+    func generate(
+        voices: [String],
+        taken: Set<String>,
+        accept: (ConversationPersonaDraft) -> Bool = { _ in true }
+    ) async -> ConversationPersonaDraft? {
         guard canGenerate else { return nil }
         let idea = idea.trimmingCharacters(in: .whitespacesAndNewlines)
         writing = .writing
@@ -135,10 +139,11 @@ final class PersonaGenerationModel {
             return nil
         }
         writing = .idle
-        guard !isAbandoned else { return nil }
+        let draft = persona.draft(voices: voices, taken: taken, idea: idea)
+        guard !isAbandoned, accept(draft) else { return nil }
         pending = nil
         startAvatar(look: persona.avatarPrompt)
-        return persona.draft(voices: voices, taken: taken, idea: idea)
+        return draft
     }
 
     func retryAvatar() {
@@ -167,6 +172,11 @@ final class PersonaGenerationModel {
     private func startAvatar(look: String) {
         drawCount += 1
         let count = drawCount
+        guard !look.isEmpty else {
+            self.look = nil
+            avatar = .none
+            return
+        }
         self.look = look
         avatar = .drawing
         let draw = draw

@@ -143,7 +143,8 @@ final class PersonaEditorModel {
     }
 
     var canSave: Bool {
-        guard !isSaving, savedName == nil, nameIsValid, draft.hasInstructions else { return false }
+        guard !isSaving, savedName == nil, generation?.writing != .writing, nameIsValid,
+              draft.hasInstructions else { return false }
         // A copy may be saved as it is: it is a new personality all the same.
         if case .copy = mode {
             return true
@@ -219,13 +220,15 @@ final class PersonaEditorModel {
     /// Asks Pollen's Space for a personality and puts it in the fields. A failure
     /// leaves the fields as they were.
     func generate() async {
-        guard let generation,
-              let generated = await generation.generate(voices: voices, taken: takenNames)
-        else { return }
-        draft = generated
-        failure = nil
-        // The page is the Space's now, not the one this device kept.
-        isRestoredDraft = false
+        guard let generation, !isSaving, savedName == nil else { return }
+        let originalDraft = draft
+        _ = await generation.generate(voices: voices, taken: takenNames) { generated in
+            guard draft == originalDraft else { return false }
+            draft = generated
+            failure = nil
+            isRestoredDraft = false
+            return true
+        }
     }
 
     /// Starts again from an empty page and forgets the kept draft.

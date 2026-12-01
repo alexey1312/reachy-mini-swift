@@ -41,6 +41,7 @@ struct PersonaEditorScreen: View {
                     signIn: { showsSignIn = true },
                     generate: { Task { await model.generate() } }
                 )
+                .disabled(model.isSaving)
             }
             if model.isRestoredDraft {
                 draftSection

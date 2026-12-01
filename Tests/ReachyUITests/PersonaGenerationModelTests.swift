@@ -98,6 +98,7 @@ struct PersonaGenerationModelTests {
         calls: Calls = Calls(),
         write: GeneratedPersona? = nil,
         writeError: (any Error)? = nil,
+        writingGate: Gate? = nil,
         gate: Gate? = nil,
         drawError: (any Error)? = nil,
         kept: Kept = Kept()
@@ -107,6 +108,7 @@ struct PersonaGenerationModelTests {
             consent: consent,
             write: { idea, voices in
                 calls.wrote(idea, voices)
+                await writingGate?.wait()
                 if let writeError {
                     throw writeError
                 }
@@ -219,6 +221,41 @@ struct PersonaGenerationModelTests {
         gate.open()
     }
 
+    @Test("a pending reply cannot save or replace a manual edit")
+    func protectsTheDraftWhileWriting() async {
+        let gate = Gate()
+        let calls = Calls()
+        let generation = model(calls: calls, writingGate: gate)
+        generation.idea = "a pirate"
+        let editor = editor(generation)
+        editor.draft = .init(name: "chef", instructions: "Cook.")
+        let writing = Task { await editor.generate() }
+        await waitUntil("the text request starts") { !calls.writes.isEmpty }
+        #expect(!editor.canSave)
+        await editor.commit(app: Self.app, session: session())
+        #expect(editor.savedName == nil)
+        editor.draft.greeting = "Welcome."
+        gate.open()
+        await writing.value
+        #expect(editor.draft == .init(name: "chef", instructions: "Cook.", greeting: "Welcome."))
+        #expect(generation.avatar == .none)
+        #expect(editor.canSave)
+    }
+
+    @Test("a personality with only instructions has no avatar to retry")
+    func emptyAvatarPrompt() async {
+        let calls = Calls()
+        let generation = model(calls: calls, write: .init(name: "", instructions: "Cook."))
+        let editor = editor(generation)
+        generation.idea = "a chef"
+        await editor.generate()
+        #expect(editor.canSave)
+        #expect(generation.avatar == .none)
+        #expect(!generation.canRetryAvatar)
+        generation.retryAvatar()
+        #expect(calls.looks.isEmpty)
+    }
+
     @Test("a failure keeps what the reader wrote, and says why")
     func failureKeepsTheDraft() async {
         let calls = Calls()
@@ -244,9 +281,11 @@ struct PersonaGenerationModelTests {
         #expect(await generation.generate(voices: [], taken: []) == nil)
         #expect(generation.writing == .idle)
     }
+}
 
-    // MARK: - The avatar
+// MARK: - The avatar
 
+extension PersonaGenerationModelTests {
     @Test("the avatar follows the Space's queue while it is drawn")
     func showsTheQueue() async {
         let gate = Gate()
