@@ -228,6 +228,18 @@ import SwiftUI
     .preview()
 }
 
+// The link failed after the password went out, so nothing says where the robot is now.
+#Preview("Recovery — join unconfirmed") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(phase: .unconfirmed(ssid: "Office"), previousNetwork: "Home") }
+        ))
+    }
+    .preview()
+}
+
 // MARK: - Fixtures
 
 /// Not `private`: Prefire copies each body into a generated file, where a private

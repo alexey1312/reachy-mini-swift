@@ -25,6 +25,9 @@ final class BLEWiFiModel {
         /// The robot refused the request before it tried the network, so it is still on
         /// the network it was on.
         case refused(String)
+        /// The Bluetooth link failed after the password went out, before the robot said how
+        /// the join ended. The robot can be on the new network or on its own hotspot.
+        case unconfirmed(ssid: String)
     }
 
     private(set) var phase: Phase = .editing
@@ -208,8 +211,10 @@ final class BLEWiFiModel {
             case let .joined(status, address):
                 self.password = ""
                 phase = .joined(ssid: status.connected ?? ssid, address: address)
-            case let .gaveUp(last):
+            case let .gaveUp(last) where Self.reportsFailure(last):
                 phase = .failed(ssid: ssid, reason: last?.error)
+            case .gaveUp:
+                unconfirmed(ssid)
             }
         } catch {
             guard (error as? BLECommandError) != .notAuthenticated else {
@@ -217,8 +222,37 @@ final class BLEWiFiModel {
                 onSessionEnded?()
                 return
             }
+            guard Self.isRefusal(error) else {
+                unconfirmed(ssid)
+                return
+            }
             phase = .refused((error as? any LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// Nothing says how the join ended, so the next unlock reads the status again.
+    private func unconfirmed(_ ssid: String) {
+        phase = .unconfirmed(ssid: ssid)
+        statusIsCurrent = false
+    }
+
+    /// Whether the robot said that the join failed: it gave a reason, or it is back on its
+    /// own hotspot. A budget that ran out with no such reading says nothing about it.
+    private static func reportsFailure(_ last: WiFiStatus?) -> Bool {
+        last?.error != nil || last?.mode == .hotspot
+    }
+
+    /// Whether a join that threw says what the robot did. The robot's own refusal does, and
+    /// so does a payload that this side never sent. A link that failed does not: the robot
+    /// can have the password and be joining while its reply is lost.
+    private static func isRefusal(_ error: any Error) -> Bool {
+        if error is BLECommandError {
+            return true
+        }
+        if case .payloadTooLong = error as? BLETransportError {
+            return true
+        }
+        return false
     }
 
     /// False, and the console asked for the code, when the robot has no session for this

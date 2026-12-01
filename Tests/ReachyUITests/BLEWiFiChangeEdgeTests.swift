@@ -43,4 +43,37 @@ struct BLEWiFiChangeEdgeTests {
 
         #expect(wifi.savedNetworks == ["Home"])
     }
+
+    // MARK: - A link that fails during the join
+
+    /// The robot has the password, and its reply is lost. It can be joining Office now.
+    @Test("a reply lost after the password went out does not say the robot never tried")
+    func doesNotClaimARefusalWhenTheReplyIsLost() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.losesLinkOnJoin = .beforeTheReply
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+
+        await wifi.join()
+
+        #expect(wifi.phase == .unconfirmed(ssid: "Office"))
+        #expect(wifi.canGoBack == false)
+    }
+
+    /// The reply arrives and every poll after it fails. Nothing says the robot gave up.
+    @Test("polls that all fail do not say the robot removed the network")
+    func doesNotClaimAFailureWithoutAReading() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.losesLinkOnJoin = .afterTheReply
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office"
+
+        await wifi.join()
+
+        #expect(wifi.phase == .unconfirmed(ssid: "Office"))
+        #expect(wifi.canGoBack == false)
+        #expect(wifi.statusIsCurrent == false)
+    }
 }

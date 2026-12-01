@@ -26709,6 +26709,64 @@
           }
         }
       }
+    },
+    "The robot did not say how the join ended": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat nicht gesagt, wie der Beitritt ausging"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El robot no dijo cómo terminó la conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot n'a pas dit comment la connexion s'est terminée"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Робот не сообщил, чем закончилось подключение"
+          }
+        }
+      }
+    },
+    "The Bluetooth link failed before the robot answered. The robot can be on the new network or on its own hotspot. Look for it in the robot list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bluetooth-Verbindung brach ab, bevor der Roboter antwortete. Der Roboter kann im neuen Netzwerk oder in seinem eigenen Hotspot sein. Suche ihn in der Roboterliste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión Bluetooth falló antes de que el robot respondiera. El robot puede estar en la nueva red o en su propio punto de acceso. Búscalo en la lista de robots."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La liaison Bluetooth a été perdue avant la réponse du robot. Le robot peut être sur le nouveau réseau ou sur son propre point d'accès. Cherchez-le dans la liste des robots."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь по Bluetooth прервалась до ответа робота. Робот может быть в новой сети или в собственной точке доступа. Найдите его в списке роботов."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1945,11 +1945,14 @@ The join is onboarding's `BLELink.join`, and no second path.
 - **`Phase.failed` and `Phase.refused` are two outcomes, and only the first offers the way back.**
   `failed` means the robot tried the network and is on its own hotspot now, with the network removed.
   `refused` means the robot never tried, so it is still on the network it was on.
+  Each needs the robot's word: a reason or its hotspot for `failed`, its own refusal for `refused`.
+  Without it, the phase is `unconfirmed`: the Bluetooth link failed after the password went out,
+  and the robot can be on either network. That phase offers no way back and claims nothing.
 - **The mode's words are `WiFiModeCaption`**, shared with `WiFiSettingsModel.modeText`,
   so the console and Settings say the same mode the same way.
 - **`NetworkCredentialsFields.hasScanned`** names the button "Scan for networks" until the first scan.
   It defaults to true, so the onboarding and Settings references did not move.
 - **The previews are in `RecoveryPreviews.swift`**, under "Wi-Fi over Bluetooth":
   the status, the status after a failed join, the change screen with a saved network and with a typed name,
-  the code needed again, joining, joined, the failure with the way back, and a refusal.
+  the code needed again, joining, joined, the failure with the way back, a refusal, and an unconfirmed join.
   `Recovery commands — unlocked` moves with them, because the Network section is in the unlocked sheet now.
