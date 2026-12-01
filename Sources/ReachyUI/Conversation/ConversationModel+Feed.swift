@@ -19,8 +19,10 @@ extension ConversationModel {
             return
         }
         // Each opening owes one reading of the app's own record: the lines said before
-        // this screen listened, and the lines said while the feed was down.
-        var backfill: Task<Void, Never>?
+        // this screen listened, and the lines said while the feed was down. The start
+        // owes one too. The LAN socket says that it opened only with the app's first
+        // frame, and a muted robot that says nothing sends no frame.
+        var backfill: Task<Void, Never>? = Task { await self.backfill(app: app, session: session) }
         defer { backfill?.cancel() }
         for await event in stream {
             guard !Task.isCancelled else { return }

@@ -59,6 +59,22 @@ struct ConversationHistoryTests {
         continuation.finish()
     }
 
+    /// Over the LAN the feed says that it opened only with the app's first frame, and a
+    /// muted robot that says nothing sends none. The record is read all the same.
+    @Test("the record is read before the feed says that it opened")
+    func backfillsBeforeAFrame() async {
+        let (stream, continuation) = AsyncStream.makeStream(of: ConversationEvent.self)
+        let recorded = [line("Hello", 1), line("Hi there", 2, role: .assistant)]
+        let model = model(events: { _, _ in stream }, history: { _, _ in recorded })
+        let observer = Task { await model.observe(app: Self.app, session: session()) }
+        defer { observer.cancel() }
+
+        await waitUntil("the record is in") { model.entries.count == 2 }
+
+        #expect(model.entries.map(\.text) == ["Hello", "Hi there"])
+        continuation.finish()
+    }
+
     /// A line can arrive live while the history is on its way. It is one line, not two.
     @Test("a line heard live and recorded is drawn once")
     func mergesWithoutDuplicates() {
