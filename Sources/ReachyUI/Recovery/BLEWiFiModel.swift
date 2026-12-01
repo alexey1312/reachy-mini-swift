@@ -95,8 +95,10 @@ final class BLEWiFiModel {
         return (saved + scanned).filter { $0 != currentNetwork }
     }
 
+    /// A name from the robot's list goes out as the robot spelled it: an SSID can start or
+    /// end with a space. Only a typed name is trimmed.
     var ssid: String {
-        (selected ?? manualSSID).trimmingCharacters(in: .whitespaces)
+        selected ?? manualSSID.trimmingCharacters(in: .whitespaces)
     }
 
     /// A network the robot has saved needs no password: the robot joins it again with the

@@ -100,6 +100,26 @@ struct BLEWiFiChangeEdgeTests {
         #expect(ContinuousClock.now - start < budget / 2)
     }
 
+    // MARK: - The network name
+
+    /// "Office " and "Office" are two networks, and the robot saved the first.
+    @Test("a saved network goes out as the robot spelled it")
+    func sendsASavedNameAsSpelled() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.savedNetworks = ["Home", "Office "]
+        transport.networkStatusAfterJoin = "CONNECTED [wlan0] 192.168.7.20"
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        wifi.selected = "Office "
+
+        #expect(wifi.ssid == "Office ")
+        #expect(wifi.chosenNetworkIsSaved)
+        await wifi.join()
+
+        let sealed = transport.writtenCommands.first { $0.hasPrefix("WIFI_CONNECT_ENC ") }
+        #expect(sealed?.contains(#""ssid":"Office ""#) == true)
+    }
+
     // MARK: - The PIN session
 
     /// The prompt says to enter the code and send again. What goes out then must be the
