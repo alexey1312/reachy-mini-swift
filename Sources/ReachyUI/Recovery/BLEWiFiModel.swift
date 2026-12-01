@@ -41,7 +41,8 @@ final class BLEWiFiModel {
     /// saved on the robot when the other one fails, which is what makes going back work.
     private(set) var previousNetwork: String?
     /// The status was read on this link since the last script. A script can change the
-    /// network, and a new link is a new session, so both clear it.
+    /// network, and a new link is a new session, so both clear it. A read that failed does
+    /// not set it, so the next unlock or the next open of the sheet asks again.
     private(set) var statusIsCurrent = false
 
     /// Nil means "Other network…", which is a required choice: the robot fits only a
@@ -144,7 +145,7 @@ final class BLEWiFiModel {
         defer { isReading = false }
         let reported = await link.refreshWiFiStatus()
         guard hasSession() else { return }
-        statusIsCurrent = true
+        statusIsCurrent = reported
         readFailure = reported ? nil : String(
             localized: .reachy("The robot did not say which networks it has saved. You can still type a network name.")
         )

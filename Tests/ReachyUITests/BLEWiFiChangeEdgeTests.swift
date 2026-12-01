@@ -100,6 +100,25 @@ struct BLEWiFiChangeEdgeTests {
         #expect(ContinuousClock.now - start < budget / 2)
     }
 
+    // MARK: - The status
+
+    /// The daemon behind the Bluetooth service can miss one request. The saved networks
+    /// must come back with the next read, not wait for a new link or a script.
+    @Test("a status read that failed is read again")
+    func readsAgainAfterAFailedRead() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.savedNetworks = nil
+        let model = await unlockedConsole(transport)
+        let wifi = model.wifi
+        #expect(wifi.readFailure != nil)
+
+        transport.savedNetworks = ["Home", "Office"]
+        await wifi.loadStatusIfNeeded()
+
+        #expect(wifi.savedNetworks == ["Home", "Office"])
+        #expect(wifi.readFailure == nil)
+    }
+
     // MARK: - The network name
 
     /// "Office " and "Office" are two networks, and the robot saved the first.
