@@ -120,4 +120,53 @@ struct EmotionWheelTests {
         #expect(client.played.map(\.1) == ["yes1"])
         #expect(moves.rowsAreEnabled(session))
     }
+
+    @Test("the wheel updates a cached library after a failed refresh")
+    func refreshesCachedLibrary() async throws {
+        let dataset = EmotionCatalogue.dataset
+        let client = MovesUIClient(movesByDataset: [dataset: ["yes1"]])
+        try await withWarmedSession(client: client) { session in
+            _ = try await session.moves(in: dataset)
+        } body: { session in
+            let wheel = EmotionWheelModel(session: session)
+            #expect(wheel.grouping?.gestures == ["yes1"])
+            client.setDataset(dataset, failing: true)
+            await wheel.load(session: session)
+            #expect(wheel.grouping?.gestures == ["yes1"])
+            #expect(wheel.loadFailure == nil)
+
+            client.setDataset(dataset, failing: false)
+            client.setMoves(["no1"], in: dataset)
+            await wheel.load(session: session)
+            #expect(wheel.grouping?.gestures == ["no1"])
+            let calls = client.listCalls
+            await wheel.load(session: session)
+            #expect(client.listCalls == calls)
+        }
+    }
+
+    @Test("a successful stop preserves a load failure until the retry succeeds")
+    func retriesAfterStopping() async throws {
+        var attempts = 0
+        let model = EmotionWheelModel(read: { _ in
+            attempts += 1
+            if attempts == 1 {
+                throw URLError(.timedOut)
+            }
+            return ["yes1"]
+        })
+        let session = RobotSession.preview(moveActivity: .playing(.preview(move: "dance")))
+        defer { session.disconnect() }
+        await model.load(session: session)
+        let failure = try #require(model.loadFailure)
+
+        await model.stop(session: session)
+        #expect(!model.isLoading)
+        #expect(model.loadFailure == failure)
+
+        await model.load(session: session)
+        #expect(model.grouping?.gestures == ["yes1"])
+        #expect(model.loadFailure == nil)
+        #expect(!model.isLoading)
+    }
 }

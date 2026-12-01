@@ -18,6 +18,13 @@ final class EmotionWheelModel {
     /// The move this screen asked for last. The robot may have finished it since:
     /// nothing reports the end of a move but the session's own poll.
     private(set) var lastPlayed: String?
+    /// Whether the robot listed the library for this screen. The disk cache only
+    /// puts a list on screen first: the robot is still asked, as `MovesModel` asks
+    /// over a warmed library, so a changed library does not wait out the cache.
+    private var hasLoaded = false
+    /// Why the library did not load. Apart from `failure`, which a play or a stop
+    /// writes: a stop that cleared it put the spinner back with nothing loading.
+    private(set) var loadFailure: String?
     private(set) var failure: String?
 
     private let read: Read
@@ -28,7 +35,7 @@ final class EmotionWheelModel {
     /// gives: a `.task` runs after the first frame.
     init(
         session: RobotSession? = nil,
-        read: @escaping Read = { try await $0.moves(in: EmotionCatalogue.dataset) },
+        read: @escaping Read = { try await $0.moves(in: EmotionCatalogue.dataset, refresh: true) },
         play: @escaping Play = { try await $0.playMove(dataset: EmotionCatalogue.dataset, move: $1) },
         pick: @escaping Pick = { $0.randomElement() }
     ) {
@@ -41,7 +48,7 @@ final class EmotionWheelModel {
     }
 
     var isLoading: Bool {
-        grouping == nil && failure == nil
+        grouping == nil && loadFailure == nil
     }
 
     func playsAreEnabled(_ session: RobotSession) -> Bool {
@@ -49,12 +56,17 @@ final class EmotionWheelModel {
     }
 
     func load(session: RobotSession) async {
-        guard grouping == nil else { return }
+        guard !hasLoaded else { return }
         do {
-            grouping = try await Self.group(read(session))
-            failure = nil
+            let moves = try await read(session)
+            guard !Task.isCancelled else { return }
+            grouping = Self.group(moves)
+            hasLoaded = true
+            loadFailure = nil
         } catch {
-            failure = RobotSession.message(for: error) ?? failure
+            // A failed refresh over the cached list leaves that list, and says nothing.
+            guard !Task.isCancelled, grouping == nil else { return }
+            loadFailure = RobotSession.message(for: error) ?? loadFailure
         }
     }
 

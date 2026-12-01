@@ -32,6 +32,11 @@ struct EmotionWheelScreen: View {
                     gesturesSection(grouping)
                 }
             }
+            if let failure = model.loadFailure {
+                Section {
+                    ReachyErrorRow(failure)
+                }
+            }
             if let failure = model.failure {
                 Section {
                     ReachyErrorRow(failure)

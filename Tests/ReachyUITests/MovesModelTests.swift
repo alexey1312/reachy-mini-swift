@@ -9,7 +9,7 @@ final class MovesUIClient: RobotAPIClient, MovePlaybackClient, @unchecked Sendab
     private(set) var listCalls = 0
     private(set) var played: [(String, String)] = []
     private let beforePlay: @MainActor @Sendable (String) async -> Void
-    private let movesByDataset: [String: [String]]
+    private var movesByDataset: [String: [String]]
     private var failingDatasets: Set<String> = []
     /// Whether this transport carries an index route at all. False is the relay's
     /// case, and the one the session answers from its kept index.
@@ -34,6 +34,10 @@ final class MovesUIClient: RobotAPIClient, MovePlaybackClient, @unchecked Sendab
     ) {
         self.beforePlay = beforePlay
         self.movesByDataset = movesByDataset
+    }
+
+    func setMoves(_ moves: [String], in dataset: String) {
+        lock.withLock { movesByDataset[dataset] = moves }
     }
 
     struct ListFailure: Error {}
