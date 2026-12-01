@@ -52,13 +52,19 @@ struct CameraStopCaptionTests {
         #expect(caption?.asksBeforeRetry == true)
     }
 
-    /// Nothing holds the camera, and the acquire Try again sends is what starts the
-    /// media again: there is nobody to ask about.
-    @Test("released media that no app holds keeps today's caption and does not ask")
-    func releasedWithNoAppIsUnchanged() {
+    /// The app poll can be 15 s behind an app that started a moment ago, and a program
+    /// that is not an app can release the media too. So released media asks with no app
+    /// known, and its sentence names no app.
+    @Test("released media with no app known says the camera is in use, and asks")
+    func releasedWithNoAppAsks() {
         let caption = CameraStopCaption(phase: .stalled, recovery: nil, robot: Self.releasedNoApp)
-        #expect(caption == .stalled)
-        #expect(caption?.asksBeforeRetry == false)
+        #expect(caption == .appHoldsMedia(app: nil))
+        #expect(caption?.app == nil)
+        #expect(caption?.asksBeforeRetry == true)
+        #expect(caption.map { String(localized: $0.detail) } == String(localized: .reachy(
+            // swiftlint:disable:next line_length
+            "A program on the robot uses the camera and the audio directly. The video comes back when the program gives them back."
+        )))
     }
 
     /// With the media up, the acquire does nothing to the app, so a running app is no
@@ -72,14 +78,20 @@ struct CameraStopCaptionTests {
     }
 
     /// The acquire fails while the app holds the camera device, and the next Try again
-    /// sends one more: that one can take the media back too.
+    /// sends one more: that one can take the media back too. No probe follows this
+    /// phase, so the caption does not promise the video back when the app lets go.
     @Test("a camera that did not start names the app that holds the released media")
     func mediaDidNotStartNamesTheHolder() {
-        let held = CameraStopCaption(phase: .mediaDidNotStart, recovery: nil, robot: Self.appHoldsMedia)
-        #expect(held == .appHoldsMedia(app: Self.app))
-        #expect(held?.asksBeforeRetry == true)
+        let didNotStart = String(localized: CameraStopCaption.mediaDidNotStart.detail)
+        for (facts, app) in [(Self.appHoldsMedia, Self.app), (Self.releasedNoApp, nil)] {
+            let held = CameraStopCaption(phase: .mediaDidNotStart, recovery: nil, robot: facts)
+            #expect(held == .heldMediaDidNotStart(app: app))
+            #expect(held?.app == app)
+            #expect(held?.asksBeforeRetry == true)
+            #expect(held.map { String(localized: $0.detail) } == didNotStart)
+        }
 
-        for facts in [CameraRobotFacts.unknown, Self.releasedNoApp, Self.appNotReleased] {
+        for facts in [CameraRobotFacts.unknown, Self.appNotReleased] {
             let caption = CameraStopCaption(phase: .mediaDidNotStart, recovery: nil, robot: facts)
             #expect(caption == .mediaDidNotStart)
             #expect(caption?.asksBeforeRetry == false)
@@ -130,14 +142,14 @@ struct CameraStopCaptionTests {
 
     // MARK: - Try again
 
-    @Test("Try again asks only when an app holds the released media")
+    @Test("Try again asks only when the media is released")
     func onlyHeldMediaAsks() {
         for phase in Self.allPhases {
             for recovery in Self.allRecoveries {
                 for facts in Self.allFacts {
                     let caption = CameraStopCaption(phase: phase, recovery: recovery, robot: facts)
                     let stopped = phase == .stalled || phase == .mediaDidNotStart
-                    let held = facts.mediaReleased && facts.runningApp != nil
+                    let held = facts.mediaReleased
                     #expect((caption?.asksBeforeRetry ?? false) == (stopped && held))
                     #expect((caption?.confirmation != nil) == (stopped && held))
                 }
@@ -162,7 +174,9 @@ struct CameraStopCaptionTests {
     /// carries it, so every sentence stays in the catalogue.
     @Test("an app's title is a line of its own and in no sentence")
     func titleStaysOutOfTheSentences() {
-        let named: [CameraStopCaption] = [.appHoldsMedia(app: Self.app), .gaveUp(app: Self.app)]
+        let named: [CameraStopCaption] = [
+            .appHoldsMedia(app: Self.app), .heldMediaDidNotStart(app: Self.app), .gaveUp(app: Self.app),
+        ]
         for caption in named {
             #expect(caption.app == Self.app)
             #expect(!String(localized: caption.detail).contains(Self.app))

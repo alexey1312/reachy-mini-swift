@@ -12,10 +12,15 @@ import ReachyMedia
 /// **An app on the robot can release the robot's media and use the camera itself.**
 /// The daemon then stops its media pipeline and reports `media_released`, and the
 /// camera here stalls. Try again sends `POST /api/media/acquire`, which takes the
-/// camera back from that app without a word to it. So while the media is released and
-/// an app holds the robot, the caption names the app, and Try again asks first
-/// (`confirmation`). With the media released and no app running, nothing holds the
-/// camera, and the caption and Try again are the ones they always were.
+/// camera back from that app without a word to it. So while the media is released, the
+/// caption says that the camera is in use, and Try again asks first (`confirmation`).
+/// It names the app when the robot session knows one. It asks with no app known too:
+/// the app poll can be 15 s behind an app that started a moment ago, and a program
+/// that is not an app can release the media as well.
+///
+/// **A camera that did not start promises nothing.** In `.mediaDidNotStart` no probe
+/// follows, so the video does not come back by itself when the app gives the media
+/// back. Its caption says what the robot said, and Try again still asks.
 ///
 /// **Over the relay the gave-up caption names the app that was running** when the
 /// session ended, if the robot session knows one. The relay acquires nothing, so that
@@ -34,20 +39,26 @@ enum CameraStopCaption: Equatable {
     case gaveUp(app: String?)
     /// The robot said that its media pipeline did not start (daemon 1.15.0).
     case mediaDidNotStart
-    /// The robot's media is released for direct access, and this app holds the robot.
-    /// Try again takes the media back from it, so Try again asks first.
-    case appHoldsMedia(app: String)
+    /// The robot's media is released for direct access. `app` is the app that holds the
+    /// robot, if the robot session knows one. Try again takes the media back from it, so
+    /// Try again asks first.
+    case appHoldsMedia(app: String?)
+    /// The robot said that its media pipeline did not start, and its media is released
+    /// for direct access. No probe follows, so nothing promises the video back. Try again
+    /// asks first, as for `appHoldsMedia`.
+    case heldMediaDidNotStart(app: String?)
 
     /// Nil where the phase offers no Try again: `.connecting`, `.waitingForProducer`,
     /// `.streaming` and `.failed`.
     ///
-    /// An app that holds released media comes first, because it is the one cause the
-    /// robot names. Only a LAN status carries `media_released`, so over the relay the
-    /// recovery decides.
+    /// Released media comes first, because it is the one cause the robot names. Only a
+    /// LAN status carries `media_released`, so over the relay the recovery decides.
     init?(phase: CameraSession.Phase, recovery: CameraSession.Recovery?, robot: CameraRobotFacts) {
         guard phase == .stalled || phase == .mediaDidNotStart else { return nil }
-        if robot.mediaReleased, let app = robot.runningApp {
-            self = .appHoldsMedia(app: app)
+        if robot.mediaReleased {
+            self = phase == .mediaDidNotStart
+                ? .heldMediaDidNotStart(app: robot.runningApp)
+                : .appHoldsMedia(app: robot.runningApp)
         } else if phase == .mediaDidNotStart {
             self = .mediaDidNotStart
         } else {
@@ -62,10 +73,10 @@ enum CameraStopCaption: Equatable {
     /// The dialog Try again shows before it takes the media back from an app. Nil where
     /// Try again does not ask.
     var confirmation: Confirmation? {
-        if case .appHoldsMedia = self {
-            return Self.takeBack
+        switch self {
+        case .appHoldsMedia, .heldMediaDidNotStart: Self.takeBack
+        case .stalled, .reconnecting, .gaveUp, .mediaDidNotStart: nil
         }
-        return nil
     }
 
     var asksBeforeRetry: Bool {
@@ -87,7 +98,7 @@ enum CameraStopCaption: Equatable {
         switch self {
         case .stalled, .gaveUp: .reachy("Camera unavailable")
         case .reconnecting: .reachy("Reconnecting…")
-        case .mediaDidNotStart: .reachy("Camera did not start")
+        case .mediaDidNotStart, .heldMediaDidNotStart: .reachy("Camera did not start")
         case .appHoldsMedia: .reachy("Camera in use")
         }
     }
@@ -101,7 +112,7 @@ enum CameraStopCaption: Equatable {
     var app: String? {
         switch self {
         case let .gaveUp(app): app
-        case let .appHoldsMedia(app): app
+        case let .appHoldsMedia(app), let .heldMediaDidNotStart(app): app
         case .stalled, .reconnecting, .mediaDidNotStart: nil
         }
     }
@@ -122,12 +133,17 @@ enum CameraStopCaption: Equatable {
                 // swiftlint:disable:next line_length
                 "This app was running on the robot when the video stopped, and it can hold the camera. Switch the robot off and then on. Then try again."
             )
-        case .mediaDidNotStart:
+        case .mediaDidNotStart, .heldMediaDidNotStart:
             // The robot said so at once (daemon 1.15.0), and what frees the camera is on
             // the robot, so the retry is the reader's to ask for here too.
             .reachy(
                 // swiftlint:disable:next line_length
                 "The robot could not start its camera. Another program on the robot may be using it. Stop that program, then try again."
+            )
+        case .appHoldsMedia(app: nil):
+            .reachy(
+                // swiftlint:disable:next line_length
+                "A program on the robot uses the camera and the audio directly. The video comes back when the program gives them back."
             )
         case .appHoldsMedia:
             .reachy(

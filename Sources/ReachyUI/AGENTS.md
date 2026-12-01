@@ -1565,9 +1565,13 @@ The other phases keep the status they had.
 - **An app on the robot can release the robot's media and use the camera itself.**
   The daemon then stops its pipeline and reports `media_released`, and the camera stalls.
   Try again sends `POST /api/media/acquire`, which takes the media back from that app (`ReachyMedia/AGENTS.md`).
-  So while the media is released and an app holds the robot, the caption names the app, and Try again asks first.
-  With the media released and no app running, the caption and Try again are the ones they always were:
-  nothing holds the camera, and the acquire is what starts it again.
+  So while the media is released, the caption says that the camera is in use, and Try again asks first.
+  It names the app when the robot session knows one.
+  It asks with no app known too, because the app poll can be 15 s behind an app that started a moment ago,
+  and a program that is not an app can release the media as well.
+- **A camera that did not start promises nothing** (`heldMediaDidNotStart`).
+  At `.mediaDidNotStart` no probe follows, so the video does not come back by itself when the app lets go.
+  With the media released, that caption names the app, keeps the robot's sentence, and Try again asks.
 - **Over the relay the gave-up caption names the app that was running when the session ended.**
   That is `RobotSession.runningApp`, which a failed reading leaves as it was.
   That Try again does not ask, because the relay acquires nothing.
@@ -1577,10 +1581,13 @@ The other phases keep the status they had.
 - **The camera reads the robot session only while it is stopped.**
   `ViewportContent` hands the session down from both hosts, and `CameraViewport` reads it in the stopped arm alone.
   A host that read it would run its body again at every status poll.
-  The first run hands in no session, so its camera keeps the plain captions.
+  The first run hands in its session too, so on the LAN its Try again asks as the Live tab's does.
+  The Apple TV app (`TVDriveScreen`) calls `retry()` directly and does not ask:
+  it links no ReachyUI, and no task here builds it.
 - **The dialog captures as nothing**, so `CameraStopCaptionTests` holds its copy and the choice for each combination.
   `Camera — app holds the media` and `Camera — gave up, an app ran` capture the two captions that name an app.
   A caption with no app keeps the single `Text` it had, so no older `Camera —` reference is expected to move.
+  The released media with no app known and the held media that did not start have no preview yet.
 
 ## Driving the Live Activity
 

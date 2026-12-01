@@ -26651,6 +26651,35 @@
           }
         }
       }
+    },
+    "A program on the robot uses the camera and the audio directly. The video comes back when the program gives them back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Programm auf dem Roboter verwendet die Kamera und das Audio direkt. Das Video kommt zurück, wenn das Programm sie wieder freigibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programa del robot usa la cámara y el audio directamente. El vídeo vuelve cuando el programa los devuelve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programme du robot utilise directement la caméra et l'audio. La vidéo revient quand le programme les rend."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Программа на роботе использует камеру и звук напрямую. Видео вернётся, когда программа их освободит."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

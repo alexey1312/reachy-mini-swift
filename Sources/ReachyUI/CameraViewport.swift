@@ -21,7 +21,7 @@ struct CameraViewport: View {
     var standDown: TeleopStandDown?
     /// The robot behind the picture, read only while the camera is stopped: its status
     /// says whether an app took the media, and its last reading names the app. `nil` in
-    /// the first run, which runs no app.
+    /// a preview that hands in none, and then Try again never asks.
     var robot: RobotSession?
 
     @Environment(\.viewportPictureInsets) private var pictureInsets

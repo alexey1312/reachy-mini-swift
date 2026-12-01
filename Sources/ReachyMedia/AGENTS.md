@@ -217,9 +217,9 @@ it is the phase that waits.
   The quick retry used to send it, and so took the camera back about 15 s after an app let go of it;
   a probe would do the same on its own schedule.
   `CameraSessionNegotiationTests` counts the asks through `MediaAcquiring`.
-  **So Try again asks first while an app holds the released media** (`CameraStopCaption` in ReachyUI).
-  The caption names the app, and the reader confirms or cancels before `retry()` runs.
-  With the media released and no app running, Try again does not ask, because nothing holds the camera.
+  **So Try again asks first while the media is released** (`CameraStopCaption` in ReachyUI).
+  The caption names the app when one is known, and the reader confirms or cancels before `retry()` runs.
+  It asks with no app known too: the app poll can be behind, and a program that is not an app can release the media.
   **Known remainder: `start()` asks nobody.**
   A camera that opens while an app holds the released media takes it back at once, before a caption can show.
   When the app holds the camera device itself, the acquire fails, and the caption at `.mediaDidNotStart` names the app.
@@ -406,7 +406,7 @@ after a call, and this entry is where to start.
   Try again shows "Take the camera back from the app?".
   Cancel leaves the app with the camera.
   Take the camera back brings the picture back, and the app loses the camera and the audio.
-  Stop that app without giving the media back: the caption is "Camera unavailable" again, and Try again does not ask.
+  Stop that app without giving the media back: the caption says that a program uses the camera, and Try again still asks.
 - Over the relay, put the app in the background for two minutes while the camera streams, then bring it back.
   A dead link dials again within about 10 s, and Settings › Advanced › Diagnostics notes that the robot did not answer.
   A live link shows no change.

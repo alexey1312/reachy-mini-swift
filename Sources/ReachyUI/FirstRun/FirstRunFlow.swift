@@ -20,10 +20,14 @@ import SwiftUI
 struct FirstRunFlow: View {
     @State private var model: FirstRunModel
     private let camera: CameraSession?
+    /// Handed to the camera step, so that its Try again asks before it takes media that
+    /// something on the robot released (`CameraStopCaption`).
+    private let session: RobotSession
 
     @MainActor
     init(session: RobotSession, remoteLink: RemoteRobotLink?, model: FirstRunModel? = nil) {
         camera = remoteLink?.camera
+        self.session = session
         if let model {
             _model = State(initialValue: model)
             return
@@ -97,7 +101,7 @@ struct FirstRunFlow: View {
         case .motors:
             FirstRunMotorsStep(model: model)
         case .camera:
-            FirstRunCameraStep(model: model, camera: camera)
+            FirstRunCameraStep(model: model, camera: camera, robot: session)
         case .microphone:
             FirstRunMicrophoneStep(model: model)
         case .speaker:
