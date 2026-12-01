@@ -245,11 +245,7 @@ public final class CameraSession {
             }
             remoteSessionEnded(RemoteSessionEnd(reason: reason))
         case let .failed(message):
-            disarmDeadline()
-            teardownPeer()
-            dataChannel.close()
-            poseChannel.close()
-            phase = .failed(message)
+            signalingFailed(message)
         }
     }
 

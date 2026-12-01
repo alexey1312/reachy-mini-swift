@@ -102,13 +102,17 @@ public extension CameraSession {
     /// short slices instead of blocking it, until the hang-up is sent or the budget is spent.
     /// A termination does not wait longer than that.
     ///
-    /// `stop()` still sends its own hang-up afterwards, and the carrier ignores it: the
-    /// relay has no session left to end, and the LAN socket is already closed.
+    /// `stop()` still sends its own hang-up, after this one, and the carrier ignores it:
+    /// the relay has no session left to end, and the LAN socket is already closed.
     func hangUpBeforeTermination(within budget: Duration = .seconds(2)) {
         guard isStarted else { return }
         let signaling = signaling
         let sent = OSAllocatedUnfairLock(initialState: false)
-        Task.detached {
+        // `stop()` chains its own hang-up after `ending`, so with this hang-up there it
+        // starts only after this one returned. Otherwise it could reach the carrier first
+        // and take the session, this one would find none and return at once, and the
+        // wait would end while the real hang-up was still on its way.
+        ending = Task.detached {
             await signaling.disconnect(.stop)
             sent.withLock { $0 = true }
         }
@@ -177,6 +181,25 @@ extension CameraSession {
         return true
     }
 
+    /// The carrier failed: central refused the stream, or the ask, or it is away.
+    ///
+    /// During a probe this is the probe not connecting, and it counts as one. A 503 from
+    /// central that restarts must not take Try again and the probes after it away from a
+    /// session that is only waiting for its robot. A refused token is spent the same way,
+    /// and Try again then shows the refusal. Anywhere else it ends the session.
+    func signalingFailed(_ message: String) {
+        guard phase != .stalled else {
+            note("A probe failed: \(message) The camera counts it as a probe that did not connect.")
+            negotiationStalled()
+            return
+        }
+        disarmDeadline()
+        teardownPeer()
+        dataChannel.close()
+        poseChannel.close()
+        phase = .failed(message)
+    }
+
     /// Central or the robot ended the session and said why. A stall is tried again, a
     /// daemon that stops is waited for, and anything else is an ending, which fails the
     /// commands still waiting on the control channel.
@@ -202,14 +225,19 @@ extension CameraSession {
     /// The daemon comes back, so this is a lull and not an ending: the session goes to
     /// `.stalled` and probes. It skips the quick retry, because a daemon that is stopping
     /// answers nothing, and the budget starts full, because this outage is a new one.
+    ///
+    /// A stop that ends a probe is not a new outage: it is that probe not connecting. A
+    /// daemon that keeps restarting would otherwise refill the budget at every probe, and
+    /// the session would never give up.
     func robotIsStopping() {
         guard isStarted else { return }
+        let duringProbe = phase == .stalled
         // The robot already ended the session; a redial, because another one follows.
         unsubscribe(.redial)
         disarmDeadline()
         dataChannel.close()
         poseChannel.close()
-        stalledAttempts = Self.attemptsBeforeStalling
+        stalledAttempts = duringProbe ? stalledAttempts + 1 : Self.attemptsBeforeStalling
         note("The robot ended the camera session because its daemon stops. The camera waits, then tries again.")
         phase = .stalled
         scheduleProbe()
