@@ -44,7 +44,11 @@ extension ConversationModel {
                 settle(with: status)
                 return
             } catch {
-                guard !Task.isCancelled, !hasEndedItself, keepWaiting(after: error) else { return }
+                guard !Task.isCancelled, !hasEndedItself else { return }
+                // On the LAN the app opens its socket some seconds after the daemon
+                // accepts the start, so a refused socket is waited out like the rest.
+                let waitingForSocket = error as? ConversationFailure == .unreachable && isInsideStartupBudget
+                guard waitingForSocket || keepWaiting(after: error) else { return }
                 try? await Task.sleep(for: configuration.retryInterval)
             }
         }
