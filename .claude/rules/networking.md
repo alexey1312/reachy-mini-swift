@@ -134,6 +134,19 @@ link-local IPv6). Our rules:
 - **The saved networks come only from `WIFI_STATUS`, and only inside the PIN session.**
   The characteristic has no names in it. A saved network rejoins with an empty password:
   the robot runs `nmcli connection up` for a connection it has and ignores the password sent.
+- **A join from a robot that is already on a network checks the network by name.**
+  The characteristic reads `CONNECTED` with the old address until its next refresh,
+  so `WiFiProvisioning.awaitJoin(of:)` takes `WIFI_STATUS` on every poll (`BLEProvisioningTransport.joinReading`).
+  A reading that names the network must name the target,
+  and the old address counts only one refresh (10 s) after the robot first names it (`WiFiJoinTarget`).
+  The robot reads `busy` while it works, and a named reading after that which is not `wlan` ends the join as failed.
+- **A failed join puts the robot on its hotspot, not back on the network it was on.**
+  `connect_sealed` removes the connection it could not bring up and raises `Hotspot`,
+  and the reason goes to `/wifi/error`, which `WIFI_STATUS` carries as `error`.
+  The network it left stays saved, so the way back is a join of that network with an empty password.
+  In hotspot mode `WIFI_STATUS` names the hotspot's own connection, `Hotspot`, as `connected`.
+- **A cut `WIFI_STATUS` reply keeps where the robot is** (`WiFiStatusReply`).
+  The fields arrive as `mode`, `connected`, `known`, `error`, so a cut loses the saved list and the end of the reason.
 - **A radio that is off parks a scan; it does not fail it.**
   `CoreBluetoothTransport.startScan` throws only for `.unauthorized` and `.unsupported`,
   and starts a parked scan on `.poweredOn`.

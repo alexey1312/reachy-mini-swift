@@ -198,6 +198,8 @@ struct OnboardingLinkTests {
     func forgetsASavedNetworkAfterAFailedJoin() async {
         let transport = StubBLETransport()
         transport.savedNetworks = ["Home"]
+        // The stub joins any network it is not told to fail on, and says so by name.
+        transport.unjoinable = ["Home": "Secrets were required, but not provided."]
         let model = await unlockedModel(transport, timeout: .milliseconds(100))
         #expect(model.canJoin)
 

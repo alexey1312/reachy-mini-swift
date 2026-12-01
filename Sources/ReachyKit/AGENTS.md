@@ -40,6 +40,19 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
 - Provisioning is written against `WiFiProvisioningTransport`, not against BLE: `BLEProvisioningTransport` and
   `RobotConnection` both implement it, so the sealing and the screens are shared and the HTTP path is available if the
   ~260-byte sealed payload turns out not to fit one ATT write. `WiFiConfigClient` adds the settings-only routes.
+- **One join serves a robot with no network and a robot that moves to another one** (`BLELink.join`).
+  The status characteristic says only that the robot is on some network, and it refreshes every 10 s,
+  so for a robot that was on a network it reads "joined" before the robot has moved.
+  `WiFiJoinTarget` carries the network asked for and the address the robot had before,
+  and `WiFiJoinProgress` holds the rules: a reading that names the network must name the target,
+  the old address counts only one `statusRefresh` after the robot first named it,
+  and a named reading that is neither `busy` nor `wlan` ends the join after `busy` or with an error.
+  Over Bluetooth the name comes from `WIFI_STATUS`, sent on every poll beside the characteristic read;
+  a daemon that does not answer leaves the characteristic alone, and then only a new address ends the wait.
+  At the deadline only a reading that names the target is a join, with no address (`outcomeAtDeadline`).
+  `WiFiStatusReply` reads a `WIFI_STATUS` reply that one notification cut short.
+- **`BLELink.note` drops the PIN mirror on `BLECommandError.notAuthenticated`**, the robot's sign that its 300 s ran out.
+  A screen reads `pin.isAuthenticated()` after a failed command and asks for the code, not for a retry.
 - **`Permissions/` answers "may we", never "can we", and the two are not the same question.**
   `BluetoothPermission` reads the _class_ property `CBCentralManager.authorization`, which builds no
   central and so raises no prompt — the only way to report Bluetooth on a screen that must not ask. It

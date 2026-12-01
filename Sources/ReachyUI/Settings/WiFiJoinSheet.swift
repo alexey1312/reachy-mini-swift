@@ -125,7 +125,7 @@ struct WiFiJoinSheet: View {
             Text(
                 .reachy(
                     // swiftlint:disable:next line_length
-                    "The robot took the network and is moving to it now. A password it cannot use puts it back on the one it was on, so nothing here is lost either way."
+                    "The robot took the network and is moving to it now. If it cannot use the password, it starts its own reachy-mini-ap network, and you can move it back over Bluetooth."
                 )
             )
         }

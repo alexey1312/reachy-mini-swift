@@ -127,3 +127,150 @@ import SwiftUI
         stillAnswering: false
     )
 }
+
+// MARK: - Wi-Fi over Bluetooth
+
+// The status the robot gave over Bluetooth: the network by name, the address off the
+// characteristic, and the saved networks, which come only inside the PIN session.
+#Preview("Recovery commands — Wi-Fi status") {
+    PreviewScene.commands(.preview(stage: .unlocked, link: .previewOnHome()))
+}
+
+// A failed join leaves the robot on its own hotspot, with the robot's own reason.
+#Preview("Recovery commands — Wi-Fi after a failed join") {
+    PreviewScene.commands(.preview(stage: .unlocked, link: .previewAfterFailedJoin()))
+}
+
+// The network the robot is on is left out of the list, and a saved one needs no password.
+#Preview("Recovery — change network") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(selected: "Office") }
+        ))
+    }
+    .preview()
+}
+
+// The scan is capped at 180 bytes, so a typed name is a required choice.
+#Preview("Recovery — change network, typed name") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(networks: ["Cafe", "Library"]),
+            wifi: { $0.preview(manualSSID: "Guest Wi-Fi", password: "hunter2", hasScanned: true) }
+        ))
+    }
+    .preview()
+}
+
+// The robot ended its session while the reader chose. The code comes back on this screen.
+#Preview("Recovery — change network, code needed again") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .locked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(selected: "Office") }
+        ))
+    }
+    .preview()
+}
+
+#Preview("Recovery — joining a network") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(phase: .joining(ssid: "Office"), previousNetwork: "Home") }
+        ))
+    }
+    .preview()
+}
+
+#Preview("Recovery — joined a network") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(phase: .joined(ssid: "Office", address: "192.168.7.20"), previousNetwork: "Home") }
+        ))
+    }
+    .preview()
+}
+
+// The robot is on its hotspot now, and the network it left is still saved: the way back.
+#Preview("Recovery — join failed, the way back") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewAfterFailedJoin(),
+            wifi: {
+                $0.preview(
+                    phase: .failed(ssid: "Office", reason: BLELink.previewJoinFailure),
+                    previousNetwork: "Home"
+                )
+            }
+        ))
+    }
+    .preview()
+}
+
+// The robot refused the request before it tried the network, so it is still on Home.
+#Preview("Recovery — join refused") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(phase: .refused("The robot is busy with another network operation.")) }
+        ))
+    }
+    .preview()
+}
+
+// The link failed after the password went out, so nothing says where the robot is now.
+#Preview("Recovery — join unconfirmed") {
+    NavigationHost {
+        BLEWiFiScreen(console: .preview(
+            stage: .unlocked,
+            link: .previewOnHome(),
+            wifi: { $0.preview(phase: .unconfirmed(ssid: "Office"), previousNetwork: "Home") }
+        ))
+    }
+    .preview()
+}
+
+// MARK: - Fixtures
+
+/// Not `private`: Prefire copies each body into a generated file, where a private
+/// helper is out of reach.
+@MainActor
+extension BLELink {
+    /// What `nmcli` says for a wrong password, as the robot passes it on.
+    static let previewJoinFailure = "Connection activation failed: Secrets were required, but not provided."
+
+    /// On Home, with three networks saved.
+    static func previewOnHome(networks: [String] = []) -> BLELink {
+        .preview(
+            networkStatus: WiFiStatus(mode: .wlan, connected: "Home", known: ["Home", "Office", "Cafe"]),
+            robotAddress: "192.168.1.42",
+            networks: networks,
+            savedNetworks: ["Home", "Office", "Cafe"]
+        )
+    }
+
+    /// Back on its own hotspot after a failed join. In hotspot mode the robot names the
+    /// hotspot's own connection, which the screen does not show as a network.
+    static func previewAfterFailedJoin() -> BLELink {
+        .preview(
+            networkStatus: WiFiStatus(
+                mode: .hotspot,
+                connected: "Hotspot",
+                known: ["Home", "Cafe"],
+                error: previewJoinFailure
+            ),
+            robotAddress: "10.42.0.1",
+            savedNetworks: ["Home", "Cafe"]
+        )
+    }
+}

@@ -30,10 +30,12 @@ public extension RobotSession {
     /// there is nothing here to wait on and nothing to poll — the robot is found
     /// again by discovery, on whatever address the new network gives it.
     ///
-    /// Recoverable by design: a password the robot cannot use puts it back on the
-    /// network it was on, so a mistake here costs a wait rather than a trip to the
-    /// robot. `WiFiProvisioning.join` does the sealing and the one retry with a fresh
-    /// key, the same as over Bluetooth.
+    /// Not undone by the robot: a password it cannot use makes `connect_sealed`
+    /// remove the new connection and start its own hotspot. It does not rejoin the
+    /// network it was on, which stays saved. The way back is Bluetooth: the recovery
+    /// console's Change network, with an empty password for the saved network.
+    /// `WiFiProvisioning.join` does the sealing and the one retry with a fresh key,
+    /// the same as over Bluetooth.
     func joinWiFi(ssid: String, password: String, pin: String) async throws {
         try await withWiFiClient {
             try await WiFiProvisioning.join(ssid: ssid, password: password, pin: pin, using: $0)

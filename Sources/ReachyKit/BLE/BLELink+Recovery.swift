@@ -61,12 +61,39 @@ public extension BLELink {
         }
     }
 
+    /// Reads the robot's Wi-Fi from both of its sources: the status characteristic for
+    /// the address, and `WIFI_STATUS` for the network by name, the saved networks and the
+    /// reason the last join failed.
+    ///
+    /// False when the robot's daemon gave no account, and then `networkStatus` is the
+    /// characteristic's reading and `savedNetworks` is nil. The saved list needs the PIN
+    /// session: outside it the robot leaves the list out.
+    @discardableResult
+    func refreshWiFiStatus() async -> Bool {
+        do {
+            let reading = try await provisioning.networkStatus()
+            robotAddress = reading.address
+            let reported = try await provisioning.reportedStatus()
+            networkStatus = reported ?? reading.status
+            savedNetworks = reported?.known
+            return reported != nil
+        } catch {
+            savedNetworks = nil
+            note(error)
+            return false
+        }
+    }
+
     /// Dispatches a recovery script. There is nothing to await and nothing to check.
     ///
     /// The robot's handler returns `None` on success, so its reply encoder crashes and the
     /// GATT write reports an error for a script that ran perfectly. It also clears its own
     /// authentication flag in a `finally`, which is why the PIN session is dropped here
-    /// too: the next privileged command needs the code again either way.
+    /// too: the next script needs the code again either way.
+    ///
+    /// That flag is the scripts' alone. The Wi-Fi, update and name commands check the
+    /// 300 s session (`_is_authed`), which a script leaves running. Dropping the mirror is
+    /// still right: it asks for the code one time too many, and never one time too few.
     func run(_ script: BLERecoveryScript) async {
         _ = try? await pump.send(.runScript(script.name))
         pin.invalidate()

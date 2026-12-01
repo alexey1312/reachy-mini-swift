@@ -28,6 +28,9 @@ public final class BLELink {
         /// wrong password still gives up after one minute.
         public var joinTimeout: Duration = .seconds(60)
         public var joinPollInterval: Duration = .seconds(2)
+        /// How long the status characteristic can lag the robot: it refreshes every 10 s.
+        /// A robot that changes networks can report its old address for that long.
+        public var statusRefresh: Duration = .seconds(10)
 
         public init() {}
     }
@@ -38,17 +41,19 @@ public final class BLELink {
     public internal(set) var pin = BLEPinSession()
     /// The join key between this robot and the one that will appear on the LAN.
     public private(set) var hardwareID: String?
-    public private(set) var networkStatus: WiFiStatus?
+    /// The robot's own account from `WIFI_STATUS` once one was read, with the network by
+    /// name; the status characteristic's reading before that, which names none.
+    public internal(set) var networkStatus: WiFiStatus?
     /// Where the robot is reachable, which only the Bluetooth characteristic reports —
     /// `GET /wifi/status` carries no address. Worth having: after a join it points
     /// straight at the robot, with no LAN sweep in between.
-    public private(set) var robotAddress: String?
+    public internal(set) var robotAddress: String?
     /// Always incomplete — the robot caps its reply at 180 bytes — so a screen offering
     /// this list must also offer manual entry.
     public private(set) var networks: [String] = []
     /// The networks the robot has saved, which it joins again with the password it keeps.
     /// Nil until read inside the PIN session, and after a read that failed.
-    public private(set) var savedNetworks: [String]?
+    public internal(set) var savedNetworks: [String]?
     /// The phone keeps a pairing that the robot no longer has, so nothing over Bluetooth
     /// works until the person removes it in Settings. The next scan or connect clears it.
     public private(set) var pairingIsStale = false
@@ -70,14 +75,15 @@ public final class BLELink {
     // neighbouring file, and both halves must share the one pump.
     let transport: any BLETransport
     let pump: BLECommandPump
-    private let provisioning: BLEProvisioningTransport
-    private let configuration: Configuration
+    let provisioning: BLEProvisioningTransport
+    let configuration: Configuration
     private var eventTask: Task<Void, Never>?
     /// Held because the PIN is the HKDF salt: the password cannot be sealed without it,
     /// and sealing happens several screens after it was typed. It lives here rather than
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
-    private var verifiedPIN: String?
+    /// The join in `BLELink+Join.swift` reads it; only this file writes it.
+    private(set) var verifiedPIN: String?
     /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
     /// it, so it never reads from a link that it did not start on.
     private var joinWait: Task<WiFiJoinOutcome, any Error>?
@@ -219,42 +225,6 @@ public final class BLELink {
         return .named(text.hasPrefix("Named ") ? String(text.dropFirst("Named ".count)) : name)
     }
 
-    /// Seals the password, hands it over, and waits for the robot to report itself on
-    /// the network. Throwing here means the robot refused the payload; a robot that
-    /// simply never joined comes back as `.gaveUp`.
-    public func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
-        guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
-        let outcome: WiFiJoinOutcome
-        do {
-            try await WiFiProvisioning.join(
-                ssid: ssid,
-                password: password,
-                pin: verifiedPIN,
-                using: provisioning
-            )
-            outcome = try await awaitJoinOnThisLink()
-        } catch {
-            // The caller reports the failure. A stale pairing also changes the screen.
-            if !(error is CancellationError) {
-                note(error)
-            }
-            throw error
-        }
-        switch outcome {
-        case let .joined(status, address):
-            networkStatus = status
-            // From the same read that ended the wait, and what the handoff aims the LAN
-            // client at. Nil replaces the hotspot's address, which the robot has left.
-            robotAddress = address
-        case let .gaveUp(last):
-            networkStatus = last ?? networkStatus
-            // A failed join removes the network from the robot (`remove_connection`), so
-            // the password it kept is gone too, and the next try needs one.
-            savedNetworks?.removeAll { $0 == ssid }
-        }
-        return outcome
-    }
-
     public func disconnect() {
         endJoinWait()
         transport.disconnect()
@@ -282,15 +252,21 @@ public final class BLELink {
         if (error as? BLETransportError) == .stalePairing {
             pairingIsStale = true
         }
+        // The robot has no session for this link any more: its 300 s ran out. The local
+        // mirror follows it, so a screen asks for the code instead of sending again.
+        if (error as? BLECommandError) == .notAuthenticated {
+            pin.invalidate()
+        }
     }
 }
 
-private extension BLELink {
+extension BLELink {
     /// Polls in a task of its own, so that `endJoinWait()` can stop it. Without that, a
     /// wait that outlives its link reads from the next one, maybe from another robot.
-    func awaitJoinOnThisLink() async throws -> WiFiJoinOutcome {
+    func awaitJoinOnThisLink(of target: WiFiJoinTarget) async throws -> WiFiJoinOutcome {
         let wait = Task { [provisioning, configuration] in
             try await WiFiProvisioning.awaitJoin(
+                of: target,
                 using: provisioning,
                 timeout: configuration.joinTimeout,
                 pollInterval: configuration.joinPollInterval
@@ -303,7 +279,9 @@ private extension BLELink {
             wait.cancel()
         }
     }
+}
 
+private extension BLELink {
     func endJoinWait() {
         joinWait?.cancel()
         joinWait = nil

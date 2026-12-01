@@ -55,13 +55,7 @@ final class WiFiSettingsModel {
     }
 
     var modeText: String {
-        switch status?.mode {
-        case .wlan: String(localized: .reachy("On a network"))
-        case .hotspot: String(localized: .reachy("Its own hotspot"))
-        case .disconnected: String(localized: .reachy("Not connected"))
-        case .busy: String(localized: .reachy("Working…"))
-        case nil: status == nil ? "—" : String(localized: .reachy("Unknown"))
-        }
+        WiFiModeCaption.text(for: status)
     }
 
     /// The robot's own hotspot cannot be forgotten, so a single saved network is not
