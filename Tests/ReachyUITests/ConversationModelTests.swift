@@ -305,6 +305,25 @@ struct ConversationModelTests {
         #expect(model.phase == .live)
     }
 
+    @Test("the microphone state arrives after the LAN socket opens")
+    func readsMicrophoneAfterSocketOpens() async {
+        let attempts = Sent()
+        var configuration = ConversationModel.Configuration()
+        configuration.retryInterval = .zero
+        let model = model(status: { _, _ in
+            attempts.record(true)
+            if attempts.values.count == 1 {
+                throw ConversationFailure.unreachable
+            }
+            return ConversationBackendStatus(canProceed: true, isConnected: true)
+        }, microphone: { _, _ in true }, configuration: configuration)
+
+        await model.prime(app: Self.app, session: session())
+        #expect(attempts.values.count == 2)
+        #expect(model.isMicrophoneMuted)
+        #expect(model.phase == .live)
+    }
+
     /// Past the budget a configured backend that never connected is one the app could
     /// not reach — a fix on the robot, like a missing key — and the app's own words
     /// about it stay readable.

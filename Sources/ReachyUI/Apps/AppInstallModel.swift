@@ -98,6 +98,11 @@ final class AppInstallModel {
         self.notify = notify ?? { JobNotificationCenter.shared.receive($0) }
     }
 
+    /// Why a job cannot start while another one runs.
+    static let busyCaption: LocalizedStringResource = .reachy(
+        "Another app is being installed, updated or removed on the robot. Try again when it is done."
+    )
+
     var isBusy: Bool {
         if case .running = state {
             return true
@@ -122,7 +127,25 @@ final class AppInstallModel {
         }
     }
 
-    func perform(_ operation: Operation) async {
+    /// Runs one job and answers the state it ended in.
+    ///
+    /// Nil when another job is in flight. The Robot tab's Talk and the Apps tab share
+    /// this model, and a second job would take over the first one's log and its
+    /// notification.
+    @discardableResult
+    func perform(_ operation: Operation) async -> State? {
+        guard !isBusy else { return nil }
+        await run(operation)
+        // A cancelled call reports nothing (`fail(on:)`). It must not leave the
+        // model busy either, or the guard above refuses every later job.
+        if state == .running(operation) {
+            state = .idle
+        }
+        return state
+    }
+
+    private func run(_ operation: Operation) async {
+        let attemptID = session.connectionAttemptID
         state = .running(operation)
         announceStart(of: operation)
         log.clear()
@@ -135,6 +158,9 @@ final class AppInstallModel {
         let jobID: String
         do {
             jobID = try await start(operation)
+            // The job runs on the robot that accepted it. Its events must not be
+            // read from another one.
+            try session.checkConnection(attemptID)
         } catch {
             fail(on: error, operation: operation)
             return
@@ -152,6 +178,7 @@ final class AppInstallModel {
                 case let .finished(outcome):
                     state = Self.state(for: outcome, operation: operation)
                     announce(Self.result(for: outcome))
+                    return
                 }
             }
         } catch {
@@ -263,9 +290,9 @@ final class AppInstallModel {
         notify(.settled(notice, result, at: Date()))
     }
 
-    /// A cancelled call leaves the state exactly as it was: the sheet the user was
-    /// watching went away, which is not an install failure and must not be drawn
-    /// as one. `RobotSession.message(for:)` logs it either way.
+    /// A cancelled call is not a failure and is not drawn as one: the sheet the user
+    /// was watching went away. `perform` then puts the model back to idle.
+    /// `RobotSession.message(for:)` logs it either way.
     ///
     /// The announcement inherits that rule for free: a cancelled call returns before
     /// the assignment, so nothing is said about a job whose screen went away.

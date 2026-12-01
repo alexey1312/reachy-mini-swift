@@ -1912,6 +1912,22 @@ and `PreviewScene.conversationVoices` hands an app with none of the three unless
 so the references taken before them show only the two pickers.
 `docs/privacy.md` says what the memory is and where it lives.
 
+**"Talk to Reachy" on the Robot tab is one tap to a conversation** (`RobotTalkSection`, `TalkModel`).
+The order of its steps is `ConversationLaunch` in ReachyKit, so a later Shortcut and the tests share it:
+attach to a conversation that holds the robot, refuse when another app holds it,
+clear an app that ended in `error` (once only, because a slot that stays taken is the daemon's `stopping` wedge),
+start over an app that is `done`, which the daemon allows and which it refuses to stop,
+install the conversation app when the robot does not list it, then start it.
+**It never stops another app.** Taking the robot from an app somebody started is not a tap's decision,
+so the caption names the app and the reader stops it from the dock.
+The install goes through the shell's `AppInstallModel`, so the Apps tab shows the same job and its log.
+The relay before daemon 1.13 cannot list what is installed, so the start goes first there,
+and a refusal that says the app is not installed is what starts the install (`apps.install` by name).
+The screen opens as soon as the app holds the robot, and `ConversationScreen` waits for the voice backend itself.
+The section needs `canControlConversation` and `canControlRunningApp`, so a robot on 1.9.x and the in-app simulator have none.
+Not measured: whether a fresh install of conversation app 1.2.0 runs on a daemon below 1.11.0,
+because the app's own venv asks for `reachy-mini>=1.11.0`.
+
 **The personalities are the robot's, and the editor writes them there** (`Conversation/Personas/`).
 `personalities.all` lists every personality in full, `personalities.save` writes one and `personalities.delete` removes it.
 The app keeps the ones it ships read-only, so a change to one of them is saved under a new name:
@@ -1974,3 +1990,38 @@ and a row on that tab that is always there.
 - **The row opens the product page with `action=write-review`.**
   One app record serves iOS and macOS (`docs/release.md`);
   on a Mac the link takes the `macappstore` scheme, since the web page would open in a browser.
+
+## Keeping the display on
+
+`ScreenAwake.swift` holds the hub and the `keepsScreenAwake(_:hub:)` modifier.
+
+- **One hub writes the system setting, and a surface only claims it.**
+  The idle timer is a process global.
+  Two surfaces that each wrote it would let the second one's disappearance switch off the first one's claim.
+  The hub has `HeadphoneTeleop`'s shape:
+  the first claim switches the display on, and the last release gives it back.
+- **A claim lives while its surface is in front.**
+  The modifier holds one only while `isActive` is true, the scene is `.active` and `reachyPreviewMode` is off.
+  So no preview and no snapshot changes the setting of the simulator it runs on.
+- **Eight surfaces hold a claim:**
+  the conversation while it is live, the camera while it streams, the Controller screen while the robot is awake,
+  the two update surfaces while a job runs, the two setup flows for as long as they are on screen,
+  and the connect gate while the session reconnects after an update.
+  The gate needs its own claim because the first reconnect attempt replaces the update screen.
+  A call holds none of its own:
+  with the picture in front the camera's claim covers it,
+  and a call that continues behind another tab does not need the display.
+- **An update claim follows `isMonitoring`, not `isBusy`.**
+  An install that runs out of polling budget still shows `.installing`, and nothing changes that state again.
+- **A claim sits on a whole page, not on a row of a `Form`.**
+  A row that scrolls out of view cancels its task, and the claim with it.
+  So `SettingsScreen` owns the update model and holds the claim, and `SystemUpdateCard` only draws the model.
+- **macOS has no idle timer.**
+  The hub starts a `ProcessInfo` activity with `.idleDisplaySleepDisabled` there, and ends it on the last release.
+- **The TV app writes `isIdleTimerDisabled` itself**, in `TVDriveScreen`, because it does not link this target.
+  It holds the setting only while the picture streams or the controls drive the robot,
+  so a camera error over a sleeping robot does not keep the screen saver away.
+- **No reference covers this, and none can.**
+  The setting draws nothing.
+  `ScreenAwakeTests` holds the hub's arithmetic and the modifier's gate.
+  Whether the display stays on is a device check.

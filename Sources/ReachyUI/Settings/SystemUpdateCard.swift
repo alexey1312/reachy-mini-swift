@@ -7,16 +7,16 @@ import SwiftUI
 struct SystemUpdateCard: View {
     let session: RobotSession
 
-    @State private var model: SystemUpdateModel?
+    /// The screen that shows the card owns the model, and a preview injects one.
+    /// `nil` until that screen builds it.
+    let model: SystemUpdateModel?
     @AppStorage("update.preRelease") private var preRelease = false
     @State private var showsLog = false
 
-    /// An injected model is also what keeps the `.task` below inert — it only builds one
-    /// when there is none, so a preview never reaches the network.
     @MainActor
-    init(session: RobotSession, model: SystemUpdateModel? = nil) {
+    init(session: RobotSession, model: SystemUpdateModel?) {
         self.session = session
-        _model = State(initialValue: model)
+        self.model = model
     }
 
     var body: some View {
@@ -34,10 +34,6 @@ struct SystemUpdateCard: View {
                 Text(.reachy("The robot downloads updates itself and restarts when one finishes."))
                 PreReleaseToggle.RefusalNote(session: session)
             }
-        }
-        .task {
-            guard model == nil else { return }
-            model = SystemUpdateModel(session: session)
         }
         .sheet(isPresented: $showsLog) {
             if let model {

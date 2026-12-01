@@ -7,6 +7,13 @@ import Foundation
 /// an unsupported daemon is for. ADR 0001 bars the *command* surface, and version
 /// negotiation is not part of it.
 public extension RobotSession {
+    /// True for the whole of ``reconnectAfterUpdate(timeout:pollInterval:)``, between
+    /// attempts too. The first attempt replaces the update screen, and its claim on the
+    /// display went with it, so the connect gate holds the display on with this.
+    var isReconnectingAfterUpdate: Bool {
+        updateReconnectCount > 0
+    }
+
     /// False on a Lite robot, which never mounts `/update/*`.
     var canUpdateDaemon: Bool {
         client is any DaemonUpdateClient && supportsWirelessFeatures
@@ -58,6 +65,8 @@ public extension RobotSession {
         pollInterval: Duration = .seconds(3)
     ) async -> String? {
         guard let address else { return nil }
+        updateReconnectCount += 1
+        defer { updateReconnectCount -= 1 }
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: pollInterval)
