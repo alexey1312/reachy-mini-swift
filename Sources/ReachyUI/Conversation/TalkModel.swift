@@ -47,7 +47,12 @@ final class TalkModel {
 
         var readCatalogue: ReadCatalogue = { try await $0.appCatalogue() }
         var stop: Stop = { try await $0.stopCurrentApp() }
-        var start: Start = { try await $0.startApp(named: $1) }
+        var heldRemotely: @MainActor (RobotSession) async throws -> Bool = { session in
+            guard !session.isRemote else { return false }
+            return try await session.appLockStatus().state == .remoteSession
+        }
+
+        var start: Start = { try await $0.startApp(named: $1, preservingRemoteSession: true) }
     }
 
     var phase: Phase = .idle
@@ -132,6 +137,9 @@ final class TalkModel {
     }
 
     private func start(session: RobotSession, attemptID: UUID, installIfMissing: Bool) async throws {
+        if try await seams.heldRemotely(session) {
+            throw ConversationLaunchFailure.heldRemotely
+        }
         try session.checkConnection(attemptID)
         phase = .starting
         do {
@@ -166,15 +174,19 @@ final class TalkModel {
     }
 }
 
-/// The two ways the plan itself gives up.
+/// The reasons that Talk cannot continue.
 enum ConversationLaunchFailure: Error, Equatable {
     /// The app slot still holds an app that ended, after a stop.
     case slotStaysTaken
     /// The catalogue has no conversation app to install.
     case notInCatalogue
+    /// A remote session holds the robot, and a start over the LAN would take it.
+    case heldRemotely
 
     var message: String {
         switch self {
+        case .heldRemotely:
+            String(localized: .reachy("Someone is driving this robot over Hugging Face right now."))
         case .slotStaysTaken:
             String(localized: .reachy("An app that stopped still holds the robot. Restart the robot's software."))
         case .notInCatalogue:

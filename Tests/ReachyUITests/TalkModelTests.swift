@@ -43,6 +43,7 @@ struct TalkModelTests {
             calls.log.append("catalogue")
             return [conversation]
         }
+        seams.heldRemotely = { _ in false }
         seams.stop = { _ in calls.log.append("stop") }
         seams.start = { [conversation] _, name in
             calls.log.append("start \(name)")
@@ -168,6 +169,7 @@ struct TalkModelTests {
         seams.readStatus = { _ in nil }
         seams.readInstalled = { _ in false }
         seams.readCatalogue = { [conversation] _ in [conversation] }
+        seams.heldRemotely = { _ in false }
         seams.start = { [conversation] _, _ in
             Issue.record("Talk sent a start to the new connection.")
             return RobotAppStatus(app: conversation, state: .starting)
@@ -179,6 +181,22 @@ struct TalkModelTests {
         }
         await model.talk(session: session, attemptID: session.connectionAttemptID)
         #expect(model.phase == .idle)
+    }
+
+    @Test("Talk respects a remote operator on the LAN")
+    func respectsRemoteLock() async {
+        let client = StoreRobotClient()
+        client.catalogueResponse = [conversation]
+        client.lockStatus = RobotAppLockStatus(state: .remoteSession)
+        let session = RobotSession.preview(client: client)
+        let model = TalkModel { _ in
+            Issue.record("Talk requested an install.")
+            return .installed
+        }
+        await model.talk(session: session, attemptID: session.connectionAttemptID)
+        #expect(model.phase == .failed(ConversationLaunchFailure.heldRemotely.message))
+        #expect(client.started.isEmpty)
+        #expect(client.motorWrites.isEmpty)
     }
 
     @Test("a second tap while one runs does nothing")

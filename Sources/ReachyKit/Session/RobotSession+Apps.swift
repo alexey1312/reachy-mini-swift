@@ -120,11 +120,20 @@ public extension RobotSession {
     /// Ownership is claimed only once the daemon has accepted the start: a 400 for
     /// an app slot already taken leaves the robot awake, which is the right place
     /// for it to be when the reader is about to stop something and try again.
-    func startApp(named name: String) async throws -> RobotAppStatus {
+    ///
+    /// `preservingRemoteSession` refuses a LAN start that would end a remote session.
+    /// Over the relay the start keeps the remote session anyway.
+    func startApp(named name: String, preservingRemoteSession: Bool = false) async throws -> RobotAppStatus {
         let attemptID = connectionAttemptID
+        let useNoEvict = preservingRemoteSession && !isRemote
         let woke = try await claimRobotForApp()
         try checkConnection(attemptID)
-        let status = try await withAppsClient { try await $0.startApp(named: name) }
+        let status = try await withAppsClient { client in
+            if useNoEvict {
+                return try await client.startAppWithoutEvictingRemote(named: name)
+            }
+            return try await client.startApp(named: name)
+        }
         try checkConnection(attemptID)
         if woke {
             appLifecycle.claimWakeOwnership(of: name)
