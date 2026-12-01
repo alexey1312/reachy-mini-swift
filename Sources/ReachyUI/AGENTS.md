@@ -1975,11 +1975,19 @@ The update step comes straight after the join, because the robot downloads the u
   The new daemon restarts the Bluetooth service, so the link drops.
   `confirm` reads the version with `RobotConnection.handshake()`,
   through the `Probe` closure that a test replaces,
-  at the address of the join and then at `reachy-mini.local`, and it passes over another robot's hardware id.
-  When Bluetooth saw the daemon go, the same version is final; when the link dropped first, the step waits.
+  at the address of the join and then at `reachy-mini.local`, and it passes over another robot's hardware id,
+  and over a daemon with no hardware id when the link read one.
+  It compares releases after the daemon's own semver conversion (`isSameRelease`),
+  because `UPDATE_CHECK` says `1.15.1-rc.1` where the handshake says `1.15.1rc1`.
+  When Bluetooth saw the daemon go (three gone readings in a row), the same version is final;
+  when the link dropped first, the step waits out the rest of the install budget and then the confirmation budget.
+  After an install, "Try again" asks the network again (`checkOrConfirm`), not the dropped link.
 - **The model runs its work in a task it keeps**, so `OnboardingModel.cancel()` and `finish()` stop a poll
   that would otherwise go on against a flow that is gone.
   A cancelled step keeps its state.
+  The sheet refuses a swipe while the step works, because a swipe skips `cancel()`.
+  `install()` sets `.installing` before its task starts, so a second tap sends no second `UPDATE_START`.
+  Three errors in a row from a robot that still answers end the follow with the robot's words.
 - **`OnboardingModel.swift` is near the file length limit**,
   so its read-only properties moved to `OnboardingModel+Link.swift` to make room for the step.
   The properties the flow writes (`step`, `update`) stay in the main file, because only that file may write them.

@@ -62,6 +62,8 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   `BLEUpdateJobReading.daemonGone` is `Daemon unreachable` or `Unknown job`, which is how a restart looks from here,
   and it is never a success signal: the new daemon replaces and restarts the Bluetooth service, so the link drops,
   and only the version the network reads afterwards says the update worked.
+  One such reading is not a restart either: the onboarding step needs three in a row.
+  An offer with no version (`"available":true`, `"latest":null`) is an unreadable reply, never "up to date".
   `docs/research/ble-provisioning.md` has the reply shapes.
 - **`Permissions/` answers "may we", never "can we", and the two are not the same question.**
   `BluetoothPermission` reads the _class_ property `CBCentralManager.authorization`, which builds no

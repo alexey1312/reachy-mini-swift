@@ -259,10 +259,15 @@ Written against the stubs and the daemon source only:
   From 1.8.x to 1.15.1 the file is different, so the link drops.
   So the step confirms over HTTP, with the same handshake that a connect makes,
   at the address the join reported and then at `reachy-mini.local`.
-  It passes over a robot whose hardware id is not the one this link read.
-  When Bluetooth saw the daemon go, the same version is a final answer.
+  It passes over a robot whose hardware id is not the one this link read,
+  and over a daemon with no hardware id.
+  `UPDATE_CHECK` gives the version through the daemon's semver conversion (`1.15.1-rc.1`),
+  and the handshake gives the package's own (`1.15.1rc1`), so the step converts before it compares.
+  When Bluetooth saw the daemon go, three readings in a row, the same version is a final answer.
+  One `Daemon unreachable` is not enough: the Bluetooth service can miss the daemon once while it installs.
   When the link dropped first, the old daemon can still be installing,
-  so the step waits for a new version until its budget (10 minutes) ends.
+  so the step waits for a new version until the rest of the install budget and then its own budget (10 minutes) end.
+  "Try again" after that asks the network again, because the link is gone.
 - **The step is offered for every robot on a network.**
   A robot that is up to date and new enough goes straight on to the handoff,
   and so does a robot whose service echoes `UPDATE_CHECK`.
