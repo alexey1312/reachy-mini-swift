@@ -97,6 +97,8 @@ struct ConversationSettingsSections: View {
         Button(.reachy("Forget"), systemImage: "trash", role: .destructive) {
             Task { await model.forget(fact, app: app, session: session) }
         }
+        // The model takes one change at a time, and an enabled button would drop the tap.
+        .disabled(model.isBusy)
     }
 
     private func memoryFooter(_ memory: ConversationMemory) -> LocalizedStringResource {
