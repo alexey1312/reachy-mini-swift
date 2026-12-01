@@ -2104,3 +2104,36 @@ The screen is "About & diagnostics", pushed from Settings › Advanced.
   the two `onChange` hooks, the choice between the link's camera and the viewport's, and the preview guard.
   Which phases a real drop walks through is a device check.
   The row on the Advanced screen moves every `Advanced —` reference.
+
+## The robot's update over the relay
+
+The LAN updates the robot through `/update/*`, and the relay through `start_update` on the data channel.
+`SystemUpdateModel`, `SystemUpdateCard` and `DaemonUpdateScreen` are the same for both.
+The session picks the transport, and `Sources/ReachyKit/AGENTS.md` has its rules.
+
+- **The card is drawn for a Wireless over the relay**, although its status says `wireless_version: false`.
+  `SettingsScreen` asks `supportsWirelessFeatures || canUpdateOverRelay`.
+  Wi-Fi and maintenance stay LAN-only, so they keep the first test alone.
+- **The pre-release switch is off over the relay**, and its footer says why.
+  The relay sends stable releases only in this first version, so `PreReleaseToggle` reads
+  `RobotSession.offersPreReleaseUpdates`, and its note names the relay before the 1.10 floor.
+- **The gate keeps the relay link while the robot can update itself.**
+  `RemoteLinkLifetime` keeps it for `.needsDaemonUpdate` when `canSelfUpdate` is true,
+  because the update and the return both go over that link.
+  A robot that needs the Flasher or the desktop app releases it, as before.
+- **The gate's footer is a caption, and over the relay it can carry a link.**
+  `SystemUpdateCaption.remedy(for:)` answers in three ways:
+  the robot updates itself, a Wireless over the relay below 1.8.2 needs the Reachy Mini Flasher,
+  and a Lite robot needs the desktop app over USB.
+  Only the Flasher answer carries a page, and `DaemonUpdateScreen` draws it as a link under the sentence.
+  That sentence names the same network first, because there the app updates the robot with no reset,
+  and the Flasher resets it to its factory settings.
+  The two other sentences did not change, so no reference of a LAN robot moves.
+- **The model needs no relay branch.** Its default log is `RobotSession.updateLog(jobID:)`,
+  and its default return is `reconnectAfterUpdate()`, and both choose the relay inside the session.
+  `SystemUpdateModelTests+Relay.swift` drives the model through a relayed session with nothing stubbed in the model.
+- **Previews:** `Settings — update over the relay`, `Daemon update — over the relay` and
+  `Daemon update — needs the Flasher` (`PreviewRelayUpdateScenes.swift`).
+  Their session holds `PreviewRelayUpdateClient`, which is inert.
+- **A device check is the only proof of the whole path.**
+  The update, the restart, the camera's probes and the return need a Wireless robot over the relay.

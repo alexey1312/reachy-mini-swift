@@ -50,7 +50,9 @@ struct SettingsScreen: View {
             if session.isBackendRunning, session.canAdjustAudio {
                 AudioSettingsSection(session: session)
             }
-            if session.supportsWirelessFeatures {
+            // A relayed Wireless updates over the data channel, although its status
+            // says `wireless_version: false` for the routes that stay on the LAN.
+            if session.supportsWirelessFeatures || session.canUpdateOverRelay {
                 SystemUpdateCard(session: session, model: update)
             }
             AppearanceSection()

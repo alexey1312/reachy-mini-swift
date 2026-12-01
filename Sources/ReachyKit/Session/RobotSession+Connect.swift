@@ -127,10 +127,13 @@ public extension RobotSession {
             if case let .unsupported(reported, minimum) = handshake.compatibility {
                 return haltOnUnsupportedDaemon(
                     identity: handshake.identity,
+                    // Over the relay the status says `wireless_version: false`, and
+                    // central's listing says whether the robot is a Wireless instead.
                     requirement: DaemonUpdateRequirement(
                         reported: reported,
                         minimum: minimum,
-                        canSelfUpdate: handshake.status.wirelessVersion
+                        canSelfUpdate: handshake.status.wirelessVersion || canUpdateOverRelay,
+                        needsFlasher: needsFlasher
                     )
                 )
             }

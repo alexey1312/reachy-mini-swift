@@ -26449,6 +26449,93 @@
         }
       }
     },
+    "Open the Reachy Mini Flasher page": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite des Reachy Mini Flasher öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la página de Reachy Mini Flasher"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la page de Reachy Mini Flasher"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть страницу Reachy Mini Flasher"
+          }
+        }
+      }
+    },
+    "Over the relay, the robot installs stable releases only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über das Relay installiert der Roboter nur stabile Versionen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A través del relé, el robot solo instala versiones estables."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Via le relais, le robot n'installe que des versions stables."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через ретранслятор робот ставит только стабильные версии."
+          }
+        }
+      }
+    },
+    "This robot's software is too old to update over the internet. On the same network as the robot, this app can update it with no reset. If you cannot use that network, reinstall the software from a computer with the Reachy Mini Flasher. This resets the robot to its factory settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Software dieses Roboters ist zu alt für ein Update über das Internet. Im selben Netzwerk wie der Roboter kann diese App sie ohne Zurücksetzen aktualisieren. Wenn du dieses Netzwerk nicht nutzen kannst, installiere die Software von einem Computer aus mit dem Reachy Mini Flasher neu. Dabei wird der Roboter auf die Werkseinstellungen zurückgesetzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El software de este robot es demasiado antiguo para actualizarse por internet. En la misma red que el robot, esta app puede actualizarlo sin restablecerlo. Si no puedes usar esa red, reinstala el software desde un ordenador con Reachy Mini Flasher. Esto restablece el robot a los ajustes de fábrica."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le logiciel de ce robot est trop ancien pour une mise à jour par internet. Sur le même réseau que le robot, cette app peut le mettre à jour sans réinitialisation. Si vous ne pouvez pas utiliser ce réseau, réinstallez le logiciel depuis un ordinateur avec Reachy Mini Flasher. Le robot revient alors à ses réglages d'usine."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПО этого робота слишком старое для обновления через интернет. В той же сети, что и робот, это приложение может обновить его без сброса. Если эта сеть недоступна, переустановите ПО с компьютера с помощью Reachy Mini Flasher. Робот вернётся к заводским настройкам."
+          }
+        }
+      }
+    },
     "Reachy ended the conversation and went to sleep.": {
       "extractionState": "manual",
       "localizations": {

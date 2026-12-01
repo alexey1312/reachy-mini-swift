@@ -385,6 +385,39 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     `unknown_job` is passed on as the LAN's 404, so the monitor ends on `.daemonRestarted` over either link.
   - **`installedApps()` refuses an older relayed robot without sending anything.**
     `describedFromInstalled` asks for the list on every dock poll, and each ask would collect a `-32601`.
+- **The relay updates the robot's software with `start_update`, and the session decides who may.**
+  `RemoteRobotConnection+Update` makes the relay a `DaemonUpdateClient`, and `RelayDaemonUpdateClient` adds what differs:
+  the robot's model, the log and the return.
+  The wire shapes are in `.claude/rules/daemon-api.md`.
+  - **A Wireless is what central lists as `wifi`, not what the status says.**
+    The relayed status keeps `wireless_version: false`, because it gates Wi-Fi and maintenance, which stay on the LAN.
+    `RobotSession.canUpdateOverRelay` needs `isWirelessRobot` and a version known to be 1.8.2 or later,
+    and `needsFlasher` is the rest of the Wireless robots, which `settle` puts in `DaemonUpdateRequirement`.
+    A Lite robot over the relay gets neither, and nothing is sent to it.
+  - **There is no verb that asks.**
+    `availableUpdate` compares a fresh `get_version`, past the cached identity,
+    with PyPI's newest stable release (`PyPIReleases`, on `JSONCodec.web`).
+    The robot checks again before it installs, and its refusal is the failure the owner reads.
+    Stable releases only: `start_update` always sends `pre_release: false`,
+    and `offersPreReleaseUpdates` draws the switch off over the relay.
+  - **`RelayUpdateLedger` subscribes before `start_update` goes out**, the shape `RemoteDaemonLog` has,
+    because the job's first lines can arrive before the ack.
+    The frames carry no job id, so the id is this device's own.
+  - **The channel's end and a lost peer are both the restart.**
+    From 1.13.0 the camera closes the channel on `robot_stopping`.
+    Before it, the peer fails and the camera replaces it, so the ledger asks `isOpen` once a second.
+    Either one ends the log with `.closed`, and `updateInfo` then throws, which `SystemUpdateModel.settleJob`
+    reads as `.restarted`.
+    A frame of the same job after a gap reads as a job that still runs.
+  - **The return goes through the session's normal path.**
+    `reconnectAfterUpdate` over the relay calls
+    `awaitReturn(within: 240 s)`, which tells the camera to probe past its limit
+    (`RelayUpdateSupport.expectRestart`, which `RemoteRobotLink` sets to `CameraSession.extendRecovery(for:)`),
+    waits for the data channel to open again and forgets the cached version.
+    Then `connect(using:)` with the same client reads the new version in its handshake.
+  - **Every step is a note in `ConnectionJournal`**: the check, the start or its refusal, a failed job,
+    the restart, the wait and the version the robot came back on.
+    The LAN's update writes none.
 - **`FirstWakeUpClient` is the data channel's alone, and that is the daemon's doing, not a gap here.**
   The robot keeps one `first_wake_up_completed` flag that Pollen's apps gate their first-run wizard on (#157),
   and it is answered by `process_command` alone:

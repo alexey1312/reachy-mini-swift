@@ -34,21 +34,7 @@ struct DaemonUpdateScreen: View {
                 LabeledContent(.reachy("Robot runs"), value: requirement.reported)
                 LabeledContent(.reachy("This app needs"), value: requirement.minimum)
             } footer: {
-                Text(
-                    requirement.canSelfUpdate
-                        ? String(
-                            localized: .reachy(
-                                // swiftlint:disable:next line_length
-                                "The robot downloads the update itself, so it needs internet access. It restarts when the update finishes."
-                            )
-                        )
-                        : String(
-                            localized: .reachy(
-                                // swiftlint:disable:next line_length
-                                "This robot cannot update itself over the network. Connect it to the official desktop app over USB to update it."
-                            )
-                        )
-                )
+                remedyFooter
             }
 
             if requirement.canSelfUpdate {
@@ -99,6 +85,23 @@ struct DaemonUpdateScreen: View {
                 }
                 .reachySheet()
             }
+        }
+    }
+
+    /// The sentence that says what to do, and for a Wireless too old for `start_update`
+    /// the Flasher's page under it. Pollen's mobile app sends such a robot there too.
+    @ViewBuilder
+    private var remedyFooter: some View {
+        let remedy = SystemUpdateCaption.remedy(for: requirement)
+        if let link = remedy.link {
+            VStack(alignment: .leading, spacing: Space.sm) {
+                Text(remedy.sentence)
+                Link(destination: link) {
+                    Label(.reachy("Open the Reachy Mini Flasher page"), systemImage: "arrow.up.forward.square")
+                }
+            }
+        } else {
+            Text(remedy.sentence)
         }
     }
 

@@ -107,6 +107,52 @@ Base: `http://<host>:8000/api`. Port is configurable in our client (upstream har
 - `GET /api/daemon/hardware-id` answers one key, `{"hardware_id": "<16 hex>"}` = `sha256(usb serial)[:16]` — the same
   string as mDNS TXT `unit_id` and BLE characteristic `…cdef7`. It is a join key: never reshape it.
 
+## The update over the data channel (1.8.2)
+
+`/update/*` is HTTP, so a relayed robot cannot use it.
+From 1.8.2 (pollen-robotics/reachy_mini#1208) the data channel carries the same update.
+Read at v1.15.1: `io/protocol.py` (`StartUpdateCmd`, `UpdateProgressMsg`),
+`daemon/backend/abstract.py` (the handler) and `daemon/daemon.py` (`_spawn_webrtc_update`).
+Not measured: no robot was updated over the relay while this was written.
+
+- **`{"type": "start_update", "pre_release": false}`** is acked with `{"status": "ok", "command": "start_update"}`.
+  A refusal is `{"error": <reason>, "command": "start_update"}`, and the reason is the daemon's own sentence:
+  `Daemon is stopped`, `start_update is only supported on Reachy Mini Wireless`, `Update already in progress`,
+  `No update available`, `Update availability check failed: …`, or `start_update not supported by this backend host`
+  for a backend with no media server.
+- **The ack comes after a PyPI check on the robot**, with a 5 s timeout on each request,
+  so `RemoteRobotConnection` waits 30 s for it instead of the 10 s reply budget.
+  The lock is `busy_lock` from `routers/update.py`, so a relayed update and a LAN update never run at the same time.
+- **`{"type": "update_progress", "status", "line"?, "error"?}` goes to every client.**
+  `status` is `in_progress` for each log line, and `failed` with an `error` when the install raises.
+  `done` is best effort and usually never arrives, because the update ends with `systemctl restart`.
+  The frames carry no job id, and nothing orders them against the ack,
+  so `RelayUpdateLedger` subscribes before `start_update` goes out and makes the job id itself.
+- **There is no verb that asks whether there is an update.**
+  `RemoteRobotConnection.availableUpdate` compares a fresh `get_version` with `info.version` on
+  `https://pypi.org/pypi/reachy-mini/json` (`PyPIReleases`), the field the daemon's own stable check reads.
+  The robot keeps the last word: its refusal "No update available" is what the owner reads.
+  The relay offers stable releases only, so `pre_release` is always false.
+- **`get_version` reads `importlib.metadata.version` each time**, so after pip installs the new package
+  it can report the new version before the restart.
+  The restart, not the version, is what ends the job here.
+- **The restart is the end of the job, and the robot says so in two ways.**
+  From 1.13.0 it ends the session with `robot_stopping`, and the camera closes the data channel.
+  Before 1.13.0 the peer fails, and the camera replaces it: the channel stays open with no peer for a while.
+  The ledger reads both as the restart.
+  A frame of the same job after the gap proves that the daemon did not restart.
+- **`meta.transport` in central's listing is `wifi` exactly when the daemon runs with `--wireless-version`**
+  (`daemon.py`, `transport = "wifi" if self.wireless_version else "usb"`).
+  The relayed status keeps `wireless_version: false`, because that field gates `/wifi/*` and maintenance,
+  which stay on the LAN.
+  `RemoteRobotConnection.isWirelessRobot` reads the listing instead.
+- **A Wireless below 1.8.2 has no `start_update`, so over the relay only a reflash brings it up to date.**
+  On the LAN its `/update/start` still updates it, with no reset (v1.8.1 `daemon/app/routers/update.py`).
+  Pollen's mobile app sends such a robot to the Reachy Mini Flasher, `https://pollen-robotics.com/reachy-mini/flasher/`
+  (page title "Reachy Mini Flasher: reinstall ReachyMiniOS", 200 on 2026-11-30).
+  `DaemonUpdateScreen` names the same network first and the Flasher second,
+  because the reflash resets the robot to its factory settings.
+
 ## The Host and Origin guard (1.12.0)
 
 `LocalNetworkGuardMiddleware` (#1423, `daemon/app/middleware.py`) closes two browser vectors
