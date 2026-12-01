@@ -135,4 +135,44 @@ struct OnboardingUpdateEdgeTests {
 
         #expect(update.state == .finished(version: "1.15.1"))
     }
+
+    /// The link can drop a minute into a twenty-minute install. The robot installs on, so
+    /// the network has the rest of the install budget to confirm it, not only the time
+    /// a restart takes.
+    @Test("a link that drops early leaves the robot the rest of its install budget")
+    func waitsOutTheInstallAfterAnEarlyDrop() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = [Self.installing]
+        transport.dropsLinkAtUpdateInfo = 0
+        // The old daemon answers for 400 ms after the network is first asked, longer than
+        // the time a restart takes here, and then the new one.
+        let firstAsked = FirstCall()
+        let (_, update) = try await updateStep(
+            transport,
+            probe: { _ in Self.reading(firstAsked.elapsed() < .milliseconds(400) ? "1.8.3" : "1.15.1") },
+            installBudget: .seconds(5),
+            confirmBudget: .milliseconds(100)
+        )
+
+        await update.install()
+
+        #expect(update.state == .finished(version: "1.15.1"))
+    }
+}
+
+/// The time since the first call, which starts the clock.
+private final class FirstCall: @unchecked Sendable {
+    private let lock = NSLock()
+    private var start: ContinuousClock.Instant?
+
+    func elapsed() -> Duration {
+        lock.withLock {
+            let now = ContinuousClock.now
+            let start = start ?? now
+            self.start = start
+            return start.duration(to: now)
+        }
+    }
 }

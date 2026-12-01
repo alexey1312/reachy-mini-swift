@@ -177,10 +177,18 @@ final class OnboardingUpdateModel {
             fail(on: error)
             return
         }
-        switch await follow(jobID) {
-        case .over: return
-        case .restarted: await confirm(from: current, restartSeen: true)
-        case .done, .linkLost: await confirm(from: current, restartSeen: false)
+        let installDeadline = ContinuousClock.now + configuration.installBudget
+        let confirmBudget = configuration.confirmBudget
+        switch await follow(jobID, until: installDeadline) {
+        case .over:
+            return
+        case .restarted:
+            await confirm(from: current, restartSeen: true, until: .now + confirmBudget)
+        case .done:
+            await confirm(from: current, restartSeen: false, until: .now + confirmBudget)
+        // A link that dropped early leaves the robot the rest of its install budget.
+        case .linkLost:
+            await confirm(from: current, restartSeen: false, until: max(installDeadline, .now) + confirmBudget)
         }
     }
 
@@ -197,8 +205,7 @@ final class OnboardingUpdateModel {
     }
 
     /// Follows the job until the daemon goes, the job ends, or the link drops.
-    private func follow(_ jobID: String) async -> FollowEnding {
-        let deadline = ContinuousClock.now + configuration.installBudget
+    private func follow(_ jobID: String, until deadline: ContinuousClock.Instant) async -> FollowEnding {
         var goneReadings = 0
         while ContinuousClock.now < deadline {
             guard !Task.isCancelled else { return .over }
@@ -256,10 +263,9 @@ final class OnboardingUpdateModel {
     /// Waits until the daemon answers over the network with a version other than the one
     /// it had. When Bluetooth saw the daemon go, the same version is a final answer: the
     /// daemon restarted on it. When it did not, the old daemon may still be installing.
-    private func confirm(from previous: String, restartSeen: Bool) async {
+    private func confirm(from previous: String, restartSeen: Bool, until deadline: ContinuousClock.Instant) async {
         state = .restarting
         var answered: String?
-        let deadline = ContinuousClock.now + configuration.confirmBudget
         while ContinuousClock.now < deadline {
             guard !Task.isCancelled else { return }
             if let version = await networkVersion() {
