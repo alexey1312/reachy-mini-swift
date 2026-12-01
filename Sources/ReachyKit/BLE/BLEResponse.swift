@@ -24,6 +24,13 @@ public enum BLECommandError: Error, Equatable, Sendable {
     /// `SET_NAME` was refused by the daemon's own validation (its 422): empty, or over
     /// 64 characters. Appended, so the cases before it keep their numbers.
     case invalidName
+    /// `UPDATE_CHECK` while an update runs: the daemon's `/update/available` answers 400
+    /// while it holds its update lock.
+    case updateInProgress
+    /// `UPDATE_INFO` for a job the daemon's register does not hold. The register is in
+    /// memory, so a daemon that restarted after an update answers this for the update's
+    /// own job.
+    case unknownJob
 
     /// The reply is a bare string with no code, so matching is on the text the robot
     /// actually emits.
@@ -52,6 +59,8 @@ public enum BLECommandError: Error, Equatable, Sendable {
         "Daemon unreachable": .daemonUnreachable,
         "Invalid name": .invalidName,
         "Missing name": .invalidName,
+        "Update in progress": .updateInProgress,
+        "Unknown job": .unknownJob,
     ]
 
     /// `Too many attempts. Try again in 40s.`
@@ -76,6 +85,8 @@ extension BLECommandError: LocalizedError {
         case .invalidPayload: "The robot rejected the request as malformed."
         case let .other(text): text
         case .invalidName: "The robot did not accept that name. Use 1 to 64 characters."
+        case .updateInProgress: "The robot is already installing an update."
+        case .unknownJob: "The robot no longer knows that update. Its software may have restarted."
         }
     }
 }

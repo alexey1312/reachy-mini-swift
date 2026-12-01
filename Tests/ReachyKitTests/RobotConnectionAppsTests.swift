@@ -80,6 +80,58 @@ struct RobotConnectionAppsTests {
         #expect(status?.state == .running)
     }
 
+    @Test("a protected start uses the route that preserves the remote session")
+    func startsWithoutEviction() async throws {
+        let session = makeSession([
+            "/api/apps/start-app/dance/no-evict": .init(
+                statusCode: 200,
+                json: #"{"info":{"name":"dance","source_kind":"installed"},"state":"starting"}"#
+            ),
+        ])
+        let status = try await makeConnection(session).startAppWithoutEvictingRemote(named: "dance")
+        #expect(status.state == .starting)
+    }
+
+    /// Daemon 1.9.0 does not mount `no-evict`. FastAPI answers a missing route with
+    /// 404, and with 405 when another route has the path.
+    @Test("a daemon without the protected route gets the plain start", arguments: [404, 405])
+    func fallsBackWithoutTheRoute(statusCode: Int) async throws {
+        let session = makeSession([
+            "/api/apps/start-app/dance/no-evict": .init(statusCode: statusCode, json: #"{"detail":"Not Found"}"#),
+            "/api/apps/start-app/dance": .init(
+                statusCode: 200,
+                json: #"{"info":{"name":"dance","source_kind":"installed"},"state":"starting"}"#
+            ),
+        ])
+        let status = try await makeConnection(session).startAppWithoutEvictingRemote(named: "dance")
+        #expect(status.state == .starting)
+        #expect(StubURLProtocol.requests(for: session).compactMap(\.url?.path) == [
+            "/api/apps/start-app/dance/no-evict", "/api/apps/start-app/dance",
+        ])
+    }
+
+    /// The route's own refusal (`AppManager.start_app` with `evict_remote=False`).
+    /// The plain start would evict the remote session that caused it.
+    @Test("a refused protected start does not fall back")
+    func keepsTheRefusal() async throws {
+        let session = makeSession([
+            "/api/apps/start-app/dance/no-evict": .init(
+                statusCode: 400,
+                json: #"{"detail":"The robot app slot is already in use"}"#
+            ),
+            "/api/apps/start-app/dance": .init(
+                statusCode: 200,
+                json: #"{"info":{"name":"dance","source_kind":"installed"},"state":"starting"}"#
+            ),
+        ])
+        await #expect(throws: ReachyKitError.self) {
+            try await makeConnection(session).startAppWithoutEvictingRemote(named: "dance")
+        }
+        #expect(StubURLProtocol.requests(for: session).compactMap(\.url?.path) == [
+            "/api/apps/start-app/dance/no-evict",
+        ])
+    }
+
     /// The daemon files the posted `AppInfo` away as the app's stored metadata, so
     /// what goes over the wire has to be the catalogue entry byte for byte —
     /// anything this client re-shapes is lost on the robot for good.

@@ -70,9 +70,10 @@ public extension RobotSession {
     /// that reports no camera name at all.
     ///
     /// Not consulted: `media_released`. A released media server still names its
-    /// camera, and offering video while an app holds it would fail — but that is a
-    /// transient the UI does not model anywhere yet, and reading it here alone
-    /// would be half an answer.
+    /// camera, and the release is a transient: the app that took the media gives it
+    /// back. So the camera stays offered, and the stopped camera's caption reads the
+    /// field instead (`CameraStopCaption` in ReachyUI): it names the app that holds
+    /// the media, and its Try again asks before it takes the media back.
     var hasCamera: Bool {
         isRemote || lastStatus?.cameraSpecsName?.isEmpty == false
     }

@@ -44,7 +44,7 @@ struct OnboardingJoinStep: View {
                 EmptyView()
             case .joined:
                 ReachyActionButton(.reachy("Continue"), fullWidth: true) {
-                    model.continueAfterJoin()
+                    Task { await model.continueAfterJoin() }
                 }
             case .gaveUp, .refused:
                 ReachyActionButton(.reachy("Try again"), fullWidth: true) {
@@ -68,7 +68,7 @@ struct OnboardingJoinStep: View {
         case .working:
             String(localized: .reachy("The password went across encrypted. The robot is trying it now."))
         case .joined:
-            String(localized: .reachy("It will answer on the network from here on, and Bluetooth is no longer needed."))
+            String(localized: .reachy("It will answer on the network from here on."))
         case .gaveUp:
             String(
                 localized: .reachy(

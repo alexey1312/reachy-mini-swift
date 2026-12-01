@@ -96,4 +96,66 @@ struct BLEConsoleModelTests {
         #expect(model.journalFailure == nil)
         #expect(model.log.entries.map(\.text) == ["first", "second"])
     }
+
+    /// A robot reset by this very console is the likeliest one to meet a stale pairing next.
+    @Test("a stale pairing on connect shows how to remove it, and Try again scans afresh")
+    func showsAStalePairing() async {
+        let transport = StubBLETransport()
+        transport.connectError = BLETransportError.stalePairing
+        let model = BLEConsoleModel { BLELink(transport: transport) }
+        model.startScan()
+
+        await model.connect(to: UUID())
+
+        #expect(model.stage == .scanning)
+        #expect(model.pairingIsStale)
+
+        transport.connectError = nil
+        model.scanAgain()
+
+        #expect(model.pairingIsStale == false)
+        #expect(model.errorMessage == nil)
+        #expect(transport.scanRequestCount == 2)
+    }
+
+    @Test("a drop that names a stale pairing replaces the journal")
+    func showsAStalePairingFromADrop() async {
+        let transport = StubBLETransport()
+        let model = await linkedModel(transport)
+        #expect(model.stage == .locked)
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+
+        await waitUntil("the stale pairing is shown") { model.pairingIsStale }
+    }
+
+    /// The console exports the lines under the hardware id of the robot it is linked to,
+    /// so after "Try again" the lines of another robot must go. The same robot keeps them.
+    @Test("the journal of one robot does not carry over to another")
+    func keepsTheJournalToItsRobot() async {
+        let transport = StubBLETransport()
+        transport.journalChunks = ["first robot\n"]
+        let model = await linkedModel(transport)
+        await waitUntil("a line arrives") { !model.log.entries.isEmpty }
+
+        await relink(model, transport)
+        #expect(model.log.entries.map(\.text) == ["first robot"])
+
+        transport.hardwareID = "ffeeddccbbaa0099"
+        await relink(model, transport)
+        #expect(model.hardwareID == "ffeeddccbbaa0099")
+        #expect(model.log.entries.isEmpty)
+    }
+
+    /// A drop that names a stale pairing, "Try again", and a new link to whatever robot
+    /// the stub is now.
+    private func relink(_ model: BLEConsoleModel, _ transport: StubBLETransport) async {
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the stale pairing is shown") { model.pairingIsStale }
+        model.scanAgain()
+        await model.connect(to: UUID())
+        #expect(model.stage == .locked)
+    }
 }

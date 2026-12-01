@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import ReachyKit
 
-/// Drives the recovery console: link to a robot over Bluetooth, tail its journal, and run
-/// the scripts that put it back on a network.
+/// Drives the recovery console: link to a robot over Bluetooth, tail its journal, run the
+/// scripts that put it back on a network, and move it to another network (`wifi`).
 ///
 /// It scans and unlocks on its own rather than borrowing a `RobotSession`, because the
 /// robot it exists for is by definition one no `RobotSession` can reach.
@@ -34,17 +34,27 @@ final class BLEConsoleModel {
     /// a frozen tail otherwise reads as a quiet robot.
     private(set) var journalFailure: String?
     let log = LogConsoleModel()
+    /// The Wi-Fi half. Here rather than built by its screen, which is pushed inside the
+    /// commands sheet: a model built in a destination closure is replaced on every update.
+    let wifi: BLEWiFiModel
 
     var pinInput = ""
 
     private let link: BLELink
+    /// The robot whose journal `log` and whose Wi-Fi form `wifi` hold. After "Try again"
+    /// the reader can link another robot, and its hardware id must not label the lines of
+    /// the first, nor its editor send what the reader chose for the first.
+    private var logRobot: String?
     private var journalTask: Task<Void, Never>?
     /// Held while a script is being dispatched. The pump serialises anyway; this only
     /// keeps a queued poll from sitting in front of the write.
     private var suspended = false
 
     init(link: (@MainActor () -> BLELink)? = nil) {
-        self.link = link?() ?? BLELink()
+        let link = link?() ?? BLELink()
+        self.link = link
+        wifi = BLEWiFiModel(link: link)
+        wifi.onSessionEnded = { [weak self] in self?.sessionEnded() }
     }
 
     // MARK: - Derived state
@@ -59,6 +69,12 @@ final class BLEConsoleModel {
 
     var hardwareID: String? {
         link.hardwareID
+    }
+
+    /// The phone keeps a pairing that the robot no longer has. The screen shows how to
+    /// remove it in place of everything else, because nothing over Bluetooth works until then.
+    var pairingIsStale: Bool {
+        link.pairingIsStale
     }
 
     var attemptsBeforeLockout: Int {
@@ -79,6 +95,15 @@ final class BLEConsoleModel {
         }
     }
 
+    /// The person removed the old pairing in Settings: drop what is left of the link and
+    /// scan again. The scan clears the link's `pairingIsStale`.
+    func scanAgain() {
+        journalTask?.cancel()
+        journalTask = nil
+        link.disconnect()
+        startScan()
+    }
+
     func connect(to id: UUID) async {
         stage = .connecting
         isBusy = true
@@ -90,6 +115,13 @@ final class BLEConsoleModel {
             return
         }
         link.stopScan()
+        if link.hardwareID == nil || link.hardwareID != logRobot {
+            log.clear()
+            journalFailure = nil
+            wifi.reset()
+        }
+        logRobot = link.hardwareID
+        wifi.forgetStatus()
         stage = .locked
         // Both of these read without a code. The journal because a robot too broken to
         // unlock is exactly the one whose log is worth reading, and the script list
@@ -122,7 +154,17 @@ final class BLEConsoleModel {
         defer { suspended = false }
         log.ingest("--- dispatched \(script.name) ---")
         await link.run(script)
+        wifi.forgetStatus()
         stage = .locked
+    }
+
+    /// The robot has no PIN session for this link any more: its 300 s ran out, or it
+    /// refused a Wi-Fi command for want of one. The console asks for the code again, and
+    /// the Wi-Fi screen keeps what the reader chose.
+    func sessionEnded() {
+        guard stage == .unlocked else { return }
+        stage = .locked
+        errorMessage = nil
     }
 
     /// Re-sends the code immediately before dispatching, so a session opened five minutes
@@ -143,6 +185,7 @@ final class BLEConsoleModel {
         journalTask?.cancel()
         journalTask = nil
         pinInput = ""
+        wifi.stop()
         Task { [link] in await link.stopJournal() }
         link.stop()
     }
@@ -212,7 +255,8 @@ final class BLEConsoleModel {
             ),
             errorMessage: String? = nil,
             journalFailure: String? = nil,
-            log lines: [String] = []
+            log lines: [String] = [],
+            wifi: @MainActor (BLEWiFiModel) -> Void = { _ in }
         ) -> BLEConsoleModel {
             let model = BLEConsoleModel(link: { link })
             model.stage = stage
@@ -222,6 +266,7 @@ final class BLEConsoleModel {
             for line in lines {
                 model.log.ingest(line)
             }
+            wifi(model.wifi)
             return model
         }
     }

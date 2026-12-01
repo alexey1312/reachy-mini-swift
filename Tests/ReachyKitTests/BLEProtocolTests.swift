@@ -32,13 +32,26 @@ struct BLECommandTests {
         #expect(BLECommand.ping.needsSession == false)
         #expect(BLECommand.wifiScan.needsSession)
         #expect(BLECommand.wifiForget(ssid: "x").needsSession)
-        #expect(BLECommand.updateStart.needsSession)
+        #expect(BLECommand.updateStart(preRelease: false).needsSession)
+    }
+
+    /// Daemon 1.10.0 added `PRE`. An older robot matches the verb exactly, so the argument is
+    /// a separate spelling, never a suffix the robot would ignore.
+    @Test("the pre-release channel is the verb with PRE after it, and the stable one is the bare verb")
+    func formatsTheUpdateChannel() {
+        #expect(BLECommand.updateCheck(preRelease: false).wireFormat == "UPDATE_CHECK")
+        #expect(BLECommand.updateCheck(preRelease: true).wireFormat == "UPDATE_CHECK PRE")
+        #expect(BLECommand.updateStart(preRelease: false).wireFormat == "UPDATE_START")
+        #expect(BLECommand.updateStart(preRelease: true).wireFormat == "UPDATE_START PRE")
+        #expect(BLECommand.updateInfo(jobID: "4f1c").wireFormat == "UPDATE_INFO 4f1c")
+        #expect(BLECommand.updateCheck(preRelease: true).needsSession)
+        #expect(BLECommand.updateInfo(jobID: "4f1c").needsSession)
     }
 
     @Test("a scan gets far longer than a ping — nmcli rescan alone runs about 15 s")
     func budgetsProxiedCommandsGenerously() {
         #expect(BLECommand.wifiScan.timeout > BLECommand.ping.timeout)
-        #expect(BLECommand.updateStart.timeout >= .seconds(30))
+        #expect(BLECommand.updateStart(preRelease: false).timeout >= .seconds(30))
     }
 }
 
@@ -56,6 +69,8 @@ struct BLEResponseParserTests {
             ("ERROR: Daemon unreachable", .daemonUnreachable),
             ("ERROR: Invalid payload (expected JSON)", .invalidPayload),
             ("ERROR: Missing field ssid", .invalidPayload),
+            ("ERROR: Update in progress", .updateInProgress),
+            ("ERROR: Unknown job", .unknownJob),
         ]
         for (raw, expected) in cases {
             #expect(BLEResponseParser.parse(raw) == .failure(expected), "\(raw)")
@@ -196,6 +211,20 @@ struct WiFiNetworkStatusTests {
         #expect(status.address == "192.168.1.42")
     }
 
+    /// The robot reads `CONNECTED` once any interface but the hotspot has an address, so
+    /// the mode alone does not say that `wlan0` has its lease yet.
+    @Test("the LAN address is wlan0's on a joined network, and nothing else's")
+    func readsTheLANAddress() throws {
+        let joined = try #require(WiFiNetworkStatus(parsing: "CONNECTED [usb0] 192.168.7.2 ; [wlan0] 192.168.1.42"))
+        let leasePending = try #require(WiFiNetworkStatus(parsing: "CONNECTED [usb0] 192.168.7.2"))
+        let hotspot = try #require(WiFiNetworkStatus(parsing: "HOTSPOT [wlan0] 10.42.0.1"))
+
+        #expect(joined.lanAddress == "192.168.1.42")
+        #expect(leasePending.lanAddress == nil)
+        #expect(leasePending.address == "192.168.7.2")
+        #expect(hotspot.lanAddress == nil)
+    }
+
     @Test("with no interfaces at all the value is a bare mode, with no bracket section")
     func parsesBareOffline() throws {
         let status = try #require(WiFiNetworkStatus(parsing: "OFFLINE"))
@@ -250,5 +279,85 @@ struct WiFiStatusDecodingTests {
 
         #expect(status.mode == nil)
         #expect(status.hasJoined("Home") == false)
+    }
+}
+
+/// The three update replies, as `_update_check`, `_update_start` and `_update_info` in
+/// `bluetooth_service.py` build them — the same in 1.8.2 and in 1.15.1.
+@Suite("BLE update replies")
+struct BLEUpdateReplyTests {
+    @Test("a newer release is an update, with both versions")
+    func readsAnAvailableUpdate() throws {
+        let availability = try BLEUpdateReply.availability(
+            in: #"{"available":true,"current":"1.8.3","latest":"1.15.1"}"#
+        )
+
+        #expect(availability == .available(current: "1.8.3", latest: "1.15.1"))
+    }
+
+    @Test("no newer release is up to date")
+    func readsUpToDate() throws {
+        let availability = try BLEUpdateReply.availability(
+            in: #"{"available":false,"current":"1.15.1","latest":"1.15.1"}"#
+        )
+
+        #expect(availability == .upToDate(current: "1.15.1"))
+    }
+
+    /// The daemon answers `"unknown"` when it could not reach PyPI, and `false` beside it.
+    @Test("an unknown latest version is a robot with no internet, not a failed check")
+    func readsARobotWithoutInternet() throws {
+        let availability = try BLEUpdateReply.availability(
+            in: #"{"available":false,"current":"1.8.2","latest":"unknown"}"#
+        )
+
+        #expect(availability == .robotOffline(current: "1.8.2"))
+    }
+
+    /// `rm.get(...)` answers `None` for every field when the daemon's own answer had no
+    /// `update.reachy_mini` in it.
+    @Test("a reply with no current version cannot be read, and says so", arguments: [
+        #"{"available":null,"current":null,"latest":null}"#,
+        "not json",
+        #"{"available":true,"latest":"1.15.1"}"#,
+    ])
+    func refusesAReplyWithoutAVersion(raw: String) {
+        #expect(throws: BLECommandError.self) {
+            _ = try BLEUpdateReply.availability(in: raw)
+        }
+    }
+
+    @Test("the start names its job after the fixed words")
+    func readsTheJobID() throws {
+        #expect(try BLEUpdateReply.jobID(in: "Update started 2b7e4f0a-9c1d") == "2b7e4f0a-9c1d")
+        #expect(throws: BLECommandError.self) { _ = try BLEUpdateReply.jobID(in: "Update started ") }
+        #expect(throws: BLECommandError.self) { _ = try BLEUpdateReply.jobID(in: "working") }
+    }
+
+    @Test("a job reading carries its status, its line count and its last line")
+    func readsAJob() throws {
+        let reading = try BLEUpdateReply.job(
+            in: #"{"status":"in_progress","lines":42,"last":"Collecting reachy-mini==1.15.1"}"#
+        )
+
+        #expect(reading == .job(status: .inProgress, lines: 42, lastLine: "Collecting reachy-mini==1.15.1"))
+    }
+
+    @Test("an empty last line is no line, and a status this app does not know is kept")
+    func readsAQuietJob() throws {
+        #expect(try BLEUpdateReply.job(in: #"{"status":"pending","lines":0,"last":""}"#)
+            == .job(status: .pending, lines: 0, lastLine: nil))
+        #expect(try BLEUpdateReply.job(in: #"{"status":"queued","lines":1,"last":"x"}"#)
+            == .job(status: .unknown("queued"), lines: 1, lastLine: "x"))
+    }
+
+    /// The robot trims `last` to 180 bytes for the whole reply, and a link with a smaller
+    /// budget cuts the notification. The status comes first, so it survives the cut.
+    @Test("a reply cut short keeps its status")
+    func keepsTheStatusOfACutReply() throws {
+        let reading = try BLEUpdateReply.job(in: #"{"status":"failed","lines":118,"last":"ERROR: Could not fi"#)
+
+        #expect(reading == .job(status: .failed, lines: 0, lastLine: nil))
+        #expect(throws: BLECommandError.self) { _ = try BLEUpdateReply.job(in: #"{"lines":3"#) }
     }
 }

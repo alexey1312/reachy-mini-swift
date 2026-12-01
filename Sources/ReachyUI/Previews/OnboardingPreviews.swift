@@ -33,6 +33,8 @@ import SwiftUI
     PreviewScene.onboarding(.preview(step: .scan, link: .preview(discovered: [.previewNear]), isBusy: true))
 }
 
+// The scan waits for the radio rather than failing, so this list fills in by itself once
+// Bluetooth is on. This is the waiting state, and it draws nothing more than the panel.
 #Preview("Onboarding — Bluetooth off") {
     PreviewScene.onboarding(.preview(step: .scan, link: .preview(availability: .poweredOff)))
 }
@@ -48,6 +50,12 @@ import SwiftUI
 
 #Preview("Onboarding — scan failed") {
     PreviewScene.onboarding(.preview(step: .scan, errorMessage: "Bluetooth is not ready."))
+}
+
+// A robot that was reset has lost its pairing, and the phone still keeps one. iOS gives an app
+// no way to remove it, so the screen can only say how. It replaces any step that needs Bluetooth.
+#Preview("Onboarding — stale pairing") {
+    PreviewScene.onboarding(.preview(step: .scan, link: .preview(pairingIsStale: true)))
 }
 
 // MARK: - PIN
@@ -116,6 +124,15 @@ import SwiftUI
     ))
 }
 
+// The robot joins a network it has saved with the password it keeps, so the field may stay empty.
+#Preview("Onboarding — saved network, no password") {
+    PreviewScene.onboarding(.preview(
+        step: .network,
+        link: .preview(networks: ["Home", "Cafe"], savedNetworks: ["Home"]),
+        selectedSSID: "Home"
+    ))
+}
+
 #Preview("Onboarding — network scan failed") {
     PreviewScene.onboarding(.preview(
         step: .network,
@@ -152,6 +169,51 @@ import SwiftUI
     PreviewScene.onboarding(.preview(
         step: .joining,
         joinState: .refused("The robot accepts 182 bytes per message and this one is 264.")
+    ))
+}
+
+// MARK: - Update
+
+// After the join the robot can reach the internet, so it is asked for a newer release over Bluetooth.
+#Preview("Onboarding — update available") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .available(current: "1.14.0", latest: "1.15.1"), installed: "1.14.0")
+    ))
+}
+
+// A factory robot runs daemon 1.8.x, below this app's floor, so the update is not an offer.
+#Preview("Onboarding — update required") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .available(current: "1.8.3", latest: "1.15.1"), installed: "1.8.3")
+    ))
+}
+
+// The last installer line comes from `UPDATE_INFO`, cut by the robot to fit one notification.
+#Preview("Onboarding — update in progress") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(
+            state: .installing,
+            installed: "1.8.3",
+            lastLine: "Collecting reachy-mini[wireless-version]==1.15.1"
+        )
+    ))
+}
+
+// The version is the one the HTTP handshake read after the restart, not a Bluetooth reply.
+#Preview("Onboarding — update done") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .finished(version: "1.15.1"), installed: "1.8.3")
+    ))
+}
+
+#Preview("Onboarding — update failed") {
+    PreviewScene.onboarding(.preview(
+        step: .update,
+        update: .preview(state: .failed("The robot reported that the update failed."), installed: "1.8.3")
     ))
 }
 

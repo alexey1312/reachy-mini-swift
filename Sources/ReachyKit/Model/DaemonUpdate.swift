@@ -8,12 +8,20 @@ public struct DaemonUpdateRequirement: Equatable, Sendable {
     /// `/update/*` is mounted only under `--wireless-version`. A Lite robot cannot be
     /// updated over the network at all — it needs the desktop app over USB — so the
     /// screen has to offer an explanation rather than a button.
+    ///
+    /// Over the relay a Wireless updates itself with `start_update` from daemon 1.8.2
+    /// (`RobotSession.canUpdateOverRelay`).
     public let canSelfUpdate: Bool
+    /// A Wireless over the relay whose daemon is older than 1.8.2, which has no
+    /// `start_update`. Only a reflash with the Reachy Mini Flasher brings it up to date.
+    /// False for a Lite robot, which keeps the desktop app over USB.
+    public let needsFlasher: Bool
 
-    public init(reported: String, minimum: String, canSelfUpdate: Bool) {
+    public init(reported: String, minimum: String, canSelfUpdate: Bool, needsFlasher: Bool = false) {
         self.reported = reported
         self.minimum = minimum
         self.canSelfUpdate = canSelfUpdate
+        self.needsFlasher = needsFlasher
     }
 }
 

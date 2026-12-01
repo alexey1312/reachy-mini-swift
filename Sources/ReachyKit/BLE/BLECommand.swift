@@ -11,6 +11,10 @@ import Foundation
 /// its dispatch in `bluetooth_service.py` has no `SET_NAME` branch and falls through to
 /// `ECHO:`, which is how a caller tells the two apart. From 1.10.0 it proxies to
 /// `POST /api/daemon/robot-name` and applies the name live.
+///
+/// The `PRE` argument of `UPDATE_CHECK` and `UPDATE_START` is the same kind of case:
+/// 1.10.0 added it, and a robot from before matches the verb exactly, so it echoes
+/// `UPDATE_CHECK PRE` back whole. That echo means "ask again without `PRE`".
 public enum BLECommand: Equatable, Sendable {
     case ping
     case status
@@ -20,8 +24,10 @@ public enum BLECommand: Equatable, Sendable {
     case wifiKeyExchange
     case wifiConnectSealed(json: String)
     case wifiForget(ssid: String)
-    case updateCheck
-    case updateStart
+    /// `UPDATE_CHECK`, or `UPDATE_CHECK PRE` for the pre-release channel (daemon 1.10.0).
+    case updateCheck(preRelease: Bool)
+    /// `UPDATE_START`, or `UPDATE_START PRE` (daemon 1.10.0).
+    case updateStart(preRelease: Bool)
     case updateInfo(jobID: String)
     /// `SET_NAME`, daemon 1.10.0. Everything after the verb is the name, spaces included.
     case setName(String)
@@ -41,8 +47,8 @@ public enum BLECommand: Equatable, Sendable {
         case .wifiKeyExchange: "WIFI_KEYEX"
         case let .wifiConnectSealed(json): "WIFI_CONNECT_ENC \(json)"
         case let .wifiForget(ssid): "WIFI_FORGET \(ssid)"
-        case .updateCheck: "UPDATE_CHECK"
-        case .updateStart: "UPDATE_START"
+        case let .updateCheck(preRelease): preRelease ? "UPDATE_CHECK PRE" : "UPDATE_CHECK"
+        case let .updateStart(preRelease): preRelease ? "UPDATE_START PRE" : "UPDATE_START"
         case let .updateInfo(jobID): "UPDATE_INFO \(jobID)"
         case let .setName(name): "SET_NAME \(name)"
         case .journalStart: "JOURNAL_START"

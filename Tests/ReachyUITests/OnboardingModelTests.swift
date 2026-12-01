@@ -205,7 +205,8 @@ struct OnboardingModelTests {
         // to a real pairing protocol.
         #expect(model.password.isEmpty)
 
-        model.continueAfterJoin()
+        // The stub has no update commands, so the update step has nothing to offer.
+        await model.continueAfterJoin()
         #expect(model.step == .handoff)
 
         let outcome = model.finish()
@@ -222,7 +223,7 @@ struct OnboardingModelTests {
 
         #expect(model.isAlreadyOnNetwork)
 
-        model.skipNetwork()
+        await model.skipNetwork()
 
         #expect(model.step == .handoff)
         #expect(model.finish().address == RobotAddress(parsing: "192.168.1.7"))

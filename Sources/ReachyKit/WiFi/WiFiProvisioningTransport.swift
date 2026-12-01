@@ -13,14 +13,20 @@ public protocol WiFiProvisioningTransport: Sendable {
     func scanNetworks() async throws -> [String]
     func connectSealed(_ payload: SealedWiFiCredentials) async throws
     func wifiStatus() async throws -> WiFiStatus
+    /// One poll of a join. The default reads `wifiStatus()` and reports no address
+    /// (`WiFiJoinReading.swift`); Bluetooth adds the address its status characteristic has.
+    func joinReading() async throws -> WiFiJoinReading
 }
 
 /// How a join attempt ended.
 public enum WiFiJoinOutcome: Equatable, Sendable {
-    case joined(WiFiStatus)
-    /// The budget ran out before the robot reported itself connected. `last` is what it
-    /// reported at the end — back on its own access point means `nmcli` used up its
-    /// three attempts, which is a wrong password far more often than anything else.
+    /// `address` is nil when the channel reports none: Bonjour and the hardware id can find
+    /// the robot without it. A channel that reports one has a join only with the address.
+    case joined(WiFiStatus, address: String?)
+    /// The robot reported a failure, or the budget ran out before it reported itself
+    /// connected. `last` is what it reported at the end — back on its own access point
+    /// means `nmcli` used up its three attempts, which is a wrong password far more often
+    /// than anything else. Its `error` is the robot's own reason, when a reading carried one.
     case gaveUp(last: WiFiStatus?)
 }
 
@@ -45,34 +51,49 @@ public enum WiFiProvisioning {
         }
     }
 
-    /// Polls until the robot reports itself on the network, or the budget runs out.
+    /// Polls until the robot reports itself on the network with an address there, until it
+    /// reports a failure, or until the budget runs out.
     ///
     /// The default budget covers the robot's own: `nmcli` makes three attempts, each
-    /// settling for 2 s and pausing 3 s afterwards.
+    /// settling for 2 s and pausing 3 s afterwards. The address normally comes with the
+    /// mode, because the robot reads `CONNECTED` only once an interface has one; the wait
+    /// is for a robot where some other interface had an address before `wlan0` did.
+    ///
+    /// `target` is for a robot that may already be on a network. A reading that names the
+    /// network must name this one, and the address the robot had before counts only
+    /// after the status characteristic has had time to refresh.
     public static func awaitJoin(
+        of target: WiFiJoinTarget? = nil,
         using transport: any WiFiProvisioningTransport,
         timeout: Duration = .seconds(60),
         pollInterval: Duration = .seconds(2)
     ) async throws -> WiFiJoinOutcome {
         let deadline = ContinuousClock.now.advanced(by: timeout)
-        var last: WiFiStatus?
+        var progress = WiFiJoinProgress(target: target)
         while true {
-            // A read can fail while the interface is being reconfigured, which is the
-            // normal middle of a join rather than a reason to stop. So is `.busy`, and
-            // so is a mode this build has never heard of.
-            if let status = try? await transport.wifiStatus() {
-                last = status
-                // Not `hasJoined(ssid:)`: over Bluetooth the robot reports only that it
-                // is on a network, never which one, so the SSID cannot be part of the
-                // shared condition.
-                if status.mode == .wlan {
-                    return .joined(status)
-                }
+            if let reading = try await poll(transport),
+               let outcome = progress.record(reading, at: .now)
+            {
+                return outcome
             }
             guard ContinuousClock.now < deadline else {
-                return .gaveUp(last: last)
+                return progress.outcomeAtDeadline()
             }
             try await Task.sleep(for: pollInterval)
+        }
+    }
+
+    /// One reading, or nil when it failed. A read can fail while the interface is being
+    /// reconfigured, which is the normal middle of a join rather than a reason to stop.
+    /// So is `.busy`, and so is a mode this build has never heard of. A stale pairing is
+    /// the exception: nothing over Bluetooth works until the person removes it.
+    private static func poll(_ transport: any WiFiProvisioningTransport) async throws -> WiFiJoinReading? {
+        do {
+            return try await transport.joinReading()
+        } catch BLETransportError.stalePairing {
+            throw BLETransportError.stalePairing
+        } catch {
+            return nil
         }
     }
 
@@ -102,9 +123,18 @@ public enum WiFiScanResult {
     /// flow rather than a fallback.
     public static func networks(in raw: String) -> [String] {
         let decoded = try? JSONCodec.daemon.decode([String].self, from: Data(raw.utf8))
+        return joinable(decoded ?? salvage(raw))
+    }
+
+    /// The names worth offering as a network to join, in the order the robot sent them.
+    ///
+    /// A hidden network scans as an empty name. The robot's own hotspot is in the list
+    /// too, and so is every robot's nearby, because they all share one name.
+    public static func joinable(_ names: [String]) -> [String] {
         var seen = Set<String>()
-        // A hidden network scans as an empty name, which is not something to offer.
-        return (decoded ?? salvage(raw)).filter { !$0.isEmpty && seen.insert($0).inserted }
+        return names.filter {
+            !$0.isEmpty && $0 != WiFiStatus.robotHotspotSSID && seen.insert($0).inserted
+        }
     }
 
     private static func salvage(_ raw: String) -> [String] {

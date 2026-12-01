@@ -13,8 +13,10 @@ extension RobotConnection: WiFiConfigClient {
     }
 
     /// A POST, unlike every other read here: the route rescans the air before answering.
+    /// The same filter as the Bluetooth reply, because both lists offer networks to join.
     public func scanNetworks() async throws -> [String] {
-        try await wirelessJSON(method: "POST", path: "/wifi/scan_and_list")
+        let names: [String] = try await wirelessJSON(method: "POST", path: "/wifi/scan_and_list")
+        return WiFiScanResult.joinable(names)
     }
 
     public func connectSealed(_ payload: SealedWiFiCredentials) async throws {

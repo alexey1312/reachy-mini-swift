@@ -24,6 +24,9 @@ Base: `http://<host>:8000/api`. Port is configurable in our client (upstream har
   `hf-auth/oauth/device/*`. Diff against the robot itself (`curl http://<host>:8000/openapi.json`) before building a
   screen on a route, and gate the feature on a probe rather than on the version — `RobotConnection.handshake` reads
   `robot-name` for the display name and takes its 404 as `supportsRename = false`.
+  `RobotConnection.startAppWithoutEvictingRemote` takes a 404 or a 405 for `no-evict` as the plain `start-app`,
+  so Talk reads the robot-app lock before it starts.
+  The route's own refusal is a 400 (`The robot app slot is already in use`), and it never falls back.
 - WebSockets are NOT in the spec (FastAPI omits them). Known endpoints (from
   `reachy_mini/src/reachy_mini/daemon/app/routers/`):
   - `/api/state/ws/full` — full robot state (primary; take everything from here, REST `state/*` is fallback).
@@ -103,6 +106,52 @@ Base: `http://<host>:8000/api`. Port is configurable in our client (upstream har
     evidence of a harmless endpoint — that inference is what turned a stuck app into lost data.
 - `GET /api/daemon/hardware-id` answers one key, `{"hardware_id": "<16 hex>"}` = `sha256(usb serial)[:16]` — the same
   string as mDNS TXT `unit_id` and BLE characteristic `…cdef7`. It is a join key: never reshape it.
+
+## The update over the data channel (1.8.2)
+
+`/update/*` is HTTP, so a relayed robot cannot use it.
+From 1.8.2 (pollen-robotics/reachy_mini#1208) the data channel carries the same update.
+Read at v1.15.1: `io/protocol.py` (`StartUpdateCmd`, `UpdateProgressMsg`),
+`daemon/backend/abstract.py` (the handler) and `daemon/daemon.py` (`_spawn_webrtc_update`).
+Not measured: no robot was updated over the relay while this was written.
+
+- **`{"type": "start_update", "pre_release": false}`** is acked with `{"status": "ok", "command": "start_update"}`.
+  A refusal is `{"error": <reason>, "command": "start_update"}`, and the reason is the daemon's own sentence:
+  `Daemon is stopped`, `start_update is only supported on Reachy Mini Wireless`, `Update already in progress`,
+  `No update available`, `Update availability check failed: …`, or `start_update not supported by this backend host`
+  for a backend with no media server.
+- **The ack comes after a PyPI check on the robot**, with a 5 s timeout on each request,
+  so `RemoteRobotConnection` waits 30 s for it instead of the 10 s reply budget.
+  The lock is `busy_lock` from `routers/update.py`, so a relayed update and a LAN update never run at the same time.
+- **`{"type": "update_progress", "status", "line"?, "error"?}` goes to every client.**
+  `status` is `in_progress` for each log line, and `failed` with an `error` when the install raises.
+  `done` is best effort and usually never arrives, because the update ends with `systemctl restart`.
+  The frames carry no job id, and nothing orders them against the ack,
+  so `RelayUpdateLedger` subscribes before `start_update` goes out and makes the job id itself.
+- **There is no verb that asks whether there is an update.**
+  `RemoteRobotConnection.availableUpdate` compares a fresh `get_version` with `info.version` on
+  `https://pypi.org/pypi/reachy-mini/json` (`PyPIReleases`), the field the daemon's own stable check reads.
+  The robot keeps the last word: its refusal "No update available" is what the owner reads.
+  The relay offers stable releases only, so `pre_release` is always false.
+- **`get_version` reads `importlib.metadata.version` each time**, so after pip installs the new package
+  it can report the new version before the restart.
+  The restart, not the version, is what ends the job here.
+- **The restart is the end of the job, and the robot says so in two ways.**
+  From 1.13.0 it ends the session with `robot_stopping`, and the camera closes the data channel.
+  Before 1.13.0 the peer fails, and the camera replaces it: the channel stays open with no peer for a while.
+  The ledger reads both as the restart.
+  A frame of the same job after the gap proves that the daemon did not restart.
+- **`meta.transport` in central's listing is `wifi` exactly when the daemon runs with `--wireless-version`**
+  (`daemon.py`, `transport = "wifi" if self.wireless_version else "usb"`).
+  The relayed status keeps `wireless_version: false`, because that field gates `/wifi/*` and maintenance,
+  which stay on the LAN.
+  `RemoteRobotConnection.isWirelessRobot` reads the listing instead.
+- **A Wireless below 1.8.2 has no `start_update`, so over the relay only a reflash brings it up to date.**
+  On the LAN its `/update/start` still updates it, with no reset (v1.8.1 `daemon/app/routers/update.py`).
+  Pollen's mobile app sends such a robot to the Reachy Mini Flasher, `https://pollen-robotics.com/reachy-mini/flasher/`
+  (page title "Reachy Mini Flasher: reinstall ReachyMiniOS", 200 on 2026-11-30).
+  `DaemonUpdateScreen` names the same network first and the Flasher second,
+  because the reflash resets the robot to its factory settings.
 
 ## The Host and Origin guard (1.12.0)
 
@@ -262,11 +311,22 @@ Every reply shape below was read off the v1.13.0 source and, where noted, off th
   and `client_redial`, and `SignalingHangUp` sends the first and the last.
 - The robot also ends sessions with `robot_stopping` as the daemon stops (bounded at 2 s),
   and negotiation failures (`ice_negotiation_timeout`, `peer_connection_failed`) now reach a relayed client.
+  `CameraSession` reads `robot_stopping` as a lull, not an ending, and probes until the daemon is back
+  (`RemoteSessionEnd.isRobotStopping`, `Sources/ReachyMedia/AGENTS.md`).
 - **The robot registers with central again after two failed heartbeats**, and its peer id changes when it does.
   Its producer `meta` carries `hardware_id` (when the audio board is there),
   `session_liveness: "peer"` and `session_active`.
   `CentralSignalingTransport` follows the robot by `install_id`, else `hardware_id`,
   as the JS SDK's `_redialTargetResolver` does.
+- **`session_liveness: "peer"` asks central to keep the robot's sessions while the robot's own stream reconnects**,
+  and the robot keeps them as well (`_keep_sessions_on_central_loss`, read at v1.15.1, not measured).
+  When its central leg drops, a session with a local peer becomes an orphan.
+  An orphan ends when the client hangs up, when ICE consent fails, or when a new `startSession` supersedes it.
+  A session that has no local peer yet is dropped at once.
+  While it keeps a session, the robot opens its stream to central again at most 10 s apart
+  (`KEPT_SESSIONS_MAX_RECONNECT_INTERVAL`), not 60 s.
+  Without its per-session idle probe the robot cannot judge a link, and then a reason-less `endSession` ends the session.
+  `CentralSignalingTransport` reads the field the same way, and keeps its own session through a drop of its own stream (#237).
 - **An `endSession` may arrive for a session the client already left** — the `superseded` for the ghost a re-dial
   replaced — so a client acts only on one naming the session it holds (the JS SDK's #1496).
 - The robot bounds each `/send` to central at 5 s; this client bounds its own at 10 s.
@@ -365,6 +425,16 @@ most questions in a glance.
   Every recovery script ends with `systemctl restart reachy-mini-daemon`, so the Bluetooth link survives all of them —
   including `SOFTWARE_RESET`, which erases `/venvs` while the service sits outside it. `PING` therefore proves the
   robot is there, never that a reset finished.
+- **An update is the exception: the new daemon restarts the Bluetooth service.**
+  At every start the daemon runs `check_and_update_bluetooth_service` (`utils/wireless_version/startup_check.py`).
+  It copies its own `bluetooth_service.py` and `commands/` to `/bluetooth` when they are different,
+  and restarts `reachy-mini-bluetooth`.
+  So the link drops after an update that changed that file, which every update from 1.8.x does.
+  The job register goes with the restart, so `UPDATE_INFO` reads `Daemon unreachable` and then `Unknown job`.
+  Only the version the HTTP handshake reads afterwards confirms an update
+  (`OnboardingUpdateModel`, `docs/research/ble-provisioning.md`).
+- The Bluetooth service of 1.8.2 and 1.8.3 is the same file as 1.9.0's, update commands and sealed Wi-Fi join included.
+  The service of 1.8.0 and 1.8.1 has neither, so a robot on those cannot be set up over Bluetooth.
 - On 1.9.0 the commands are exactly `PING`, `STATUS`, `JOURNAL_{START,READ,STOP}`, `PIN_*`,
   `UPDATE_{CHECK,START,INFO}`, `WIFI_{KEYEX,STATUS,SCAN,CONNECT_ENC,FORGET}`, `CMD_*`.
   Anything else falls through to `ECHO:`, and that echo is how a client tells an older robot apart.
@@ -395,6 +465,13 @@ most questions in a glance.
 - `CMD_*` clears the robot's own auth flag in a `finally`, so the PIN is needed again after every script — whether it
   succeeded or not. Its handler also returns `None` on success, so the reply encoder crashes and the GATT write
   reports an error for a script that ran perfectly.
+  **That flag is `self.connected`, and only `CMD_*` reads it** (read in 1.15.1).
+  The Wi-Fi, update and name commands check `_is_authed`, the 300 s session below, and a script leaves it running.
+  The recovery console asks for the PIN after a script anyway, because the next script needs it.
+- `WIFI_STATUS` answers `{"mode", "connected", "known", "error"}` in that order, `known` only inside the session.
+  `mode` and `connected` come from `GET /wifi/status`, `error` from `GET /wifi/error`.
+  A daemon the Bluetooth service cannot reach gives `mode: null` and an `error` such as `daemon_unreachable`,
+  which is no account of the Wi-Fi at all: `BLEProvisioningTransport.reportedStatus` answers nil for it.
 - The PIN opens a session of `SESSION_TTL_S = 300` s for everything that answers `ERROR: Not connected. Please
   authenticate first.` without one.
   **Daemon `main` binds that session to the Bluetooth connection that entered the PIN** (GHSA-993g-hgjh-whmf, merged
@@ -511,17 +588,50 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   `conversation.{status,mic,say,interrupt}`, `backend.config`,
   `personalities.{list,all,load,avatar,save,delete,apply}`, `voices.{list,current,apply}`,
   `profile_tools.{get,save,reset}` and `tool_spaces.{list,add,remove}`.
-  This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`).
-  Upstream `main` adds `memory.*`, `language.*` and `vision.*`, which no release carries yet.
-- **`conversation.phase` is dead.** `_emit_phase` is defined in `console.py` and called from nowhere in the Space, so
-  a client that waits for one waits for ever. It is in the broadcast list above only in the sense that the code to
-  send it exists.
-- **`final` is `true` in every transcript frame the app sends.** Checked across every `.py` in the Space:
-  `_emit_transcript` has exactly two call sites, the completed user transcription and
-  `response.output_audio_transcript.done`, and both pass `True`; the parameter defaults to `True` and nothing passes
-  `False`. So one notification is one whole utterance and appending is correct. Handling `false` defensively —
-  replacing the trailing non-final line of that role — costs a branch and covers a fork that streams deltas; do not
-  shape a model around a state that never occurs.
+  This client makes ten calls to nine of them (`ConversationRPCClient+Requests.swift`),
+  and from app 1.2.0 also `conversation.history`, `language.get`/`set`, `memory.list`/`forget`/`clear`/
+  `set_enabled` and `vision.get`/`set` (`ConversationSettingsModel`).
+  The personality editor calls `personalities.all`, `save` and `delete` (`Conversation/Personas/`).
+- **`personalities.save {name, instructions, voice?, greeting?, tools_text?, overwrite?}`** answers
+  `{ok, value: "user_personalities/<name>", choices}`.
+  `name` is the bare name, `[a-zA-Z0-9_-]+` after a trim (`invalid_name`),
+  and the instructions may not be blank (`invalid_instructions`).
+  `overwrite` defaults to whether `tools_text` was sent, so an edit sends `overwrite: true` itself;
+  without it a name that exists is refused as `profile_exists`.
+  Without `tools_text`, the app keeps the existing profile's tools
+  or uses the packaged defaults for a new profile.
+  A copy sends the source profile's `tools_text`.
+  Without `voice`, the app writes its default voice.
+  `personalities.delete {name}` takes the identifier as listed, and refuses the personality in use
+  or the startup one as `profile_in_use`, and one the app ships as `not_deletable`.
+  All of them answer `profile_locked` while the app is locked to one profile.
+- **App 1.2.0 (released 2026-11-04) adds a request each for language, memory, vision and the run's history.**
+  Read from the `v1.2.0` tag, not measured on a robot.
+  `language.get`/`set {language, scope}` (`set` restarts the voice backend),
+  `memory.list` → `{facts: [{id, text, createdAt}], max_facts, enabled}`,
+  `memory.forget {id | query}`, `memory.clear`, `memory.set_enabled {enabled}`,
+  `vision.get`/`set {enabled}` → `{enabled, forced_off}` (registered only when the tool dependencies are there),
+  and `conversation.history` → `{events: [{method, params}]}`.
+  `conversation.status` also answers `personality`, `voice`, `language`, `memory_enabled`, `vision_enabled`
+  and `has_hf_connection`.
+  The app needs `reachy-mini>=1.11.0` in its own venv.
+- **`conversation.phase` is live from app 1.2.0, with one phase.**
+  The go-to-sleep tool sends `{phase: "ended", reason: "sleep"}` before the sleep move and before the app stops
+  (`main.py`, `emit_phase`).
+  Up to 1.1 the emitter existed and nothing called it.
+  `ConversationEvent.ended` carries it, and a phase other than `ended` is ignored.
+- **From app 1.2.0 a transcript frame can be `final: false`.**
+  The user's words are sent while they are spoken, debounced, and each frame carries the whole line so far
+  (`_emit_debounced_partial`).
+  So a caller replaces the trailing non-final line of that role and appends everything else.
+  Up to 1.1 both emission sites passed `True`.
+- **From app 1.2.0 a final line carries `seq`, and `conversation.history` holds the same numbers.**
+  One counter, seeded with wall-clock milliseconds, numbers every recorded event of a run,
+  so the numbers rise and are not consecutive.
+  The history keeps the last 200 final lines and latency readings in memory and loses them when the app stops.
+  A line that is not final has no `seq` and is not recorded.
+  The transcript reads the history on every opening of the feed and joins it to the live lines by `seq`.
+- `conversation.latency` and `conversation.vad` are pushed too, for the app's own page; this client ignores them.
 - **`conversation.say` is not text-to-speech, and it never enters the transcript.** It injects the text as a *user*
   `input_text` item and asks the model to answer it; its own docstring says "Not verbatim TTS (speech-to-speech may
   rephrase)", and only audio transcription emits user transcript entries. So the robot does not read the words out
@@ -545,10 +655,10 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
 - **The error envelope is `{message, data: {reason}}` with a JSON-RPC `code`**, and the `reason` strings are a
   stable contract — `api.js` calls it "the stable reason" and maps about twenty of them to copy. Match those rather
   than inventing any.
-- **There is no initial state to fetch.** `conversation.status` returns backend/connection config, not a turn, and
-  `turn` is push-only and emitted on change. A client attaching mid-conversation legitimately knows nothing until the
-  next transition — `RunningAppCaption` leaves the daemon's "Running" in place, which is the correct answer, not a
-  gap to paper over.
+- **There is no initial turn to fetch.** `conversation.status` returns backend/connection config, not a turn, and
+  `turn` is push-only and emitted on change. A client attaching mid-conversation legitimately knows nothing about the
+  turn until the next transition — `RunningAppCaption` leaves the daemon's "Running" in place, which is the correct
+  answer, not a gap to paper over. The lines said so far are another matter from app 1.2.0: `conversation.history`.
 - **Daemon 1.10.0 relays all of it over the WebRTC DataChannel, and this client uses both paths.**
   `daemon/jsonrpc_relay.py` routes by namespace: `apps.*` it answers itself, **everything else** — `conversation.*`,
   `personalities.*`, `voices.*` — it relays to the running app's `/rpc`. It holds **one** connection to
@@ -625,6 +735,14 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
 
 ## Facts
 
+- **`POST /api/media/release` gives the camera and the audio to an app, and it stops the relay first.**
+  The daemon stops the central signaling relay, then the media pipeline,
+  and then sets `media_released` (`daemon/daemon.py:158`, read on 1.15.1).
+  So over the relay a release ends this app's session, and on the LAN the camera stalls.
+  `POST /api/media/acquire` takes the media back from any app, and the app gets no word of it.
+  An app that stops or crashes without an acquire leaves `media_released` true.
+  The stopped camera reads that field: its caption names the app when the session knows one,
+  and Try again asks first (`CameraStopCaption`).
 - **`media/wobbling` and `media/tracking` are write-only, and no route reports whether either is on.**
   `GET /api/media/status` answers `{available, released, no_media}` — that is the media *server*, not these two.
   From 1.15.0 `available` is also false for a pipeline that stopped by itself (#1567).

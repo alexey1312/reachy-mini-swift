@@ -71,6 +71,12 @@ struct AdvancedScreen: View {
                 } label: {
                     Label(.reachy("Recovery over Bluetooth"), systemImage: "wrench.and.screwdriver")
                 }
+                // Unconditional: the journal is the app's own, so every link has one.
+                NavigationLink {
+                    DiagnosticsScreen(session: session)
+                } label: {
+                    Label(.reachy("About & diagnostics"), systemImage: "list.bullet.clipboard")
+                }
                 if let developerScreen {
                     NavigationLink {
                         developerScreen()

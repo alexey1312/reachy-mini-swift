@@ -37,6 +37,40 @@ struct CoreBluetoothTransportTests {
         #expect(CoreBluetoothTransport.availability(for: .unknown) == .unknown)
     }
 
+    /// A radio that is off comes on with one switch, so the scan waits for it; the adapter
+    /// starts a waiting scan on `.poweredOn`.
+    @Test("a switched-off radio parks the scan, and only a refusal Control Centre cannot undo fails it")
+    func parksTheScanWhileTheRadioIsOff() {
+        #expect(CoreBluetoothTransport.refusesScan(in: .poweredOff) == false)
+        #expect(CoreBluetoothTransport.refusesScan(in: .unknown) == false)
+        #expect(CoreBluetoothTransport.refusesScan(in: .ready) == false)
+        #expect(CoreBluetoothTransport.refusesScan(in: .unauthorized))
+        #expect(CoreBluetoothTransport.refusesScan(in: .unsupported))
+    }
+
+    @Test("the three ways CoreBluetooth reports a stale pairing are one failure")
+    func recognisesAStalePairing() {
+        #expect(CoreBluetoothTransport.reportsStalePairing(CBError(.peerRemovedPairingInformation)))
+        #expect(CoreBluetoothTransport.reportsStalePairing(CBATTError(.insufficientAuthentication)))
+        #expect(CoreBluetoothTransport.reportsStalePairing(CBATTError(.insufficientEncryption)))
+        // How the delegate receives them: as `NSError`s in CoreBluetooth's own domains.
+        let removed = NSError(domain: CBErrorDomain, code: CBError.Code.peerRemovedPairingInformation.rawValue)
+        let unencrypted = NSError(domain: CBATTErrorDomain, code: CBATTError.Code.insufficientEncryption.rawValue)
+        #expect(CoreBluetoothTransport.reportsStalePairing(removed))
+        #expect(CoreBluetoothTransport.reportsStalePairing(unencrypted))
+        #expect(CoreBluetoothTransport.attributeFailure(unencrypted) as? BLETransportError == .stalePairing)
+    }
+
+    @Test("every other failure keeps CoreBluetooth's own error")
+    func leavesOtherFailuresAlone() {
+        #expect(!CoreBluetoothTransport.reportsStalePairing(nil))
+        #expect(!CoreBluetoothTransport.reportsStalePairing(CBError(.connectionTimeout)))
+        #expect(!CoreBluetoothTransport.reportsStalePairing(CBATTError(.readNotPermitted)))
+        #expect(!CoreBluetoothTransport.reportsStalePairing(URLError(.timedOut)))
+        let refused = CBATTError(.writeNotPermitted)
+        #expect((CoreBluetoothTransport.attributeFailure(refused) as? CBATTError)?.code == .writeNotPermitted)
+    }
+
     @Test("a fresh sighting replaces the earlier reading rather than duplicating it")
     func replacesRepeatSightings() throws {
         let list = CoreBluetoothTransport.merging(Self.robot(Self.near, rssi: -80), into: [])

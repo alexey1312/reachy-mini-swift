@@ -83,7 +83,18 @@ final class SystemUpdateModel {
         }
     }
 
+    private var activeOperations = 0
+
+    /// True while a check or an install runs. The screens hold the display on with
+    /// this and not with ``isBusy``: an install that ran out of budget stops polling
+    /// and still shows `.installing`, and nothing will change that state again.
+    var isMonitoring: Bool {
+        activeOperations > 0
+    }
+
     func check(preRelease: Bool) async {
+        activeOperations += 1
+        defer { activeOperations -= 1 }
         state = .checking
         do {
             state = switch try await session.availableUpdate(preRelease: preRelease) {
@@ -100,6 +111,8 @@ final class SystemUpdateModel {
     /// closing is treated as "installed, now rebooting" rather than as a failure.
     func install(preRelease: Bool) async {
         guard case let .available(current, _) = state else { return }
+        activeOperations += 1
+        defer { activeOperations -= 1 }
         // Before the assignment, so the identity is the one the job began on rather
         // than whatever a reconnection later produces.
         pending = JobNotificationPlan.Notice(
@@ -125,7 +138,7 @@ final class SystemUpdateModel {
                     log.ingest(line)
                 case let .status(status):
                     if status == .failed {
-                        state = .failed(String(localized: .reachy("The robot reported that the update failed.")))
+                        state = .failed(Self.reportedFailure)
                         return
                     }
                 case let .rejected(reason):
@@ -195,7 +208,7 @@ final class SystemUpdateModel {
             guard let job = try? await session.updateInfo(jobID: jobID) else { return .restarted }
             switch job.status {
             case .failed:
-                state = .failed(String(localized: .reachy("The robot reported that the update failed.")))
+                state = .failed(Self.reportedFailure)
                 return .failed
             case .pending, .inProgress:
                 do {
@@ -223,15 +236,25 @@ final class SystemUpdateModel {
             return
         }
         guard version != previous else {
-            state = .failed(String(
-                localized: .reachy(
-                    // swiftlint:disable:next line_length
-                    "The update finished but the robot still reports \(version). A new enough release may not be published yet."
-                )
-            ))
+            state = .failed(Self.stillReports(version))
             return
         }
         state = .finished(version: version)
+    }
+
+    /// The two failures the onboarding update (`OnboardingUpdateModel`) reaches as well.
+    /// Here so that both surfaces say the same thing in the same words.
+    static var reportedFailure: String {
+        String(localized: .reachy("The robot reported that the update failed."))
+    }
+
+    static func stillReports(_ version: String) -> String {
+        String(
+            localized: .reachy(
+                // swiftlint:disable:next line_length
+                "The update finished but the robot still reports \(version). A new enough release may not be published yet."
+            )
+        )
     }
 
     /// Fires on every write to `state` and does something for exactly two of them.

@@ -27,4 +27,13 @@ enum ConnectionLinkCaption {
         case .simulated: String(localized: .reachy("Simulator"))
         }
     }
+
+    /// The kind of link and never its address, for a screen whose text may be
+    /// shared off the device (`DiagnosticsScreen`).
+    static func kind(for link: RobotSession.Link) -> String {
+        switch link {
+        case .lan: String(localized: .reachy("Local network"))
+        case .none, .remote, .simulated: text(for: link)
+        }
+    }
 }

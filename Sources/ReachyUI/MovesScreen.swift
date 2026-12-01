@@ -162,6 +162,16 @@ struct MovesScreen: View {
     /// and `State(initialValue:)` keeps the first one when the closure re-runs.
     @ToolbarContentBuilder
     private var soundboardLink: some ToolbarContent {
+        // The emotions library as a wheel. Every robot that plays a move can play these,
+        // so there is no gate beyond the one each tap passes.
+        ToolbarItem {
+            NavigationLink {
+                EmotionWheelScreen(session: session)
+            } label: {
+                Label(.reachy("Emotions"), systemImage: "face.smiling")
+            }
+            .help(Text(.reachy("Emotions")))
+        }
         if session.canManageSounds {
             ToolbarItem {
                 NavigationLink {

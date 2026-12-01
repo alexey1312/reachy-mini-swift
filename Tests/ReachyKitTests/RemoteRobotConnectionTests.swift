@@ -210,6 +210,27 @@ struct RemoteRobotConnectionTests {
         #expect(channel.sent.count(where: { $0.contains("get_state") }) == 2)
     }
 
+    /// A daemon that stops ends the session, and the session that heals can reach a
+    /// daemon that came back updated. So the cache holds for one session of the channel.
+    @Test("a session that heals after the channel ended asks the version again")
+    func asksTheVersionAgainAfterTheChannelEnded() async throws {
+        let channel = FakeDataChannel(replies: Self.identity.merging([
+            "get_state": #"{"state":{"motor_mode":"enabled"}}"#,
+        ]) { _, new in new })
+        let connection = RemoteRobotConnection(channel: channel, timeout: .seconds(5))
+        #expect(try await connection.daemonStatus().version == "1.9.0")
+
+        channel.close()
+        // A condition, not a sleep: the reader sees the end on its own task.
+        while await connection.control.endedSessions == 0 {
+            await Task.yield()
+        }
+        channel.setReply(#"{"version":"1.14.0"}"#, for: "get_version")
+
+        #expect(try await connection.daemonStatus().version == "1.14.0")
+        #expect(channel.sent.count(where: { $0.contains("get_version") }) == 2)
+    }
+
     /// A name is whatever its owner typed into the Hub, and it reaches the
     /// assembled status through JSON — so a quote in it must not end the string.
     @Test("a robot name carrying a quote survives the assembled status")

@@ -40,6 +40,31 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
 - Provisioning is written against `WiFiProvisioningTransport`, not against BLE: `BLEProvisioningTransport` and
   `RobotConnection` both implement it, so the sealing and the screens are shared and the HTTP path is available if the
   ~260-byte sealed payload turns out not to fit one ATT write. `WiFiConfigClient` adds the settings-only routes.
+- **One join serves a robot with no network and a robot that moves to another one** (`BLELink.join`).
+  The status characteristic says only that the robot is on some network, and it refreshes every 10 s,
+  so for a robot that was on a network it reads "joined" before the robot has moved.
+  `WiFiJoinTarget` carries the network asked for and the address the robot had before,
+  and `WiFiJoinProgress` holds the rules: a reading that names the network must name the target,
+  the old address counts only one `statusRefresh` after the robot first named it,
+  and a named reading that is neither `busy` nor `wlan` ends the join after `busy` or with an error.
+  Over Bluetooth the name comes from `WIFI_STATUS`, sent on every poll beside the characteristic read;
+  a daemon that does not answer leaves the characteristic alone, and then only a new address ends the wait.
+  At the deadline only a reading that names the target is a join, with no address (`outcomeAtDeadline`).
+  `WiFiStatusReply` reads a `WIFI_STATUS` reply that one notification cut short.
+- **`BLELink.note` drops the PIN mirror on `BLECommandError.notAuthenticated`**, the robot's sign that its 300 s ran out.
+  A screen reads `pin.isAuthenticated()` after a failed command and asks for the code, not for a retry.
+- **The robot's own update over Bluetooth is `BLELink+Update.swift`, and it is the one exception to that rule.**
+  `UPDATE_CHECK`, `UPDATE_START` and `UPDATE_INFO` run for 10 to 20 minutes against a 300 s session,
+  so `sendRenewingSession` sends the code entered on this link once more and repeats the command.
+  Without a code on the link the refusal goes back to the caller, as above.
+  `PRE` is a separate spelling, not a suffix: a robot from before 1.10.0 echoes `UPDATE_CHECK PRE` whole,
+  and `checkForUpdate` then asks the stable question and says so in `BLEUpdateCheck.preRelease`.
+  `BLEUpdateJobReading.daemonGone` is `Daemon unreachable` or `Unknown job`, which is how a restart looks from here,
+  and it is never a success signal: the new daemon replaces and restarts the Bluetooth service, so the link drops,
+  and only the version the network reads afterwards says the update worked.
+  One such reading is not a restart either: the onboarding step needs three in a row.
+  An offer with no version (`"available":true`, `"latest":null`) is an unreadable reply, never "up to date".
+  `docs/research/ble-provisioning.md` has the reply shapes.
 - **`Permissions/` answers "may we", never "can we", and the two are not the same question.**
   `BluetoothPermission` reads the _class_ property `CBCentralManager.authorization`, which builds no
   central and so raises no prompt — the only way to report Bluetooth on a screen that must not ask. It
@@ -208,6 +233,10 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   cancelled — `playMove` does exactly that — or fail, and the phase has to end when the task does. It is also skipped
   in three places on purpose: between two dances (it would run beside the second), after a stop the daemon rejected
   (the move is still running), and while the robot is asleep (motors disabled, so the task travels nowhere).
+  - **The end of a teleop visit parks through the same `recentre`** (`RobotSession+TeleopParking.swift`),
+    by way of the public `returnToNeutral()`, over the LAN and the relay alike.
+    `teleopParkingSkip` refuses it during a power transition, under a running app, while asleep, under a move,
+    and when no surface moved the head. `Sources/ReachyUI/AGENTS.md` ("Who holds the head") has the rest.
 - **`RobotSession.swift` is at SwiftLint's file and type limits.** Recorded moves moved out to
   `RobotSession+Moves.swift` when adding parking crossed both at once. New session behaviour belongs in a
   `RobotSession+<Feature>.swift`, not in the class body.
@@ -393,6 +422,39 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     `unknown_job` is passed on as the LAN's 404, so the monitor ends on `.daemonRestarted` over either link.
   - **`installedApps()` refuses an older relayed robot without sending anything.**
     `describedFromInstalled` asks for the list on every dock poll, and each ask would collect a `-32601`.
+- **The relay updates the robot's software with `start_update`, and the session decides who may.**
+  `RemoteRobotConnection+Update` makes the relay a `DaemonUpdateClient`, and `RelayDaemonUpdateClient` adds what differs:
+  the robot's model, the log and the return.
+  The wire shapes are in `.claude/rules/daemon-api.md`.
+  - **A Wireless is what central lists as `wifi`, not what the status says.**
+    The relayed status keeps `wireless_version: false`, because it gates Wi-Fi and maintenance, which stay on the LAN.
+    `RobotSession.canUpdateOverRelay` needs `isWirelessRobot` and a version known to be 1.8.2 or later,
+    and `needsFlasher` is the rest of the Wireless robots, which `settle` puts in `DaemonUpdateRequirement`.
+    A Lite robot over the relay gets neither, and nothing is sent to it.
+  - **There is no verb that asks.**
+    `availableUpdate` compares a fresh `get_version`, past the cached identity,
+    with PyPI's newest stable release (`PyPIReleases`, on `JSONCodec.web`).
+    The robot checks again before it installs, and its refusal is the failure the owner reads.
+    Stable releases only: `start_update` always sends `pre_release: false`,
+    and `offersPreReleaseUpdates` draws the switch off over the relay.
+  - **`RelayUpdateLedger` subscribes before `start_update` goes out**, the shape `RemoteDaemonLog` has,
+    because the job's first lines can arrive before the ack.
+    The frames carry no job id, so the id is this device's own.
+  - **The channel's end and a lost peer are both the restart.**
+    From 1.13.0 the camera closes the channel on `robot_stopping`.
+    Before it, the peer fails and the camera replaces it, so the ledger asks `isOpen` once a second.
+    Either one ends the log with `.closed`, and `updateInfo` then throws, which `SystemUpdateModel.settleJob`
+    reads as `.restarted`.
+    A frame of the same job after a gap reads as a job that still runs.
+  - **The return goes through the session's normal path.**
+    `reconnectAfterUpdate` over the relay calls
+    `awaitReturn(within: 240 s)`, which tells the camera to probe past its limit
+    (`RelayUpdateSupport.expectRestart`, which `RemoteRobotLink` sets to `CameraSession.extendRecovery(for:)`),
+    waits for the data channel to open again and forgets the cached version.
+    Then `connect(using:)` with the same client reads the new version in its handshake.
+  - **Every step is a note in `ConnectionJournal`**: the check, the start or its refusal, a failed job,
+    the restart, the wait and the version the robot came back on.
+    The LAN's update writes none.
 - **`FirstWakeUpClient` is the data channel's alone, and that is the daemon's doing, not a gap here.**
   The robot keeps one `first_wake_up_completed` flag that Pollen's apps gate their first-run wizard on (#157),
   and it is answered by `process_command` alone:
@@ -423,3 +485,39 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   and `SleepPositionTests` re-derives those targets through `StewartIK`, so they are a cache of a solve.
   The bands and the hysteresis are Pollen's mobile app's, the swap rule the desktop wizard's;
   both apps' figures are hardware guesses until a unit settles on them.
+- **`PersonaGeneration/` sends the reader's own text to an AI model, through Pollen's sticker Space** (`StickerSpaceClient`).
+  Pollen's `pollen-robotics/reachy-sticker-generator` writes a personality over an OpenAI-shaped
+  `POST /api/chat/completions` and draws an avatar as a job: `GET /api/queue`, `POST /api/generate` (202 and a job),
+  `GET /api/jobs/{id}` until `png_url`, read off the Space's own `backend/app.py` and `backend/llm.py`.
+  Pollen's mobile app still reads the generate answer as one with the image in it; the client takes both shapes.
+  - **No token goes there.** No route reads `Authorization`, and the Space is public; Pollen's app sends the user's
+    full token for a private Space that this one no longer is.
+    The session disables cookies.
+  - **Every image lands in a public gallery dataset with its prompt.** The prompt is the model's few words about the
+    character's look, never the reader's idea, and the client spends the job's `delete_token` as soon as the image is
+    on this device, whether or not it could be read.
+  - **A URL the Space sends is followed only on the Space's own host**, and a job id only when it is a plain segment.
+  - The Space limits each IP to 40 text calls and 10 images in ten minutes and refuses work once 32 jobs wait.
+    429 and 5xx read as `.busy`; a throttled job reading is retried six times on a 3–30 s backoff,
+    and the wait between readings follows the Space's `retry_after_ms`, clamped to 1–15 s.
+  - The image is 2048 px and about 5 MB; `PersonaAvatarImage` shrinks it to 256 px with ImageIO before it is kept.
+
+- **`Diagnostics/` is the app's own connection journal, and it lives in memory only.**
+  `ConnectionJournal` keeps the last 50 incidents for the life of the process.
+  It writes no file, so it has no `JSONCodec.stored` schema and nothing to migrate.
+  It is `shared`, because one writer has no path to a root view's state:
+  the relay's recovery (`CentralSignalingTransport+Recovery.swift`, #237) notes each drop of central's stream
+  and each stream that is back, through `note(_:)`.
+  A test or a preview builds a journal of its own, and a transport under test takes a note sink of its own.
+  - **Every detail goes through `IncidentScrubber` and then the 300-character cap, in that order.**
+    A cut first can leave half an address that no pattern recognises.
+    The scrub replaces IPv4 and IPv6 addresses, `.local` host names and `hf_` tokens with placeholders,
+    and it errs towards removing too much: a bare `::` goes, a clock time and a version stay.
+    A note takes the same path as every other detail.
+  - **A kind is a raw value, not words.** `ReachyKit` links no catalogue,
+    so `ConnectionIncidentCaption` in `ReachyUI` names each kind on screen,
+    and the export prints the raw value so that a report reads the same in every language.
+  - `SessionIncidentFeed` is the reducer for `RobotSession.phase`:
+    only `.connected → .unreachable` and back produce an incident.
+    A connect from `.idle` or `.connecting` also writes a note with the link and the daemon version (`connectNote`).
+    The camera's reducer is in `ReachyUI`, because `CameraSession.Phase` is a `ReachyMedia` type.

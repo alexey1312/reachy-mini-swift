@@ -2,7 +2,7 @@ import ReachyDesign
 import ReachyKit
 import SwiftUI
 
-/// First-run setup over Bluetooth: Welcome → Scan → PIN → Name → Network → Joining → Handoff.
+/// First-run setup over Bluetooth: Welcome → Scan → PIN → Name → Network → Joining → Update → Handoff.
 ///
 /// A sheet rather than a navigation route, because it owns a radio link that has to come
 /// down however the user leaves — and because it is never something the app waits on.
@@ -27,6 +27,8 @@ struct OnboardingFlow: View {
         NavigationStack {
             step
                 .navigationTitle(.reachy("Set up a robot"))
+                // The scan and the join are each a wait of up to a minute.
+                .keepsScreenAwake()
                 .toolbarTitleStyle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -37,10 +39,22 @@ struct OnboardingFlow: View {
                     }
                 }
         }
+        // A swipe would close the sheet without `model.cancel()`, and the install task
+        // would go on following the robot for minutes with nobody to see it. Cancel stops it.
+        .interactiveDismissDisabled(model.update?.isBusy == true)
     }
 
     @ViewBuilder
     private var step: some View {
+        if model.showsStalePairing {
+            OnboardingStalePairingStep(model: model)
+        } else {
+            currentStep
+        }
+    }
+
+    @ViewBuilder
+    private var currentStep: some View {
         switch model.step {
         case .welcome:
             OnboardingWelcomeStep(model: model)
@@ -54,6 +68,11 @@ struct OnboardingFlow: View {
             OnboardingNetworkStep(model: model)
         case .joining:
             OnboardingJoinStep(model: model)
+        case .update:
+            // Never on this step without one: `checkForUpdate()` builds it first.
+            if let update = model.update {
+                OnboardingUpdateStep(model: model, update: update)
+            }
         case .handoff:
             OnboardingHandoffStep(model: model, onFinish: onFinish)
         }

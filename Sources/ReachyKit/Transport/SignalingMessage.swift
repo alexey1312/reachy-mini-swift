@@ -17,6 +17,9 @@ enum SignalingMessage: Equatable, Sendable {
         /// registering again under a new peer id.
         var hardwareID: String?
         var installID: String?
+        /// Central only: `"peer"` from daemon 1.13.0, which keeps a session for as
+        /// long as its peer link is live, whatever central says about it.
+        var sessionLiveness: String?
     }
 
     case welcome(peerID: String)
@@ -51,11 +54,46 @@ extension SignalingMessage: Codable {
         var name: String?
         var hardwareID: String?
         var installID: String?
+        var sessionLiveness: String?
 
         private enum CodingKeys: String, CodingKey {
             case name
             case hardwareID = "hardware_id"
             case installID = "install_id"
+            case sessionLiveness = "session_liveness"
+        }
+
+        init(name: String? = nil, hardwareID: String? = nil, installID: String? = nil, sessionLiveness: String? = nil) {
+            self.name = name
+            self.hardwareID = hardwareID
+            self.installID = installID
+            self.sessionLiveness = sessionLiveness
+        }
+
+        /// Central passes each producer's meta on as it arrives, and it lists more
+        /// than Reachy Minis. So a field of another type reads as absent: one odd
+        /// producer must not drop the whole list, and the robot this app asked for with it.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            func text(_ key: CodingKeys) -> String? {
+                (try? container.decodeIfPresent(String.self, forKey: key)) ?? nil
+            }
+            self.init(
+                name: text(.name),
+                hardwareID: text(.hardwareID),
+                installID: text(.installID),
+                sessionLiveness: text(.sessionLiveness)
+            )
+        }
+
+        /// The encoder's half of the round trip.
+        static func from(_ producer: Producer) -> Meta {
+            Meta(
+                name: producer.name,
+                hardwareID: producer.hardwareID,
+                installID: producer.installID,
+                sessionLiveness: producer.sessionLiveness
+            )
         }
     }
 
@@ -153,7 +191,8 @@ extension SignalingMessage: Codable {
                     isBusy: payload.busy ?? false,
                     activeApp: payload.activeApp,
                     hardwareID: payload.meta?.hardwareID,
-                    installID: payload.meta?.installID
+                    installID: payload.meta?.installID,
+                    sessionLiveness: payload.meta?.sessionLiveness
                 )
             }
         })
@@ -224,7 +263,7 @@ extension SignalingMessage: Codable {
                     ProducerPayload(
                         id: $0.id,
                         peerId: nil,
-                        meta: Meta(name: $0.name, hardwareID: $0.hardwareID, installID: $0.installID),
+                        meta: Meta.from($0),
                         busy: $0.isBusy ? true : nil,
                         activeApp: $0.activeApp
                     )

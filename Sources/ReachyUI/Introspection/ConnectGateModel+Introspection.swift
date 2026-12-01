@@ -125,6 +125,7 @@
             }
             return headerActions + formActions(router: router) + [
                 IntrospectionAction("showPermissions") { router.showsPermissions = true },
+                IntrospectionAction("showHelp") { router.showsHelp = true },
                 IntrospectionAction("showAccount") { router.showsAccount = true },
             ]
         }
