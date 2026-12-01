@@ -48,7 +48,8 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   the old address counts only one `statusRefresh` after the robot first named it,
   and a named reading that is neither `busy` nor `wlan` ends the join after `busy` or with an error.
   Over Bluetooth the name comes from `WIFI_STATUS`, sent on every poll beside the characteristic read;
-  a daemon that does not answer leaves the characteristic alone, and the wait goes on the mode as it did before.
+  a daemon that does not answer leaves the characteristic alone, and then only a new address ends the wait.
+  At the deadline only a reading that names the target is a join, with no address (`outcomeAtDeadline`).
   `WiFiStatusReply` reads a `WIFI_STATUS` reply that one notification cut short.
 - **`BLELink.note` drops the PIN mirror on `BLECommandError.notAuthenticated`**, the robot's sign that its 300 s ran out.
   A screen reads `pin.isAuthenticated()` after a failed command and asks for the code, not for a retry.

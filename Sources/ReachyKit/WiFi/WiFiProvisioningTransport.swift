@@ -77,7 +77,7 @@ public enum WiFiProvisioning {
                 return outcome
             }
             guard ContinuousClock.now < deadline else {
-                return progress.outcomeAtDeadline(at: .now)
+                return progress.outcomeAtDeadline()
             }
             try await Task.sleep(for: pollInterval)
         }

@@ -93,11 +93,17 @@ struct WiFiJoinProgress {
         return .joined(reading.status, address: address)
     }
 
-    /// At the end of the budget a robot on the network is a join, with or without an
-    /// address: Bonjour and the hardware id can find it.
-    func outcomeAtDeadline(at now: ContinuousClock.Instant) -> WiFiJoinOutcome {
-        guard let last, last.isOnNetwork(target?.ssid) else { return .gaveUp(last: last?.status) }
-        return .joined(last.status, address: trustedAddress(in: last, at: now))
+    /// At the end of the budget only the robot's own account makes a join: a reading that
+    /// names the network asked for. The characteristic alone proves nothing, because it reads
+    /// `CONNECTED` on the network the robot leaves, and on `usb0` alone.
+    ///
+    /// No address comes with it. The last reading's address did not count when it arrived,
+    /// or the wait would have ended there, and no reading after it came to make it count.
+    func outcomeAtDeadline() -> WiFiJoinOutcome {
+        guard let last, last.namesNetwork, last.isOnNetwork(target?.ssid) else {
+            return .gaveUp(last: last?.status)
+        }
+        return .joined(last.status, address: nil)
     }
 
     private func trustedAddress(in reading: WiFiJoinReading, at now: ContinuousClock.Instant) -> String? {

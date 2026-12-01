@@ -169,7 +169,10 @@ Written against the stubs and the daemon 1.15.1 source only.
   Now a reading that names the network must name B,
   and A's address counts only one refresh (10 s) after the robot first named B.
   Two networks on one router can give the robot the same address, and that is why the address is not refused for ever.
-  A reading with no name, from a daemon that did not answer, falls back to the mode alone, as before.
+  A reading with no name, from a daemon that did not answer, makes a join only with an address that is not A's.
+  At the end of the budget only a reading that names B makes a join, and then with no address:
+  an address that did not count when it arrived counts no more for the time since.
+  The mode alone is not a join, because the characteristic reads `CONNECTED` on A, and on `usb0` alone.
 - **A failed join ends the wait at once.**
   The robot reads `busy` while it tries, and then its hotspot.
   A named reading that is not `busy` and not `wlan` ends the join when it carries an error,
