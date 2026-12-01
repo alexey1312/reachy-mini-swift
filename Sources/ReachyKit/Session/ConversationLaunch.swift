@@ -9,8 +9,7 @@ import Foundation
 /// 1. The conversation app already holds the robot: attach to it.
 /// 2. Another app holds the robot: refuse, and name it. Taking the robot from an app
 ///    somebody started is not a tap's decision.
-/// 3. The slot holds an app that ended (`done` or `error`): clear it first, or the
-///    daemon refuses the start with "An app is already running".
+/// 3. Clear an app in the `error` state. The daemon accepts a new start after `done`.
 /// 4. The conversation app is not installed: install it, then start it.
 /// 5. Start it.
 public enum ConversationLaunch {
@@ -35,8 +34,8 @@ public enum ConversationLaunch {
     ///     link cannot list what is installed (the relay before daemon 1.13). Nil
     ///     starts first: the daemon's own refusal then says whether to install.
     public static func plan(running: RobotAppStatus?, isInstalled: Bool?) -> Plan {
-        if let running {
-            if running.app.exposesConversationRPC, running.state.isBusy {
+        if let running, running.state != .done {
+            if running.app.exposesConversationRPC, running.state == .running || running.state == .starting {
                 return .attach(running.app)
             }
             if running.state.isBusy {
@@ -64,5 +63,6 @@ public enum ConversationLaunch {
     public static func startRefusalMeansNotInstalled(_ message: String) -> Bool {
         let lowered = message.lowercased()
         return lowered.contains("not installed") || lowered.contains("not found") || lowered.contains("no such app")
+            || lowered.contains("no entry point found for app '\(appName)'")
     }
 }

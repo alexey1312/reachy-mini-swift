@@ -27,12 +27,16 @@ struct ConversationLaunchTests {
         #expect(ConversationLaunch.plan(running: running, isInstalled: true) == .refuse(busyWith: dance))
     }
 
-    /// An app that ended keeps its slot until somebody stops it, and the daemon refuses
-    /// a start over it with "An app is already running".
-    @Test("an app that ended is cleared first", arguments: [RobotAppStatus.State.done, .error])
-    func clearsAnEndedApp(state: RobotAppStatus.State) {
-        let running = RobotAppStatus(app: dance, state: state)
-        #expect(ConversationLaunch.plan(running: running, isInstalled: true) == .clearEndedApp)
+    @Test("a completed app leaves the slot free", arguments: [true, false])
+    func acceptsDone(installed: Bool) {
+        let done = RobotAppStatus(app: dance, state: .done)
+        #expect(ConversationLaunch.plan(running: done, isInstalled: installed) == (installed ? .start : .install))
+    }
+
+    @Test("Talk cannot open a conversation that is stopping")
+    func refusesStoppingConversation() {
+        let stopping = RobotAppStatus(app: conversation, state: .stopping)
+        #expect(ConversationLaunch.plan(running: stopping, isInstalled: true) == .refuse(busyWith: conversation))
     }
 
     @Test("a crashed conversation is cleared too, not attached to")

@@ -87,7 +87,8 @@ final class TalkModel {
 
     private func advance(session: RobotSession, clearedOnce: Bool) async throws {
         let running = try await seams.readStatus(session)
-        let installed = running == nil ? try await seams.readInstalled(session) : nil
+        let needsInstalled = running == nil || running?.state == .done
+        let installed = needsInstalled ? try await seams.readInstalled(session) : nil
         switch ConversationLaunch.plan(running: running, isInstalled: installed) {
         case let .attach(app):
             phase = .ready(app)
@@ -131,7 +132,12 @@ final class TalkModel {
     }
 
     private static func meansNotInstalled(_ error: any Error) -> Bool {
-        ConversationLaunch.startRefusalMeansNotInstalled(String(describing: error))
+        switch error as? RemoteControlChannel.Failure {
+        case let .robot(message), let .rpc(_, message, _):
+            ConversationLaunch.startRefusalMeansNotInstalled(message)
+        default:
+            false
+        }
     }
 
     private func fail(_ error: any Error) {

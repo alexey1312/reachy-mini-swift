@@ -48,10 +48,10 @@ struct RobotTalkSection: View {
 
     /// The conversation app holds the robot, read off the session's own reading.
     private var runningConversation: RobotApp? {
-        guard let running = session.runningApp, running.app.exposesConversationRPC, running.isBusy else {
+        guard case let .attach(app) = ConversationLaunch.plan(running: session.runningApp, isInstalled: nil) else {
             return nil
         }
-        return running.app
+        return app
     }
 
     @ViewBuilder

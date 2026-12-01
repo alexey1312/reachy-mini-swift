@@ -27,6 +27,7 @@ struct TalkModelTests {
         startError: (any Error)? = nil,
         calls: Calls
     ) -> TalkModel {
+        var startError = startError
         var statuses = statuses
         var seams = TalkModel.Seams()
         seams.readStatus = { _ in
@@ -44,8 +45,9 @@ struct TalkModelTests {
         seams.stop = { _ in calls.log.append("stop") }
         seams.start = { [conversation] _, name in
             calls.log.append("start \(name)")
-            if let startError {
-                throw startError
+            if let error = startError {
+                startError = nil
+                throw error
             }
             return RobotAppStatus(app: conversation, state: .starting)
         }
@@ -140,15 +142,22 @@ struct TalkModelTests {
 
     /// The relay before daemon 1.13 cannot list what is installed, so the start is
     /// tried first and its refusal says to install.
-    @Test("a start refused as not installed installs, where the link cannot list")
-    func installsAfterARefusedStart() async {
+    @Test("a missing app on an older relay installs once", arguments: [
+        "App 'reachy_mini_conversation_app' not installed",
+        "No entry point found for app 'reachy_mini_conversation_app'",
+    ])
+    func installsAfterARefusedStart(message: String) async {
         let calls = Calls()
-        let refusal = RemoteControlChannel.Failure.robot("App 'reachy_mini_conversation_app' not installed")
+        let refusal = RemoteControlChannel.Failure.rpc(code: -32000, message: message, reason: nil)
         let model = model(statuses: [nil], installed: nil, startError: refusal, calls: calls)
 
         await model.talk(session: session())
 
-        #expect(calls.log.contains("install \(ConversationLaunch.appName)"))
+        #expect(calls.log == [
+            "status", "installed", "start \(ConversationLaunch.appName)", "catalogue",
+            "install \(ConversationLaunch.appName)", "start \(ConversationLaunch.appName)",
+        ])
+        #expect(model.phase == .ready(conversation))
     }
 
     @Test("a second tap while one runs does nothing")
