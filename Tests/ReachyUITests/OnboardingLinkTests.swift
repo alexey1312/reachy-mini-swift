@@ -224,4 +224,24 @@ struct OnboardingLinkTests {
         await waitUntil("the saved networks are forgotten") { model.robotHasSavedNetwork == false }
         #expect(model.canJoin == false)
     }
+
+    /// The robot is on the network and the handoff needs no Bluetooth, so a late drop
+    /// must not put pairing steps in front of "Continue".
+    @Test("a stale pairing after a join leaves the way to the handoff open")
+    func keepsTheHandoffAfterAJoin() async {
+        let transport = StubBLETransport()
+        transport.networkStatusAfterJoin = "CONNECTED [wlan0] 192.168.1.42"
+        let model = await unlockedModel(transport)
+        model.password = "hunter2"
+        await model.join()
+        #expect(model.joinState == .joined)
+
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the link has the stale pairing") { model.session?.pairingIsStale == true }
+
+        #expect(model.showsStalePairing == false)
+        model.continueAfterJoin()
+        #expect(model.finish().address == RobotAddress(parsing: "192.168.1.42"))
+    }
 }
