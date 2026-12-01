@@ -25,13 +25,16 @@ final class PersonaListModel {
     }
 
     private var failedAction = Retry.read
+    private let didChange: @MainActor () async -> Void
     let read: Read
     let delete: Delete
 
     init(
         read: @escaping Read = { try await $0.conversationPersonas(for: $1) },
-        delete: @escaping Delete = { try await $0.deleteConversationPersona(named: $2, for: $1) }
+        delete: @escaping Delete = { try await $0.deleteConversationPersona(named: $2, for: $1) },
+        didChange: @escaping @MainActor () async -> Void = {}
     ) {
+        self.didChange = didChange
         self.read = read
         self.delete = delete
     }
@@ -90,6 +93,7 @@ final class PersonaListModel {
             return
         }
         await refresh(app: app, session: session)
+        await didChange()
     }
 
     /// Saves through the editor, then reads the robot again. The list does both,
@@ -105,6 +109,7 @@ final class PersonaListModel {
             failure = applyFailure
             failedAction = .apply(editor)
         }
+        await didChange()
     }
 
     /// Repeats what failed: the read, the apply after a save, or the deletion.
@@ -127,6 +132,7 @@ final class PersonaListModel {
                 return
             }
             await refresh(app: app, session: session)
+            await didChange()
         }
     }
 }

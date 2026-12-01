@@ -257,6 +257,7 @@ extension PersonaModelTests {
         let guide = ConversationPersona(name: "user_personalities/guide", instructions: "Show the way.")
         var saving = false
         var applying = false
+        var notifications = 0
         let editor = PersonaEditorModel(
             mode: .create,
             drafts: drafts,
@@ -271,7 +272,8 @@ extension PersonaModelTests {
             }
         )
         let list = PersonaListModel(
-            read: { _, _ in ConversationPersonaCatalogue(personas: [guide], current: guide.name) }
+            read: { _, _ in ConversationPersonaCatalogue(personas: [guide], current: guide.name) },
+            didChange: { notifications += 1 }
         )
         editor.draft = ConversationPersonaDraft(name: "guide", instructions: "Show the way.")
         let task = Task { await list.save(editor, app: Self.app, session: session()) }
@@ -290,6 +292,7 @@ extension PersonaModelTests {
 
         #expect(list.userMade == [guide])
         #expect(list.catalogue?.current == guide.name)
+        #expect(notifications == 1)
     }
 
     @Test("retry after an apply failure sends only the apply request")

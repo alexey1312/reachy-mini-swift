@@ -168,23 +168,38 @@ struct ConversationSettingsModelTests {
             ConversationLanguages.Choice(code: "en", name: "English", nativeName: "English"),
             ConversationLanguages.Choice(code: "fr", name: "French", nativeName: "Français"),
         ]
-        var current = "en"
+        @MainActor final class Robot {
+            var profile = "guide"
+        }
+        let robot = Robot()
         var sent: [String] = []
         var seams = seams()
-        seams.readLanguages = { _, _ in ConversationLanguages(current: current, choices: choices) }
+        seams.readLanguages = { _, _ in
+            ConversationLanguages(current: robot.profile == "guide" ? "fr" : "en", choices: choices)
+        }
         seams.setLanguage = { _, _, code, _ in
             sent.append(code)
             return ConversationLanguages(current: code, choices: choices)
         }
         let model = ConversationSettingsModel(seams: seams)
-        await model.load(app: Self.app, session: session())
+        let voices = ConversationVoiceModel(
+            readPersonalities: { _, _ in ConversationPersonalities(choices: ["guide", "new"], current: robot.profile) },
+            readVoices: { _, _ in [] },
+            readCurrentVoice: { _, _ in nil }
+        )
+        let session = session()
+        await voices.load(app: Self.app, session: session)
+        await model.load(app: Self.app, session: session)
 
-        current = "fr"
-        await model.personalityChanged(app: Self.app, session: session())
-        await model.setLanguage("en", app: Self.app, session: session())
-
-        #expect(sent == ["en"])
+        robot.profile = "new"
+        await voices.refresh(app: Self.app, session: session) {
+            await model.personalityChanged(app: Self.app, session: session)
+        }
         #expect(model.currentLanguage == "en")
+        await model.setLanguage("fr", app: Self.app, session: session)
+
+        #expect(sent == ["fr"])
+        #expect(model.currentLanguage == "fr")
     }
 
     /// A personality with a language of its own keeps a new one to itself, as on the

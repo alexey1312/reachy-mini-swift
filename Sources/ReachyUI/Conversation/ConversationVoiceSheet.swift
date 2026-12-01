@@ -51,12 +51,6 @@ struct ConversationVoiceSheet: View {
                 await model.load(app: app, session: session)
                 await settings.load(app: app, session: session)
             }
-            // The language can belong to the personality, so a new one is read again.
-            // Not on the first reading, which `load` covers.
-            .onChange(of: model.personalities?.current) { previous, _ in
-                guard !isPreview, previous != nil else { return }
-                Task { await settings.personalityChanged(app: app, session: session) }
-            }
         }
         .reachySheet()
     }
@@ -74,13 +68,9 @@ struct ConversationVoiceSheet: View {
             Toggle(.reachy("Use it next time too"), isOn: $model.persists)
                 .disabled(model.isLocked)
             NavigationLink {
-                PersonaListScreen(app: app, session: session)
-                    // The list can add, change and delete personalities, so the
-                    // picker above reads the robot again on the way back.
-                    .onDisappear {
-                        guard !isPreview else { return }
-                        Task { await model.refresh(app: app, session: session) }
-                    }
+                PersonaListScreen(app: app, session: session, model: PersonaListModel(didChange: {
+                    await model.refresh(app: app, session: session, onPersonalityChange: refreshLanguage)
+                }))
             } label: {
                 Text(.reachy("Edit personalities"))
             }
@@ -102,9 +92,20 @@ struct ConversationVoiceSheet: View {
             get: { model.personalities?.current },
             set: { selected in
                 guard let selected, selected != model.personalities?.current else { return }
-                Task { await model.apply(personality: selected, app: app, session: session) }
+                Task {
+                    await model.apply(
+                        personality: selected,
+                        app: app,
+                        session: session,
+                        onPersonalityChange: refreshLanguage
+                    )
+                }
             }
         )
+    }
+
+    private func refreshLanguage() async {
+        await settings.personalityChanged(app: app, session: session)
     }
 
     // MARK: Voice
