@@ -78,6 +78,9 @@ public final class BLELink {
     /// in a view model so that it dies with the link it belongs to, and it is never
     /// written anywhere — ADR 0001 leaves stored credentials to a real pairing protocol.
     private var verifiedPIN: String?
+    /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
+    /// it, so it never reads from a link that it did not start on.
+    private var joinWait: Task<WiFiJoinOutcome, any Error>?
 
     public init(
         transport: any BLETransport = CoreBluetoothTransport(),
@@ -108,6 +111,7 @@ public final class BLELink {
     }
 
     public func connect(to id: UUID) async -> Bool {
+        endJoinWait()
         phase = .connecting
         lastError = nil
         // A new link is a new session: the robot dropped the old one on disconnect and
@@ -228,11 +232,7 @@ public final class BLELink {
                 pin: verifiedPIN,
                 using: provisioning
             )
-            outcome = try await WiFiProvisioning.awaitJoin(
-                using: provisioning,
-                timeout: configuration.joinTimeout,
-                pollInterval: configuration.joinPollInterval
-            )
+            outcome = try await awaitJoinOnThisLink()
         } catch {
             // The caller reports the failure. A stale pairing also changes the screen.
             if !(error is CancellationError) {
@@ -256,6 +256,7 @@ public final class BLELink {
     }
 
     public func disconnect() {
+        endJoinWait()
         transport.disconnect()
         phase = .idle
     }
@@ -263,6 +264,7 @@ public final class BLELink {
     /// Ends the session for good. The onboarding flow calls this on its way out, which
     /// is also what releases the PIN.
     public func stop() {
+        endJoinWait()
         eventTask?.cancel()
         eventTask = nil
         transport.stopScan()
@@ -284,6 +286,29 @@ public final class BLELink {
 }
 
 private extension BLELink {
+    /// Polls in a task of its own, so that `endJoinWait()` can stop it. Without that, a
+    /// wait that outlives its link reads from the next one, maybe from another robot.
+    func awaitJoinOnThisLink() async throws -> WiFiJoinOutcome {
+        let wait = Task { [provisioning, configuration] in
+            try await WiFiProvisioning.awaitJoin(
+                using: provisioning,
+                timeout: configuration.joinTimeout,
+                pollInterval: configuration.joinPollInterval
+            )
+        }
+        joinWait = wait
+        return try await withTaskCancellationHandler {
+            try await wait.value
+        } onCancel: {
+            wait.cancel()
+        }
+    }
+
+    func endJoinWait() {
+        joinWait?.cancel()
+        joinWait = nil
+    }
+
     func observe() {
         eventTask = Task { [weak self, transport] in
             for await event in transport.events() {

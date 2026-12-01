@@ -277,4 +277,29 @@ struct OnboardingLinkTests {
         #expect(model.step == .joining)
         #expect(model.showsStalePairing)
     }
+
+    /// A join that runs on after "Try again" reads from the next link, maybe from another
+    /// robot, and two reads of one characteristic at once leave one of them unanswered.
+    /// Waiting out the budget ends the join too, so the time is the assertion (rule 7).
+    @Test("Try again ends the wait of the join it interrupted")
+    func endsTheJoinOnTryAgain() async {
+        let transport = StubBLETransport()
+        let budget = Duration.seconds(20)
+        let model = await unlockedModel(transport, timeout: budget)
+        model.password = "hunter2"
+
+        let start = ContinuousClock.now
+        let join = Task { await model.join() }
+        await waitUntil("the password is sent") {
+            transport.writtenCommands.contains { $0.hasPrefix("WIFI_CONNECT_ENC") }
+        }
+        await waitUntil("the link listens") { transport.isObservingEvents }
+        transport.emit(.disconnected(reason: nil, failure: .stalePairing))
+        await waitUntil("the stale pairing is shown") { model.showsStalePairing }
+        model.scanAgain()
+        await join.value
+
+        #expect(ContinuousClock.now - start < budget / 2)
+        #expect(model.step == .scan)
+    }
 }
