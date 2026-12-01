@@ -132,6 +132,10 @@ final class OnboardingUpdateModel {
     /// Runs to a terminal state, or to the cancel.
     func install() async {
         guard case let .available(current, _) = state else { return }
+        // Before the task starts, so that a second tap finds the install already running
+        // and sends no second `UPDATE_START`.
+        state = .installing
+        lastLine = nil
         let task = Task { await performInstall(from: current) }
         replaceWork(with: task)
         await task.value
@@ -171,8 +175,6 @@ final class OnboardingUpdateModel {
     }
 
     private func performInstall(from current: String) async {
-        state = .installing
-        lastLine = nil
         let jobID: String
         do {
             jobID = try await link.startUpdate(preRelease: channel)

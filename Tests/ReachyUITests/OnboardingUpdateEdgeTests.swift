@@ -178,6 +178,25 @@ struct OnboardingUpdateEdgeTests {
         #expect(update.state == .failed("Info failed"))
         #expect(ContinuousClock.now - start < budget / 2)
     }
+
+    // MARK: - The install
+
+    @Test("two taps on Update now start one install")
+    func startsOneInstallForTwoTaps() async throws {
+        let transport = StubBLETransport()
+        transport.updateCheckReply = Self.check(current: "1.8.3", latest: "1.15.1")
+        transport.updateStartReply = "OK: Update started job1"
+        transport.updateInfoReplies = ["ERROR: Unknown job"]
+        let (_, update) = try await updateStep(transport, probe: { _ in Self.reading("1.15.1") })
+
+        let first = Task { await update.install() }
+        let second = Task { await update.install() }
+        await first.value
+        await second.value
+
+        #expect(transport.writtenCommands.count { $0.hasPrefix("UPDATE_START") } == 1)
+        #expect(update.state == .finished(version: "1.15.1"))
+    }
 }
 
 /// The time since the first call, which starts the clock.
