@@ -233,6 +233,9 @@ public final class BLELink {
             robotAddress = address
         case let .gaveUp(last):
             networkStatus = last ?? networkStatus
+            // A failed join removes the network from the robot (`remove_connection`), so
+            // the password it kept is gone too, and the next try needs one.
+            savedNetworks?.removeAll { $0 == ssid }
         }
         return outcome
     }

@@ -189,4 +189,24 @@ struct OnboardingLinkTests {
         #expect(model.joinState == .gaveUp)
         #expect(model.password == "hunter2")
     }
+
+    // MARK: - After a join
+
+    /// The robot removes a network it could not join (`remove_connection`), so the password
+    /// it kept for that network is gone too.
+    @Test("a failed join asks for the password of the network the robot removed")
+    func forgetsASavedNetworkAfterAFailedJoin() async {
+        let transport = StubBLETransport()
+        transport.savedNetworks = ["Home"]
+        let model = await unlockedModel(transport, timeout: .milliseconds(100))
+        #expect(model.canJoin)
+
+        await model.join()
+        #expect(model.joinState == .gaveUp)
+        model.editNetwork()
+
+        #expect(model.selectedSSID == "Home")
+        #expect(model.robotHasSavedNetwork == false)
+        #expect(model.canJoin == false)
+    }
 }

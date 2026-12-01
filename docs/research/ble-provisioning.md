@@ -141,6 +141,8 @@ Four more changes, written against the stubs and the daemon source only.
   which lists `known` only inside the PIN session (`_wifi_status`).
   The robot runs `nmcli connection up` for a connection it already has and ignores the password (`setup_wifi_connection`).
   A reply longer than one notification arrives cut, fails to decode, and the password is asked for again.
+  A join that fails removes the network from the robot (`remove_connection`),
+  so the link drops it from the list, and the next try asks for a password.
 
 - [ ] Scan near a robot in hotspot mode, and near two robots: `reachy-mini-ap` is not in the list, in onboarding or in Settings.
 - [ ] A real join: the handoff carries the robot's DHCP address, and the LAN client connects to it at once.
