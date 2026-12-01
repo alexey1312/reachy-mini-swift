@@ -21200,6 +21200,35 @@
         }
       }
     },
+    "The feed stopped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übertragung endete."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transmisión se detuvo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le flux s'est arrêté."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поток прервался."
+          }
+        }
+      }
+    },
     "The feed stopped. Anything said since is lost — the robot keeps no history.": {
       "extractionState": "manual",
       "localizations": {

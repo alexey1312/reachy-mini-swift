@@ -1881,6 +1881,9 @@ Clear remembers the last number it removed (`clearedThrough`),
 or the next opening would put the cleared lines back.
 An app that answers `-32601` keeps no record, and `keepsHistory` is then false:
 that is the one case where the empty state still says that the robot keeps no transcript.
+Until the app answers, `keepsHistory` is nil,
+and a feed that drops then says only that it stopped:
+it claims neither that the lines come back nor that they are lost.
 `ConversationHistoryTests` holds the merge, the gaps and Clear.
 
 **The app can say that it ended the conversation itself** (`conversation.phase`, app 1.2.0).
