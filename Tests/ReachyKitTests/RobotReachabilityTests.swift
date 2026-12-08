@@ -16,6 +16,26 @@ struct RobotReachabilityTests {
         #expect(await RobotReachability.probe(address, session: session))
     }
 
+    @Test("the robot at an address names itself")
+    func namesTheRobot() async {
+        let session = StubURLProtocol.makeSession([
+            "/api/daemon/hardware-id": .init(statusCode: 200, json: #"{"hardware_id":"b68ff6bbe47f0608"}"#),
+        ])
+
+        #expect(await RobotReachability.hardwareID(at: address, session: session) == "b68ff6bbe47f0608")
+    }
+
+    @Test("an answer that is no robot's names nobody", arguments: [
+        #"{"hardware_id":null}"#, "<html>router</html>", "[]",
+    ])
+    func namesNobody(body: String) async {
+        let session = StubURLProtocol.makeSession([
+            "/api/daemon/hardware-id": .init(statusCode: 200, json: body),
+        ])
+
+        #expect(await RobotReachability.hardwareID(at: address, session: session) == nil)
+    }
+
     @Test("a server error means the robot is not usable")
     func serverError() async {
         let session = StubURLProtocol.makeSession([

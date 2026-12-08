@@ -111,3 +111,15 @@ extension RobotSession {
         model: .preview(session: session, section: .installed, installed: [RobotAppStatus.previewOverRelay.app])
     )
 }
+
+// The Settings row over the relay, with the sentence about the network. The preview
+// above has an app with no page, and no row.
+#Preview("Running app — its own page over the relay") {
+    let status = RobotAppStatus(app: .previewConversation, state: .running)
+    let session = RobotSession.previewRelayStore(runningApp: status)
+    PreviewScene.appDetail(
+        session,
+        app: status.app,
+        model: .preview(session: session, section: .installed, installed: [status.app])
+    )
+}

@@ -15,8 +15,8 @@ extension RemoteRobotConnection: RelayAppJobClient {
     }
 
     /// `apps.list_installed`: `{apps: [{name, description, url, space_id, title,
-    /// emoji, private, custom_app_url}]}` — the daemon's own cut, without the raw
-    /// Space metadata the LAN list carries.
+    /// emoji, private, custom_app_url, custom_app_lan_url}]}` — the daemon's own cut,
+    /// without the raw Space metadata the LAN list carries. The last one is from 1.16.0.
     public func installedApps() async throws -> [RobotApp] {
         try await control.call("apps.list_installed", expecting: InstalledReply.self).apps.map(\.app)
     }
@@ -137,12 +137,14 @@ extension RemoteRobotConnection: RelayAppJobClient {
         let emoji: String?
         let isPrivate: Bool?
         let customAppURL: String?
+        let customAppLANURL: String?
 
         private enum CodingKeys: String, CodingKey {
             case name, description, url, title, emoji
             case spaceID = "space_id"
             case isPrivate = "private"
             case customAppURL = "custom_app_url"
+            case customAppLANURL = "custom_app_lan_url"
         }
 
         var app: RobotApp {
@@ -167,6 +169,9 @@ extension RemoteRobotConnection: RelayAppJobClient {
             }
             if let customAppURL {
                 extra["custom_app_url"] = .string(customAppURL)
+            }
+            if let customAppLANURL {
+                extra["custom_app_lan_url"] = .string(customAppLANURL)
             }
             var info: [String: RemoteValue] = [
                 "name": .string(name),

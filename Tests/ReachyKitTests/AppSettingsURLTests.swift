@@ -57,9 +57,35 @@ struct AppSettingsURLTests {
         #expect(session.appSettingsURL(for: app) == nil)
     }
 
+    /// An app bound to loopback answers the robot alone, so a row would lead to a page
+    /// that is refused.
+    @Test("offers nothing for a page bound to loopback", arguments: [
+        "http://127.0.0.1:7860/", "http://localhost:7860", "http://[::1]:7860/",
+    ])
+    func refusesLoopback(customAppURL: String) {
+        let app = RobotApp.preview(name: "reachy_mini_radio", installed: true, customAppURL: customAppURL)
+
+        #expect(RobotSession.preview().appSettingsURL(for: app) == nil)
+    }
+
+    @Test("keeps the path and the query the app declared")
+    func keepsThePath() {
+        let app = RobotApp.preview(
+            name: "reachy_mini_radio",
+            installed: true,
+            customAppURL: "http://0.0.0.0:8042/my%20radio?x=1"
+        )
+
+        #expect(
+            RobotSession.preview(address: RobotAddress(host: "10.0.0.9")).appSettingsURL(for: app)?.absoluteString
+                == "http://10.0.0.9:8042/my%20radio?x=1"
+        )
+    }
+
     /// The page is served by the app process on the robot's own network, and the
     /// relay does not carry it — the same boundary that leaves
     /// `RunningAppModel.conversationStreamKey` nil over a remote session.
+    /// `RelayedAppPageTests` holds what a relay session has instead.
     @Test("offers nothing over a relay session")
     func requiresALANAddress() {
         let session = RobotSession.preview(link: .remote)
