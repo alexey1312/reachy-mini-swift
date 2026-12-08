@@ -87,6 +87,16 @@ public protocol ConversationChannel: Sendable {
     @discardableResult
     func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision
 
+    // App 1.3.0 and later; an older app answers each with `-32601`. The values are in
+    // ``ConversationBackendStatus/gestures``.
+
+    /// `gestures.set_enabled`. The next sentence follows it, and nothing reconnects.
+    @discardableResult
+    func setGesturesEnabled(_ enabled: Bool) async throws -> Bool
+    /// `gestures.set_level`.
+    @discardableResult
+    func setGesturesLevel(_ level: ConversationGestures.Level) async throws -> ConversationGestures.Level
+
     func personalities() async throws -> ConversationPersonalities
     /// `personalities.all`: every personality, read in full.
     func personas() async throws -> ConversationPersonaCatalogue
@@ -103,8 +113,13 @@ public protocol ConversationChannel: Sendable {
 
     func voices() async throws -> [String]
     func currentVoice() async throws -> String?
+    /// `voices.apply`. Up to app 1.2 the app also keeps the voice for the next start.
+    /// From 1.3.0 the voice lasts until the next change of personality.
     @discardableResult
     func applyVoice(_ voice: String) async throws -> ConversationApplyResult
+    /// `voices.save` (app 1.3.0): the voice becomes the own voice of the personality in use.
+    @discardableResult
+    func saveVoice(_ voice: String) async throws -> ConversationApplyResult
 
     /// Releases whatever the channel holds.
     ///
@@ -264,8 +279,19 @@ public extension RobotSession {
         try await withConversation(for: app) { try await $0.currentVoice() }
     }
 
+    /// Changes the voice so that it stays.
+    ///
+    /// App 1.3.0 gave each personality a voice of its own, and split the verb:
+    /// `voices.save` keeps the voice, and `voices.apply` is for this session only. An
+    /// older app has no `voices.save`, and its `voices.apply` keeps the voice.
     @discardableResult
-    func applyConversationVoice(_ voice: String, for app: RobotApp) async throws -> ConversationApplyResult {
-        try await withConversation(for: app) { try await $0.applyVoice(voice) }
+    func saveConversationVoice(_ voice: String, for app: RobotApp) async throws -> ConversationApplyResult {
+        try await withConversation(for: app) { channel in
+            do {
+                return try await channel.saveVoice(voice)
+            } catch ConversationFailure.methodNotFound {
+                return try await channel.applyVoice(voice)
+            }
+        }
     }
 }

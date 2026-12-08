@@ -249,6 +249,31 @@ import SwiftUI
     )
 }
 
+// App 1.3.0. The other sections are left out, so that this one is on the first screen.
+#Preview("Conversation settings — gestures") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(
+            languages: nil,
+            memory: nil,
+            vision: nil,
+            gestures: ConversationGestures(isEnabled: true, level: .whenSure)
+        )
+    )
+}
+
+#Preview("Conversation settings — gestures off") {
+    PreviewScene.conversationVoices(
+        .preview(),
+        settings: .preview(
+            languages: nil,
+            memory: nil,
+            vision: nil,
+            gestures: ConversationGestures(isEnabled: false, level: .whenSure)
+        )
+    )
+}
+
 #Preview("Voice & personality — loading") {
     PreviewScene.conversationVoices(
         .preview(personalities: nil, voices: [], currentVoice: nil, hasLoaded: false)

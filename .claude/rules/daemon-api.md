@@ -635,7 +635,10 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   Without `tools_text`, the app keeps the existing profile's tools
   or uses the packaged defaults for a new profile.
   A copy sends the source profile's `tools_text`.
-  Without `voice`, the app writes its default voice.
+  Without `voice`, the app writes its default voice into the profile.
+  An empty `voice` does the same up to app 1.2;
+  from 1.3.0 it makes a profile with no voice of its own, which follows the default.
+  So the editor sends an empty one for the default voice.
   `personalities.delete {name}` takes the identifier as listed, and refuses the personality in use
   or the startup one as `profile_in_use`, and one the app ships as `not_deletable`.
   All of them answer `profile_locked` while the app is locked to one profile.
@@ -649,6 +652,23 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   `conversation.status` also answers `personality`, `voice`, `language`, `memory_enabled`, `vision_enabled`
   and `has_hf_connection`.
   The app needs `reachy-mini>=1.11.0` in its own venv.
+- **App 1.3.0 (released 2026-12-02) gives each personality a voice of its own, and that split `voices.apply`.**
+  Read from the `v1.3.1` tag, not measured on a robot.
+  - `voices.apply {voice}` now lasts until the next change of personality or the next start.
+    Up to 1.2 it also kept the voice.
+    `voices.save {voice}` keeps it, as the voice of the personality in use.
+    `RobotSession.saveConversationVoice` sends `voices.save`, and `voices.apply` to an app that answers `-32601`.
+  - **Both answer `ok: true` for a voice that could not be set**, with the reason in `status`
+    ("Failed to change voice: …"). So `ConversationVoiceModel` reads `voices.current` back.
+  - `conversation.personality {profile}` is pushed for every change of personality:
+    from a client, from the app's own page, and from an NFC hat.
+    `profile` is the identifier that `personalities.list` answers as `current`.
+  - `conversation.status` adds `gestures_enabled`, `gestures_level` and `nfc_*`.
+    `gestures.set_enabled {enabled}` answers `{enabled}`, and `gestures.set_level {level}` answers `{level}`:
+    `when_necessary`, `when_sure` (the default), `when_unsure` or `every_sentence`.
+    The gestures are on by default, so a robot that gets the new app starts to move while it talks.
+  - `rfid.*` drives the NFC hats, and this client does not call it (`docs/research/accessories.md`).
+    `personalities.set_default` is new as well, and has no caller here.
 - **`conversation.phase` is live from app 1.2.0, with one phase.**
   The go-to-sleep tool sends `{phase: "ended", reason: "sleep"}` before the sleep move and before the app stops
   (`main.py`, `emit_phase`).

@@ -22,7 +22,7 @@ struct ConversationVoiceModelTests {
         apply: @escaping ConversationVoiceModel.ApplyPersonality = { _, _, _, _ in },
         voices: @escaping ConversationVoiceModel.ReadVoices = { _, _ in ["alloy", "verse"] },
         currentVoice: @escaping ConversationVoiceModel.ReadCurrentVoice = { _, _ in "alloy" },
-        applyVoice: @escaping ConversationVoiceModel.ApplyVoice = { _, _, _ in }
+        applyVoice: @escaping ConversationVoiceModel.ApplyVoice = { _, _, _ in nil }
     ) -> ConversationVoiceModel {
         ConversationVoiceModel(
             readPersonalities: personalities,

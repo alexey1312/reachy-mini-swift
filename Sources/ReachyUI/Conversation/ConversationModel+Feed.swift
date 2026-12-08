@@ -182,6 +182,8 @@ extension ConversationModel {
             noteFeedLost()
         case let .ended(reason):
             noteConversationEnded(reason: reason)
+        case let .personality(name):
+            announcedPersonality = name
         }
     }
 

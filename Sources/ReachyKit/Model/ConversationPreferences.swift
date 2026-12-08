@@ -188,7 +188,7 @@ public struct ConversationVision: Sendable, Equatable, Decodable {
     }
 }
 
-/// The reply to `memory.set_enabled`.
-struct ConversationMemorySwitchReply: Decodable {
+/// The reply to `memory.set_enabled` and to `gestures.set_enabled`.
+struct ConversationSwitchReply: Decodable {
     let enabled: Bool
 }

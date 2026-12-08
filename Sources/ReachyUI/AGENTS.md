@@ -2111,8 +2111,15 @@ A language belongs to a personality when that personality has one of its own (`p
 So `language.set` takes the scope the app's own page picks (`ConversationLanguages.scopeOfChange`):
 `profile` for such a personality, and `all` otherwise, which also drops every personality's own language.
 A new personality makes the sheet read the language again.
+**App 1.3.0 adds the Movement section**, and its two values come from `conversation.status`, because no method reads them.
+An app that does not send them has no section.
+**An open sheet follows a personality that something else changed** (`conversation.personality`, app 1.3.0):
+an NFC hat, the app's own page or another device.
+`ConversationModel.announcedPersonality` hands the sheet the last one,
+and `ConversationVoiceModel.follow` reads the robot again only when it is not the one on screen.
+**A chosen voice goes through `voices.save`**, and the picker shows what `voices.current` answers afterwards.
 The sheet's title is "Conversation settings" now; its previews keep their old names,
-and `PreviewScene.conversationVoices` hands an app with none of the three unless a preview asks,
+and `PreviewScene.conversationVoices` hands an app with none of these sections unless a preview asks,
 so the references taken before them show only the two pickers.
 `docs/privacy.md` says what the memory is and where it lives.
 

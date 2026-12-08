@@ -81,7 +81,7 @@ struct ConversationPersonaTests {
         #expect(params["instructions"] as? String == "Show the way.")
         #expect(params["greeting"] as? String == "Hi")
         #expect(params["overwrite"] as? Bool == false)
-        #expect(params["voice"] == nil)
+        #expect((params["voice"] as? String)?.isEmpty == true)
         #expect(params["tools_text"] as? String == tools)
         #expect(params.keys.contains("tools_text") == (tools != nil))
     }

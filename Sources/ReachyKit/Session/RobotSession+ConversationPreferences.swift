@@ -59,4 +59,17 @@ public extension RobotSession {
     func deleteConversationPersona(named name: String, for app: RobotApp) async throws {
         try await withConversation(for: app) { try await $0.deletePersona(named: name) }
     }
+
+    @discardableResult
+    func setConversationGesturesEnabled(_ enabled: Bool, for app: RobotApp) async throws -> Bool {
+        try await withConversation(for: app) { try await $0.setGesturesEnabled(enabled) }
+    }
+
+    @discardableResult
+    func setConversationGesturesLevel(
+        _ level: ConversationGestures.Level,
+        for app: RobotApp
+    ) async throws -> ConversationGestures.Level {
+        try await withConversation(for: app) { try await $0.setGesturesLevel(level) }
+    }
 }
