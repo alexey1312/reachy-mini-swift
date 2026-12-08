@@ -139,15 +139,18 @@ final class ConversationVoiceModel {
     }
 
     /// Follows a personality that something else changed: an NFC hat, the app's own page,
-    /// or another device. This sheet's own change announces itself too, and its refresh
-    /// has read that one already, or is about to.
+    /// or another device.
+    ///
+    /// Also while this sheet writes something: the announcement comes once, so a change
+    /// skipped then would never be read. The price is one more reading when the sheet's
+    /// own change announces itself before the app has answered it.
     func follow(
         announced name: String?,
         app: RobotApp,
         session: RobotSession,
         onPersonalityChange: () async -> Void = {}
     ) async {
-        guard let name, hasLoaded, !isBusy, name != personalities?.current else { return }
+        guard let name, hasLoaded, name != personalities?.current else { return }
         await refresh(app: app, session: session, onPersonalityChange: onPersonalityChange)
     }
 

@@ -86,6 +86,26 @@ struct ConversationApp13ModelTests {
         #expect(languageReadings == 1)
     }
 
+    /// The announcement comes once, so a write in flight must not swallow it.
+    @Test("a hat changed while a voice is being saved is still read")
+    func followsDuringAWrite() async {
+        let robot = Robot()
+        let session = session()
+        var model: ConversationVoiceModel?
+        model = voices(robot) { _, _, voice in
+            robot.personality = "chef_bot_appetit"
+            await model?.follow(announced: "chef_bot_appetit", app: Self.app, session: session)
+            robot.voice = voice
+            return nil
+        }
+        await model?.load(app: Self.app, session: session)
+
+        await model?.apply(voice: "coral", app: Self.app, session: session)
+
+        #expect(model?.personalities?.current == "chef_bot_appetit")
+        #expect(model?.currentVoice == "coral")
+    }
+
     @Test("an announcement of the personality on screen asks the robot nothing")
     func ignoresItsOwnChange() async {
         let robot = Robot()
