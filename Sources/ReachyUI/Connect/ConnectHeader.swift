@@ -42,7 +42,7 @@ struct ConnectHeader: View {
                 .font(Typography.status)
                 .foregroundStyle(Tone.quiet.style)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ConnectRail(phase: displayed, detail: detail)
+            ConnectRail(phase: isWaitingForRestart ? .connecting(.handshaking) : displayed, detail: detail)
             actions
         }
         .padding(.horizontal, Space.lg)
@@ -66,6 +66,8 @@ struct ConnectHeader: View {
                 .foregroundStyle(Tone.quiet.style)
                 Spacer()
             }
+        } else if isWaitingForRestart {
+            HStack { cancelButton }
         } else if isBackendUnavailable {
             decision(.reachy("Start the motors and camera")) {
                 Task { await session.startBackend() }
@@ -146,7 +148,7 @@ struct ConnectHeader: View {
         let target = session.link == .none
             ? String(localized: .reachy("the robot"))
             : ConnectionLinkCaption.text(for: session.link)
-        if isFailed {
+        if isFailed, !isWaitingForRestart {
             return .reachy("Couldn't connect to \(target)")
         }
         switch session.phase {
@@ -159,6 +161,9 @@ struct ConnectHeader: View {
     /// One line for the whole rail. `needsDaemonUpdate` is absent on purpose — it
     /// has a screen of its own, and this header never renders under it.
     private var detail: String? {
+        if isWaitingForRestart {
+            return String(localized: SystemUpdateCaption.restarting)
+        }
         guard case let .connecting(step) = session.phase else { return nil }
         switch step {
         case let .failed(_, message):
@@ -170,6 +175,21 @@ struct ConnectHeader: View {
             return String(localized: .reachy("Software: \(String(localized: DaemonStateCaption.text(for: state)))"))
         case .handshaking, .needsDaemonUpdate:
             return nil
+        }
+    }
+
+    /// The session dials a robot that restarts after its update.
+    ///
+    /// It dials every few seconds and each attempt fails until the daemon answers. Drawn
+    /// as they are, those attempts put a red node and a Try again button on the screen
+    /// and take them away again, for minutes. They are one wait, so the header draws one:
+    /// the rail at its first node, the reason, and Cancel. An attempt that got past the
+    /// handshake is the robot coming back, and the rail shows that as it always does.
+    private var isWaitingForRestart: Bool {
+        guard session.isReconnectingAfterUpdate, case let .connecting(step) = session.phase else { return false }
+        return switch step {
+        case .handshaking, .failed, .backendUnavailable: true
+        case .checkingBackend, .needsDaemonUpdate: false
         }
     }
 

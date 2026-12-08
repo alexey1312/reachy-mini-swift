@@ -86,11 +86,7 @@ enum SystemUpdateCaption {
                 tone: nil
             )
         case .restarting:
-            .label(
-                String(localized: .reachy("The robot is restarting…")),
-                symbol: "arrow.clockwise",
-                tone: nil
-            )
+            .label(String(localized: restarting), symbol: "arrow.clockwise", tone: nil)
         case let .finished(version):
             .label(
                 String(localized: .reachy("Updated to \(version).")),
@@ -103,6 +99,16 @@ enum SystemUpdateCaption {
             .label(message, symbol: "xmark.octagon", tone: .danger)
         }
     }
+
+    /// Why the robot does not answer after an update, and what not to do about it.
+    ///
+    /// The connect gate says it too, because over the LAN the first reconnect attempt
+    /// replaces the screen this row is on. The power switch is named because the first
+    /// start can be a reinstall of the conversation app, and a power cut then loses the
+    /// app (`RobotSession.updateRestartBudget`).
+    static let restarting = LocalizedStringResource.reachy(
+        "The robot is restarting. This can take several minutes. Do not switch it off."
+    )
 
     /// What the gate tells the owner of a robot below this app's floor: one sentence, and
     /// a page to open where the app itself can do nothing.

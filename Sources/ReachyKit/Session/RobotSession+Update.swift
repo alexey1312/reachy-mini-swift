@@ -22,10 +22,16 @@ public extension RobotSession {
     /// (pollen-robotics/reachy_mini#1208).
     nonisolated static let relayUpdateFloor = "1.8.2"
 
-    /// How long the session waits for a relayed robot to come back after its update.
-    /// Longer than the LAN's 120 s: the robot also has to register with central again,
-    /// and the camera has to ask for a session.
-    nonisolated static let relayRestartBudget: Duration = .seconds(240)
+    /// How long a robot may stay away after its update, over the LAN and over the relay.
+    ///
+    /// The first start of a new daemon runs the full startup checks before the API
+    /// answers. From 1.16.0 a Wireless also updates its conversation app there: it
+    /// uninstalls the old one, downloads the new one and installs it
+    /// (pollen-robotics/reachy_mini#1584). A power cut in that window leaves the robot
+    /// without the conversation app, and the next start does not bring it back. So a
+    /// budget that is too short is worse than a long wait, because the sentence at its
+    /// end is about the power switch.
+    nonisolated static let updateRestartBudget: Duration = .seconds(10 * 60)
 
     /// False on a Lite robot, which never mounts `/update/*` and which the relay refuses.
     var canUpdateDaemon: Bool {
@@ -107,27 +113,32 @@ public extension RobotSession {
     /// means the daemon never answered again.
     ///
     /// Over the relay there is no address to dial again: the session waits for the data
-    /// channel instead, for up to ``relayRestartBudget``, and then connects through
-    /// `connect(using:)` with the client it already holds.
+    /// channel instead, and then connects through `connect(using:)` with the client it
+    /// already holds.
+    ///
+    /// **A person who lets go of the robot ends the wait**, over either link. Without
+    /// that, Cancel on the connect gate lasts one poll, and the loop then dials the robot
+    /// again, or takes the session back from the robot the person chose instead.
     func reconnectAfterUpdate(
-        timeout: Duration = .seconds(120),
+        timeout: Duration = RobotSession.updateRestartBudget,
         pollInterval: Duration = .seconds(3)
     ) async -> String? {
         updateReconnectCount += 1
         defer { updateReconnectCount -= 1 }
         if let client, let relay = client as? any RelayDaemonUpdateClient {
-            return await reconnectOverRelay(client: client, relay: relay, within: Self.relayRestartBudget)
+            return await reconnectOverRelay(client: client, relay: relay, within: timeout)
         }
         guard let address else { return nil }
+        let previous = lastStatus?.version
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: pollInterval)
+            // A failed attempt keeps its address, so another one, or none, is a person's choice.
+            guard self.address == address else { return nil }
             if await connect(to: address), let version = lastStatus?.version {
                 return version
             }
-            // A halted attempt still read the status, so an update that landed but
-            // stayed below the baseline reports its real version rather than nothing.
-            if case .connecting(.needsDaemonUpdate) = phase, let version = lastStatus?.version {
+            if let version = versionOfHaltedAttempt(after: previous) {
                 return version
             }
         }
@@ -148,14 +159,37 @@ extension RobotSession {
         return try await call(updateClient)
     }
 
+    /// The version a halted attempt read, when it says how the update ended.
+    ///
+    /// An update that landed but stayed below the baseline reports its real version
+    /// rather than nothing. So does a new daemon whose motors did not start: its gate has
+    /// buttons to press, and one more attempt would take them away. The old version with
+    /// the motors down is the old daemon on its way out, which ends nothing.
+    private func versionOfHaltedAttempt(after previous: String?) -> String? {
+        guard case let .connecting(step) = phase, let version = lastStatus?.version else { return nil }
+        switch step {
+        case .needsDaemonUpdate: return version
+        case .backendUnavailable: return version == previous ? nil : version
+        case .handshaking, .checkingBackend, .failed: return nil
+        }
+    }
+
     /// Waits for the channel, then the normal connect: the handshake reads the new
     /// version, because the client forgot the old one.
+    ///
+    /// `connectionAttemptID` cancels the wait when it changes: only a disconnect or a new
+    /// connection writes it, and neither happens by itself while the robot restarts.
     func reconnectOverRelay(
         client: any RobotAPIClient,
         relay: any RelayDaemonUpdateClient,
         within budget: Duration
     ) async -> String? {
-        guard await relay.awaitReturn(within: budget) else {
+        let attempt = connectionAttemptID
+        let wait = Task { await relay.awaitReturn(within: budget) }
+        updateReturnWait = wait
+        let cameBack = await withTaskCancellationHandler { await wait.value } onCancel: { wait.cancel() }
+        updateReturnWait = nil
+        guard connectionAttemptID == attempt, cameBack else {
             await relay.noteReturn(version: nil)
             return nil
         }

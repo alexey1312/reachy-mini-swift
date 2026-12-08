@@ -490,6 +490,13 @@ They are wired now; the entries are here because each failure reads as something
   in about 25 ms, and the daemon stops its central relay (pollen-robotics/reachy_mini#1567).
   So that daemon is also the one live stand-in for a robot whose camera did not start
   (`CameraSession.Phase.mediaDidNotStart`).
+  **1.16.0 on that Mac, with `gstreamer-bundle` 1.28.9, measured on 2026-12-09:**
+  with the stock plugins it wedges in the same place, after the registry scan.
+  With the plugin renamed it bound 13 s later, because the registry was already scanned,
+  and `test:sim` passed nine of ten cases, the WebRTC one being the tenth.
+  The acquire now answers 200, and `media/status` says `available: true`,
+  although "Failed to find a usable audio src" is still in the log and no producer registers on :8443.
+  So this daemon no longer stands in for a camera that did not start; 1.15.1 does.
   **1.13.0 sends anonymous usage events to Pollen by default**, so `sim-daemon` exports
   `REACHY_MINI_TELEMETRY=0` unless `REACHY_SIM_TELEMETRY=1`.
   The media server's `:8443` is fixed in the daemon (`media_manager.py`), so a second daemon beside a running one

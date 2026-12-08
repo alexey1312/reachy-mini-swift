@@ -48,4 +48,12 @@
 
         public func noteReturn(version _: String?) async {}
     }
+
+    public extension RobotSession {
+        /// This session, as it waits for its robot to restart after an update.
+        func previewReconnectingAfterUpdate() -> RobotSession {
+            updateReconnectCount = 1
+            return self
+        }
+    }
 #endif

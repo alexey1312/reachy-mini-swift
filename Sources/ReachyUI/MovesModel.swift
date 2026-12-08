@@ -68,7 +68,7 @@ final class MovesModel {
     }
 
     /// Derived from `selection`, so the rows can never belong to another library.
-    /// `MoveLibrary.offered` leaves out the recordings that snap the head.
+    /// `MoveLibrary.offered` leaves out the recordings that snap the head and the NFC cues.
     var moves: [String] {
         MoveLibrary.offered(movesByDataset[selectedLibrary.dataset] ?? [], in: selectedLibrary.dataset)
     }
