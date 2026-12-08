@@ -448,10 +448,14 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     A frame of the same job after a gap reads as a job that still runs.
   - **The return goes through the session's normal path.**
     `reconnectAfterUpdate` over the relay calls
-    `awaitReturn(within: 240 s)`, which tells the camera to probe past its limit
+    `awaitReturn` with `updateRestartBudget` (ten minutes), which tells the camera to probe past its limit
     (`RelayUpdateSupport.expectRestart`, which `RemoteRobotLink` sets to `CameraSession.extendRecovery(for:)`),
     waits for the data channel to open again and forgets the cached version.
     Then `connect(using:)` with the same client reads the new version in its handshake.
+  - **A person who lets go of the robot ends the wait for it**, over the LAN and over the relay.
+    The LAN loop stops when the session's address is no longer the one it dials,
+    and over the relay `connectionAttemptID` cancels the wait when it changes.
+    Without that, Cancel on the connect gate lasted one poll, and the loop dialled the robot again.
   - **Every step is a note in `ConnectionJournal`**: the check, the start or its refusal, a failed job,
     the restart, the wait and the version the robot came back on.
     The LAN's update writes none.

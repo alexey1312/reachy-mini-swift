@@ -203,9 +203,14 @@ public final class RobotSession {
 
     let configuration: Configuration
     var client: (any RobotAPIClient)?
-    package internal(set) var connectionAttemptID = UUID()
+    package internal(set) var connectionAttemptID = UUID() {
+        didSet { updateReturnWait?.cancel() }
+    }
+
     /// Read through `isReconnectingAfterUpdate` (`RobotSession+Update`).
     var updateReconnectCount = 0
+    /// The wait for a relayed robot to come back after its update. Lives in `RobotSession+Update`.
+    var updateReturnWait: Task<Bool, Never>?
 
     /// Not `private`: `connect(to:)` lives in `RobotSession+Connect.swift`, like
     /// the rest of the connection protocol.
