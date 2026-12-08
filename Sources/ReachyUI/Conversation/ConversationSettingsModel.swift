@@ -1,9 +1,10 @@
 import Foundation
 import ReachyKit
 
-/// The conversation app's language, long-term memory and camera switch (app 1.2.0).
+/// The conversation app's language, long-term memory and camera switch (app 1.2.0), and
+/// its gestures (app 1.3.0).
 ///
-/// Each of the three is read on its own, so an app that has one and not another shows
+/// Each of them is read on its own, so an app that has one and not another shows
 /// the one it has: `vision.*` is registered only when the camera tool's dependencies are
 /// there. An app that answers `-32601` has no such setting, and its section is not drawn.
 /// Any other failure is reported beside the controls, the shape `ConversationVoiceModel`
@@ -23,6 +24,11 @@ final class ConversationSettingsModel {
     typealias ReadVision = @MainActor (RobotSession, RobotApp) async throws -> ConversationVision
     typealias SetVisionEnabled = @MainActor (RobotSession, RobotApp, Bool) async throws -> ConversationVision
 
+    typealias ReadGestures = @MainActor (RobotSession, RobotApp) async throws -> ConversationGestures?
+    typealias SetGesturesEnabled = @MainActor (RobotSession, RobotApp, Bool) async throws -> Bool
+    typealias SetGesturesLevel = @MainActor (RobotSession, RobotApp, ConversationGestures.Level) async throws
+        -> ConversationGestures.Level
+
     struct Seams {
         var readLanguages: ReadLanguages = { try await $0.conversationLanguages(for: $1) }
         var setLanguage: SetLanguage = { try await $0.setConversationLanguage($2, scope: $3, for: $1) }
@@ -32,12 +38,16 @@ final class ConversationSettingsModel {
         var setMemoryEnabled: SetMemoryEnabled = { try await $0.setConversationMemoryEnabled($2, for: $1) }
         var readVision: ReadVision = { try await $0.conversationVision(for: $1) }
         var setVisionEnabled: SetVisionEnabled = { try await $0.setConversationVisionEnabled($2, for: $1) }
+        var readGestures: ReadGestures = { try await $0.conversationStatus(for: $1).gestures }
+        var setGesturesEnabled: SetGesturesEnabled = { try await $0.setConversationGesturesEnabled($2, for: $1) }
+        var setGesturesLevel: SetGesturesLevel = { try await $0.setConversationGesturesLevel($2, for: $1) }
     }
 
     /// Nil until the app answers, and for good after an app with no such setting.
     var languages: ConversationLanguages?
     var memory: ConversationMemory?
     var vision: ConversationVision?
+    var gestures: ConversationGestures?
     var hasLoaded = false
     var isBusy = false
     /// Beside the controls, never in place of them. The next change clears it.
@@ -51,9 +61,9 @@ final class ConversationSettingsModel {
         self.seams = seams
     }
 
-    /// Whether the app has any of the three. An app before 1.2.0 has none.
+    /// Whether the app has any of them. An app before 1.2.0 has none.
     var offersAnything: Bool {
-        languages != nil || memory != nil || vision != nil
+        languages != nil || memory != nil || vision != nil || gestures != nil
     }
 
     /// The language the picker shows: a code, or `auto`.
@@ -98,6 +108,7 @@ final class ConversationSettingsModel {
         languages = await read { try await self.seams.readLanguages(session, app) }
         memory = await read { try await self.seams.readMemory(session, app) }
         vision = await read { try await self.seams.readVision(session, app) }
+        gestures = await read { try await self.seams.readGestures(session, app) } ?? nil
         hasLoaded = true
     }
 
@@ -158,6 +169,16 @@ final class ConversationSettingsModel {
         await run { self.vision = try await self.seams.setVisionEnabled(session, app, enabled) }
     }
 
+    func setGesturesEnabled(_ enabled: Bool, app: RobotApp, session: RobotSession) async {
+        guard gestures != nil else { return }
+        await run { self.gestures?.isEnabled = try await self.seams.setGesturesEnabled(session, app, enabled) }
+    }
+
+    func setGesturesLevel(_ level: ConversationGestures.Level, app: RobotApp, session: RobotSession) async {
+        guard let gestures, gestures.level != level else { return }
+        await run { self.gestures?.level = try await self.seams.setGesturesLevel(session, app, level) }
+    }
+
     // MARK: -
 
     /// One reading. `-32601` is an app with no such setting, which is no failure.
@@ -192,6 +213,7 @@ final class ConversationSettingsModel {
             languages: ConversationLanguages? = .preview,
             memory: ConversationMemory? = .preview,
             vision: ConversationVision? = ConversationVision(isEnabled: true),
+            gestures: ConversationGestures? = nil,
             failure: String? = nil,
             readFailure: String? = nil
         ) -> ConversationSettingsModel {
@@ -199,6 +221,7 @@ final class ConversationSettingsModel {
             model.languages = languages
             model.memory = memory
             model.vision = vision
+            model.gestures = gestures
             model.failure = failure
             model.readFailure = readFailure
             model.hasLoaded = true

@@ -27,6 +27,12 @@ public enum ConversationEvent: Sendable, Equatable {
     /// itself, and says so before it stops. `reason` is the app's own word; `sleep`
     /// is the one it sends, from its go-to-sleep tool (app 1.2.0).
     case ended(reason: String?)
+    /// `conversation.personality` — the personality in use changed (app 1.3.0).
+    ///
+    /// The app pushes it for each change, whoever asked for it: a client, the app's own
+    /// page, or an NFC hat on the robot's head. The value is the identifier that
+    /// ``ConversationPersonalities/current`` carries.
+    case personality(String)
     /// A transport seam, not a frame the app sent.
     ///
     /// Today's `turns()` reconnects silently, which is right for a caption — a
@@ -166,7 +172,7 @@ public extension ConversationEvent {
         return frame.event
     }
 
-    /// Just enough of a notification to route it. `params` is decoded four ways
+    /// Just enough of a notification to route it. `params` is decoded five ways
     /// because one `method` chooses which of them is meaningful, and a shape that
     /// does not fit decodes to nil rather than throwing the whole frame away.
     ///
@@ -179,12 +185,14 @@ public extension ConversationEvent {
             let level: ConversationLevel?
             let phase: String?
             let reason: String?
+            let profile: String?
 
             init(from decoder: any Decoder) throws {
                 let keyed = try? decoder.container(keyedBy: CodingKeys.self)
                 state = try? keyed?.decodeIfPresent(ConversationTurn.self, forKey: .state)
                 phase = try? keyed?.decodeIfPresent(String.self, forKey: .phase)
                 reason = try? keyed?.decodeIfPresent(String.self, forKey: .reason)
+                profile = try? keyed?.decodeIfPresent(String.self, forKey: .profile)
                 line = try? ConversationLine(from: decoder)
                 level = try? ConversationLevel(from: decoder)
             }
@@ -193,6 +201,7 @@ public extension ConversationEvent {
                 case state
                 case phase
                 case reason
+                case profile
             }
         }
 
@@ -212,6 +221,8 @@ extension ConversationEvent.Frame {
             params?.level.map(ConversationEvent.level)
         case "conversation.phase":
             params?.phase == "ended" ? .ended(reason: params?.reason) : nil
+        case "conversation.personality":
+            params?.profile.map(ConversationEvent.personality)
         default:
             nil
         }

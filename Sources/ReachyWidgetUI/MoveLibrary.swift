@@ -54,12 +54,19 @@ public struct MoveLibrary: Sendable, Equatable, Identifiable {
 
     /// Recordings this app does not offer, by dataset.
     ///
-    /// Both carry bursts of frames that share one timestamp — 574 in Thriller and
+    /// The two emotions are cues, not feelings. The conversation app plays them when an
+    /// NFC hat changes the personality or a tag is written (app 1.3.0), and Pollen added
+    /// them to the library on 2026-12-01. In a list, "Switch Personality" promises a
+    /// change that the recording does not make. From daemon 1.16.0 a robot refreshes the
+    /// library at each start, so every robot lists them.
+    ///
+    /// The two songs carry bursts of frames that share one timestamp — 574 in Thriller and
     /// 838 in We Will Rock You. The daemon's `RecordedMove.evaluate` sets alpha to
     /// 0 between two equal timestamps, so the head snaps across a burst instead of
     /// easing through it: up to 27.5° in 10 ms. Their twins without "official" in
     /// the name hold one or two such bursts and stay in the library.
     static let withheld: [String: Set<String>] = [
+        "pollen-robotics/reachy-mini-emotions-library": ["switch-personality", "write-tag"],
         "Anne-Charlotte/music": [
             "michael-jackson-thriller-official-video-shortene",
             "queen-we-will-rock-you-official",

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The ten calls this client makes to the conversation app, over the multiplexed
+/// The calls this client makes to the conversation app, over the multiplexed
 /// socket in ``ConversationRPCClient``. The app answers more methods than these.
 ///
 /// Each is one line because the whole of the work — correlation, the deadline, the
@@ -80,7 +80,7 @@ public extension ConversationRPCClient {
         try await call(
             "memory.set_enabled",
             params: ["enabled": .bool(enabled)],
-            expecting: ConversationMemorySwitchReply.self
+            expecting: ConversationSwitchReply.self
         ).enabled
     }
 
@@ -91,6 +91,24 @@ public extension ConversationRPCClient {
     @discardableResult
     func setVisionEnabled(_ enabled: Bool) async throws -> ConversationVision {
         try await call("vision.set", params: ["enabled": .bool(enabled)], expecting: ConversationVision.self)
+    }
+
+    @discardableResult
+    func setGesturesEnabled(_ enabled: Bool) async throws -> Bool {
+        try await call(
+            "gestures.set_enabled",
+            params: ["enabled": .bool(enabled)],
+            expecting: ConversationSwitchReply.self
+        ).enabled
+    }
+
+    @discardableResult
+    func setGesturesLevel(_ level: ConversationGestures.Level) async throws -> ConversationGestures.Level {
+        try await call(
+            "gestures.set_level",
+            params: ["level": .string(level.rawValue)],
+            expecting: ConversationGesturesLevelReply.self
+        ).level
     }
 
     func personalities() async throws -> ConversationPersonalities {
@@ -134,5 +152,10 @@ public extension ConversationRPCClient {
     @discardableResult
     func applyVoice(_ voice: String) async throws -> ConversationApplyResult {
         try await call("voices.apply", params: ["voice": .string(voice)], expecting: ConversationApplyResult.self)
+    }
+
+    @discardableResult
+    func saveVoice(_ voice: String) async throws -> ConversationApplyResult {
+        try await call("voices.save", params: ["voice": .string(voice)], expecting: ConversationApplyResult.self)
     }
 }

@@ -12,7 +12,7 @@ Base: `http://<host>:8000/api`. Port is configurable in our client (upstream har
 - REST: OpenAPI 3.1 at `Sources/ReachyKit/openapi.json`; canonical source
   `https://raw.githubusercontent.com/pollen-robotics/reachy_mini/<ref>/docs/source/API/openapi.json`.
   Refresh with `./bin/mise run update-spec <tag>` —
-  the tag of the release `testedVersion` names (`v1.15.1` now).
+  the tag of the release `testedVersion` names (`v1.16.0` now).
   Without a tag it takes `main`, which runs ahead of every release.
   The task also normalizes `anyOf: [X, {type: null}]` branches
   that swift-openapi-generator silently drops (`Scripts/normalize-openapi.py`). Swagger UI at `http://<host>:8000/docs`
@@ -339,7 +339,7 @@ which is also what 1.12 answers for every verb here.
 
 | Verb | Params | Result | Refusals |
 | --- | --- | --- | --- |
-| `apps.list_installed` | — | `{apps: [{name, description, url, space_id, title, emoji, private, custom_app_url}]}` | — |
+| `apps.list_installed` | — | `{apps: [{name, description, url, space_id, title, emoji, private, custom_app_url, custom_app_lan_url}]}`; the last one from 1.16 | — |
 | `apps.install_space` | `space_id` (`owner/repo`) | `{job_id, name}` | `not_found`, `busy`, `app_running` |
 | `apps.remove` | `name` | `{job_id}` | `busy`, `app_running`; `startup_app` before 1.14 |
 | `apps.update` | `name` | `{started, job_id}` | `busy`, `app_running` (did not stop in 25 s) |
@@ -415,6 +415,40 @@ As with 1.13 and 1.14, the changes that matter here are not the headline.
   Origin guard (#1569), and the job socket flushes what it missed (#1299). Each is above.
 - 1.15.1 times pending sign-ins with the monotonic clock (#1577); see the Hugging Face section above.
 - 45 unreferenced STLs left the package (#1546). `ReachySimulator` carries none of them.
+
+## Daemon 1.16.0
+
+Released on 2026-12-08 (1.16.0rc1 on 2026-12-04).
+Read from the `v1.15.1..v1.16.0` diff; nothing here was measured on a robot.
+The spec and `io/protocol.py` are the same files as in 1.15.1,
+and #1612 moved the command layer from `backend/abstract.py` to `daemon/commands.py`.
+As with the releases before it, the change that matters here is not in a route.
+
+- **The first start of a new daemon on a Wireless updates the conversation app before the API answers** (#1584).
+  `update_conversation_app_after_daemon_update` (`daemon/app/startup_app.py`) runs in the FastAPI lifespan,
+  ahead of `daemon.start` and the mDNS record, so until it ends the robot refuses connections on :8000.
+  - It runs when `last_booted_version` in the daemon's config is not the running version.
+    Up to 3 s go to the question whether the Hub has a newer revision; with no internet the next start asks again.
+  - An update is `AppManager.update_app`: uninstall, download the Space, `uv pip install`.
+    How long that takes on a CM4 is not measured.
+  - **A power cut between the uninstall and the install loses the app.**
+    The next start finds no conversation app, records the version and does nothing more.
+    Only an app that is also the startup app comes back (`ensure_startup_app_installed`).
+    So `RobotSession.updateRestartBudget` is ten minutes,
+    and the copy asks the reader not to switch the robot off.
+  - An app installed from a git branch or a local checkout is left alone.
+- **An app update reinstalls that app alone** (`--reinstall-package`, with uv).
+  Before 1.16.0 `--force-reinstall` resolved every dependency again,
+  and could put a `reachy-mini` newer than the daemon into the shared apps venv.
+- **`apps.list_installed` gains `custom_app_lan_url`** (#1615):
+  `custom_app_url` with the robot's Wi-Fi address in place of `0.0.0.0` or `::`.
+  It is null on a Lite, for an app with no page, and for a page bound to loopback.
+  Only the relay sends it; the REST list does not.
+- **The cached emotions and dances are refreshed at each start** (#1597), so a new recording reaches every robot.
+  Two of them are cues for the NFC hats, and `MoveLibrary.withheld` keeps them out of the lists.
+- After a lost face recentres the head, the daemon gives the head back to the client (#1530).
+  Before, the client's targets stayed suppressed.
+- The Python SDK reconnects by itself (#1574). This client does not use it.
 
 ## Bluetooth service
 
@@ -601,7 +635,10 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   Without `tools_text`, the app keeps the existing profile's tools
   or uses the packaged defaults for a new profile.
   A copy sends the source profile's `tools_text`.
-  Without `voice`, the app writes its default voice.
+  Without `voice`, the app writes its default voice into the profile.
+  An empty `voice` does the same up to app 1.2;
+  from 1.3.0 it makes a profile with no voice of its own, which follows the default.
+  So the editor sends an empty one for the default voice.
   `personalities.delete {name}` takes the identifier as listed, and refuses the personality in use
   or the startup one as `profile_in_use`, and one the app ships as `not_deletable`.
   All of them answer `profile_locked` while the app is locked to one profile.
@@ -615,6 +652,23 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   `conversation.status` also answers `personality`, `voice`, `language`, `memory_enabled`, `vision_enabled`
   and `has_hf_connection`.
   The app needs `reachy-mini>=1.11.0` in its own venv.
+- **App 1.3.0 (released 2026-12-02) gives each personality a voice of its own, and that split `voices.apply`.**
+  Read from the `v1.3.1` tag, not measured on a robot.
+  - `voices.apply {voice}` now lasts until the next change of personality or the next start.
+    Up to 1.2 it also kept the voice.
+    `voices.save {voice}` keeps it, as the voice of the personality in use.
+    `RobotSession.saveConversationVoice` sends `voices.save`, and `voices.apply` to an app that answers `-32601`.
+  - **Both answer `ok: true` for a voice that could not be set**, with the reason in `status`
+    ("Failed to change voice: …"). So `ConversationVoiceModel` reads `voices.current` back.
+  - `conversation.personality {profile}` is pushed for every change of personality:
+    from a client, from the app's own page, and from an NFC hat.
+    `profile` is the identifier that `personalities.list` answers as `current`.
+  - `conversation.status` adds `gestures_enabled`, `gestures_level` and `nfc_*`.
+    `gestures.set_enabled {enabled}` answers `{enabled}`, and `gestures.set_level {level}` answers `{level}`:
+    `when_necessary`, `when_sure` (the default), `when_unsure` or `every_sentence`.
+    The gestures are on by default, so a robot that gets the new app starts to move while it talks.
+  - `rfid.*` drives the NFC hats, and this client does not call it (`docs/research/accessories.md`).
+    `personalities.set_default` is new as well, and has no caller here.
 - **`conversation.phase` is live from app 1.2.0, with one phase.**
   The go-to-sleep tool sends `{phase: "ended", reason: "sleep"}` before the sleep move and before the app stops
   (`main.py`, `emit_phase`).
@@ -1042,7 +1096,7 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
   the Constrained Baseline caps filter survives only on the fallback path,
   and the bitrate is no longer fixed, so expect the picture's quality to move with the network.
   The client sets no codec preference and takes whatever H.264 the offer carries.
-- Daemon 1.9.0 is the minimum API version and 1.15.1 the tested baseline. Enforce
+- Daemon 1.9.0 is the minimum API version and 1.16.0 the tested baseline. Enforce
   `DaemonCompatibilityPolicy` during the first status handshake: reject older/different-major versions, warn for
   newer 1.x or unknown versions, and tolerate unknown JSON fields. See `docs/adr/0001-daemon-compatibility-and-lan-security.md`.
 - The daemon has no authentication or encryption. v1 supports trusted private LAN/robot AP only; never imply that a

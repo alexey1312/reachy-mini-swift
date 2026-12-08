@@ -132,7 +132,9 @@ public struct ConversationPersonaDraft: Sendable, Equatable {
     public var name: String
     public var instructions: String
     public var greeting: String
-    /// Nil sends no voice, and the app then writes its default voice into the profile.
+    /// Nil is the app's default voice. It goes out as an empty string. App 1.3.0 reads
+    /// that as a personality with no voice of its own, which follows the default, and an
+    /// older app writes its default voice into the profile, as it does for no voice at all.
     public var voice: String?
     /// A copy includes the source tools. An empty string selects no tools.
     public var toolsText: String?
@@ -168,10 +170,8 @@ extension ConversationPersonaDraft {
             "instructions": .string(instructions),
             "greeting": .string(greeting),
             "overwrite": .bool(overwrite),
+            "voice": .string(voice ?? ""),
         ]
-        if let voice {
-            parameters["voice"] = .string(voice)
-        }
         if let toolsText {
             parameters["tools_text"] = .string(toolsText)
         }

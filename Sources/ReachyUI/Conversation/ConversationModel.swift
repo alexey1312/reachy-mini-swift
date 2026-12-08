@@ -94,6 +94,10 @@ final class ConversationModel {
     /// state, so there is genuinely nothing to seed the first frame from. A screen that
     /// showed "Ready" here would be inventing it.
     var turn: ConversationTurn?
+    /// The personality the app announced last (app 1.3.0). Nil until one changes, so it
+    /// says that something changed and never what is in use now. The open settings sheet
+    /// follows it.
+    var announcedPersonality: String?
     /// The newest audio sample, or nil between turns. Only the meter reads it, and
     /// `@Observable` invalidates per property — so writing it fifteen times a second
     /// redraws the meter and nothing else.
@@ -298,7 +302,7 @@ final class ConversationModel {
                 applyPersonality: { _, _, _, _ in },
                 readVoices: { _, _ in voices },
                 readCurrentVoice: { _, _ in currentVoice },
-                applyVoiceCommand: { _, _, _ in }
+                applyVoiceCommand: { _, _, _ in nil }
             )
             model.personalities = personalities
             model.voices = voices

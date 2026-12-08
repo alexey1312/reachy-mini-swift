@@ -229,7 +229,8 @@ final class SystemUpdateModel {
                 .failed(
                     String(
                         localized: .reachy(
-                            "The robot did not come back after the update. Power-cycle it and try again."
+                            // swiftlint:disable:next line_length
+                            "The robot did not answer after the update. It can still be starting, so wait a few minutes before you switch it off and on."
                         )
                     )
                 )

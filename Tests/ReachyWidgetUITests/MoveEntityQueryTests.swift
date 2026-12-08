@@ -105,6 +105,16 @@ struct MoveEntityQueryTests {
         #expect(try await query.entities(matching: "thriller").map(\.move) == ["michael-jackson-thriller"])
     }
 
+    /// The conversation app plays both for the NFC hats. Neither is a feeling, and
+    /// "Switch Personality" in a list promises what the recording does not do.
+    @Test("the picker and Siri leave out the cues of the NFC hats")
+    func withholdsTheAccessoryCues() async throws {
+        let emotions = "pollen-robotics/reachy-mini-emotions-library"
+        let query = query([emotions: ["cheerful1", "switch-personality", "write-tag"]])
+
+        #expect(try await query.suggestedEntities().map(\.move) == ["cheerful1"])
+    }
+
     @Test("an empty index offers an empty picker rather than throwing")
     func offersNothingQuietly() async throws {
         #expect(try await query([:]).suggestedEntities().isEmpty)

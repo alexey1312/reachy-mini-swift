@@ -3,7 +3,7 @@ import ReachyKit
 import SwiftUI
 
 /// The language, long-term memory and camera sections of the conversation settings
-/// (app 1.2.0). A section the app does not have is not drawn.
+/// (app 1.2.0), and the movement section (app 1.3.0). A section the app does not have is not drawn.
 struct ConversationSettingsSections: View {
     let app: RobotApp
     let session: RobotSession
@@ -20,6 +20,9 @@ struct ConversationSettingsSections: View {
         }
         if let vision = model.vision {
             visionSection(vision)
+        }
+        if let gestures = model.gestures {
+            ConversationGesturesSection(app: app, session: session, model: model, gestures: gestures)
         }
         if model.readFailure != nil || model.failure != nil {
             Section {

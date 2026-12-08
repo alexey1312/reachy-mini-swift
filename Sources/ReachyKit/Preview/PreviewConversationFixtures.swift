@@ -83,6 +83,16 @@
             ConversationVision(isEnabled: enabled)
         }
 
+        @discardableResult
+        func setGesturesEnabled(_ enabled: Bool) async throws -> Bool {
+            enabled
+        }
+
+        @discardableResult
+        func setGesturesLevel(_ level: ConversationGestures.Level) async throws -> ConversationGestures.Level {
+            level
+        }
+
         func personalities() async throws -> ConversationPersonalities {
             ConversationPersonalities(
                 choices: ["default", "noir_detective", "victorian_butler"],
@@ -119,6 +129,11 @@
 
         @discardableResult
         func applyVoice(_: String) async throws -> ConversationApplyResult {
+            ConversationApplyResult(status: "Voice applied.")
+        }
+
+        @discardableResult
+        func saveVoice(_: String) async throws -> ConversationApplyResult {
             ConversationApplyResult(status: "Voice applied.")
         }
 

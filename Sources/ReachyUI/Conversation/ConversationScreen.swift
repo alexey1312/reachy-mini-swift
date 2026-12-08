@@ -30,7 +30,11 @@ struct ConversationScreen: View {
             .reachyOverflowMenu(fallbackPlacement: .secondaryAction) { moreItems }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             .sheet(isPresented: $isShowingVoices) {
-                ConversationVoiceSheet(app: app, session: session)
+                ConversationVoiceSheet(
+                    app: app,
+                    session: session,
+                    announcedPersonality: model.announcedPersonality
+                )
             }
             .confirmationDialog(
                 Text(model.clearConfirmation.title),

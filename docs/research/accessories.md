@@ -282,6 +282,23 @@ The `upstream-release` issue that each reachy_mini release opens here is the che
 - **Hoverboard.** reachy_mini_mobile_app#129 is open, idle since 2026-10-21.
   Pollen's mobile app 0.12.0 (2026-11-15) shipped without it.
 
+**Checked at v1.16.0, on 2026-12-09: the hats can start, and nothing else moved.**
+
+- **Hats.** Conversation app [#607](https://github.com/pollen-robotics/reachy_mini_conversation_app/pull/607)
+  merged on 2026-12-01 and shipped in v1.3.0 (2026-12-02), with the four `rfid.*` methods and the pushed `rfid.tag`.
+  Daemon 1.16.0 brings that app to each Wireless at the first start after the update.
+  Three things are different from the branch read above:
+  - The app pushes `conversation.personality {profile}` for every change of personality, from a hat or from a client.
+    That is the event to follow, and it says more than `rfid.tag`.
+  - `rfid.link_tag` refuses with `unknown_personality`, `not_writable` and `write_failed` as well,
+    and `rfid.erase` with `erase_failed`.
+  - `conversation.status` carries `nfc_supported`, `nfc_connected`, `nfc_enabled` and `nfc_error`,
+    so a screen learns about the reader without a call of its own.
+    Pollen's mobile app 0.12.3 (2026-12-03) has its NFC screens (#143).
+    The hats ship from the end of January 2027, so no hardware can check this work yet.
+- **Privacy.** #1455 is open, idle since 2026-10-20.
+- **Hoverboard.** Daemon 1.16.0 has no handler for the drive command.
+
 Questions to ask Pollen:
 
 - Does the base get a daemon-owned `overboard.*` namespace, or the legacy `overboard_drive` type?

@@ -203,7 +203,9 @@ struct SystemUpdateModelTests {
             Issue.record("expected a failure, got \(model.state)")
             return
         }
-        #expect(message.contains("Power-cycle"))
+        // The power switch comes after a wait: the first start can be a reinstall of the
+        // conversation app, and a power cut then loses the app.
+        #expect(message.contains("wait a few minutes before"))
     }
 
     @Test("an explicit failed status stops the run without waiting for a restart")
