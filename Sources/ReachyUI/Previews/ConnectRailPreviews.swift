@@ -49,6 +49,16 @@ import SwiftUI
     PreviewScene.rail(.backendUnavailable(.preview, daemonMessage: nil), powerTransition: .startingBackend)
 }
 
+// Every attempt fails while the robot restarts, and the header draws one wait instead:
+// no red node, no Try again, and the sentence about the power switch.
+#Preview("Rail — restarting after an update", traits: .sizeThatFitsLayout) {
+    let phase = RobotSession.ConnectionPhase.connecting(
+        .failed(.connect, message: "Could not connect to the server.")
+    )
+    ConnectHeader(session: .preview(phase: phase).previewReconnectingAfterUpdate(), displayed: phase)
+        .preview()
+}
+
 // The frame `ConnectProgressModel.holdsGate` exists to keep on screen. Without that
 // hold the root replaces the gate in the same tick this is drawn, and no reference
 // could be recorded of it at all.

@@ -36,7 +36,7 @@ final class OnboardingUpdateModel {
         var confirmInterval: Duration = .seconds(5)
         /// The first start after an update runs the daemon's full startup checks before
         /// the API answers, so the restart takes minutes, not seconds.
-        var confirmBudget: Duration = .seconds(10 * 60)
+        var confirmBudget: Duration = RobotSession.updateRestartBudget
     }
 
     /// How many `daemonGone` readings in a row count as a restart. A daemon that restarts

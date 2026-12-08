@@ -255,7 +255,7 @@ it is the phase that waits.
   Try again keeps it, because the outage is the same.
   On the LAN it does nothing.
   The update over the relay is the caller: `RemoteRobotLink` hands the client
-  `RelayUpdateSupport(expectRestart:)`, which calls this, and the session's return after an update asks for 240 s.
+  `RelayUpdateSupport(expectRestart:)`, which calls this, and the session's return after an update asks for ten minutes.
   `RemoteRobotLink` is the one place that holds both the camera and the client, so the wiring is there.
 - **Back in the foreground, a relay stream that streamed when the app left is checked** (`RelayLinkUpkeep` in ReachyUI).
   A path that died while the app was in the background reads as connected until ICE consent fails, about 30 s later.

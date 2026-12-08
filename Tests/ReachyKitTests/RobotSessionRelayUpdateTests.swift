@@ -9,13 +9,21 @@ private final class RelayUpdateStub: RobotAPIClient, RelayDaemonUpdateClient, @u
     private var versions: [String]
     private var starts: [Bool] = []
     private var returns: [String?] = []
+    private var budgets: [Duration] = []
     private let comesBack: Bool
+    /// The robot stays away until the wait for it is cancelled.
+    private let staysAway: Bool
     let isWirelessRobot: Bool
 
-    init(versions: [String], isWirelessRobot: Bool = true, comesBack: Bool = true) {
+    init(versions: [String], isWirelessRobot: Bool = true, comesBack: Bool = true, staysAway: Bool = false) {
         self.versions = versions
         self.isWirelessRobot = isWirelessRobot
         self.comesBack = comesBack
+        self.staysAway = staysAway
+    }
+
+    var askedBudgets: [Duration] {
+        lock.withLock { budgets }
     }
 
     var startedPreReleaseFlags: [Bool] {
@@ -65,7 +73,11 @@ private final class RelayUpdateStub: RobotAPIClient, RelayDaemonUpdateClient, @u
         return stream
     }
 
-    func awaitReturn(within _: Duration) async -> Bool {
+    func awaitReturn(within budget: Duration) async -> Bool {
+        lock.withLock { budgets.append(budget) }
+        if staysAway {
+            try? await Task.sleep(for: .seconds(30))
+        }
         guard comesBack else { return false }
         lock.withLock {
             if versions.count > 1 {
@@ -176,6 +188,30 @@ struct RobotSessionRelayUpdateTests {
         )))
         #expect(session.isRemote)
         #expect(stub.notedReturns == ["1.15.1"])
+        #expect(stub.askedBudgets == [RobotSession.updateRestartBudget])
+    }
+
+    /// The stub answers that the robot came back, so without the check on the attempt the
+    /// session would take the released robot again.
+    @Test("a disconnect ends the wait, and the session stays disconnected")
+    func disconnectEndsTheWait() async {
+        let session = session()
+        let stub = RelayUpdateStub(versions: ["1.14.0", "1.15.1"], staysAway: true)
+        await session.connect(using: stub)
+        let wait = Task { await session.reconnectAfterUpdate() }
+        while stub.askedBudgets.isEmpty {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        let start = ContinuousClock.now
+        session.disconnect()
+
+        #expect(await wait.value == nil)
+        // The robot stays away for 30 s, so the time is what proves the cancel.
+        #expect(ContinuousClock.now - start < .seconds(15))
+        #expect(session.phase == .idle)
+        #expect(!session.isReconnectingAfterUpdate)
+        #expect(stub.notedReturns == [nil])
     }
 
     @Test("a robot that does not come back reports no version")
