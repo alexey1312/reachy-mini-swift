@@ -12,6 +12,8 @@ import SwiftUI
 struct ConversationVoiceSheet: View {
     let app: RobotApp
     let session: RobotSession
+    /// The last personality the app announced (`ConversationModel.announcedPersonality`).
+    let announcedPersonality: String?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.reachyPreviewMode) private var isPreview
@@ -21,11 +23,13 @@ struct ConversationVoiceSheet: View {
     init(
         app: RobotApp,
         session: RobotSession,
+        announcedPersonality: String? = nil,
         model: ConversationVoiceModel? = nil,
         settings: ConversationSettingsModel? = nil
     ) {
         self.app = app
         self.session = session
+        self.announcedPersonality = announcedPersonality
         // Resolved here rather than in a defaulted argument: a default whose value is
         // `@MainActor` compiles in the SwiftPM targets and not in the `Apps/` ones.
         _model = State(initialValue: model ?? ConversationVoiceModel())
@@ -50,6 +54,16 @@ struct ConversationVoiceSheet: View {
                 guard !isPreview else { return }
                 await model.load(app: app, session: session)
                 await settings.load(app: app, session: session)
+            }
+            .onChange(of: announcedPersonality) { _, name in
+                Task {
+                    await model.follow(
+                        announced: name,
+                        app: app,
+                        session: session,
+                        onPersonalityChange: refreshLanguage
+                    )
+                }
             }
         }
         .reachySheet()

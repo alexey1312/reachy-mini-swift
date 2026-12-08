@@ -41,6 +41,9 @@ struct ConversationSettingsModelTests {
         seams.setMemoryEnabled = { _, _, enabled in enabled }
         seams.readVision = { _, _ in ConversationVision(isEnabled: true) }
         seams.setVisionEnabled = { _, _, enabled in ConversationVision(isEnabled: enabled) }
+        seams.readGestures = { _, _ in nil }
+        seams.setGesturesEnabled = { _, _, enabled in enabled }
+        seams.setGesturesLevel = { _, _, level in level }
         return seams
     }
 

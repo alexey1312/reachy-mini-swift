@@ -103,8 +103,9 @@ public struct ConversationApplyResult: Sendable, Equatable, Decodable {
 /// dozen Hugging Face connection details that belong to its own settings page.
 ///
 /// From app 1.2.0 the same answer carries what the conversation is set to: the
-/// personality, the voice, the language, and whether memory and vision are on. Each is
-/// nil from an app that does not send it, and nil is never read as off.
+/// personality, the voice, the language, and whether memory and vision are on. App 1.3.0
+/// adds the gestures. Each is nil from an app that does not send it, and nil is never
+/// read as off.
 public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
     /// The app has what it needs to run — an API key or a Hugging Face connection.
     public let canProceed: Bool
@@ -133,6 +134,7 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
     public let language: String?
     public let isMemoryEnabled: Bool?
     public let isVisionEnabled: Bool?
+    public let gestures: ConversationGestures?
 
     public init(
         canProceed: Bool,
@@ -145,7 +147,8 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
         voice: String? = nil,
         language: String? = nil,
         isMemoryEnabled: Bool? = nil,
-        isVisionEnabled: Bool? = nil
+        isVisionEnabled: Bool? = nil,
+        gestures: ConversationGestures? = nil
     ) {
         self.canProceed = canProceed
         self.isConnected = isConnected
@@ -158,6 +161,7 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
         self.language = language
         self.isMemoryEnabled = isMemoryEnabled
         self.isVisionEnabled = isVisionEnabled
+        self.gestures = gestures
     }
 
     public init(from decoder: any Decoder) throws {
@@ -173,7 +177,14 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
             voice: container.decodeIfPresent(String.self, forKey: .voice),
             language: container.decodeIfPresent(String.self, forKey: .language),
             isMemoryEnabled: container.decodeIfPresent(Bool.self, forKey: .memoryEnabled),
-            isVisionEnabled: container.decodeIfPresent(Bool.self, forKey: .visionEnabled)
+            isVisionEnabled: container.decodeIfPresent(Bool.self, forKey: .visionEnabled),
+            gestures: container.decodeIfPresent(Bool.self, forKey: .gesturesEnabled).map { enabled in
+                try ConversationGestures(
+                    isEnabled: enabled,
+                    level: container.decodeIfPresent(String.self, forKey: .gesturesLevel)
+                        .map(ConversationGestures.Level.init(rawValue:))
+                )
+            }
         )
     }
 
@@ -189,6 +200,8 @@ public struct ConversationBackendStatus: Sendable, Equatable, Decodable {
         case language
         case memoryEnabled = "memory_enabled"
         case visionEnabled = "vision_enabled"
+        case gesturesEnabled = "gestures_enabled"
+        case gesturesLevel = "gestures_level"
     }
 }
 

@@ -18,7 +18,8 @@ final class ConversationVoiceModel {
     typealias ApplyPersonality = @MainActor (RobotSession, RobotApp, String, Bool) async throws -> Void
     typealias ReadVoices = @MainActor (RobotSession, RobotApp) async throws -> [String]
     typealias ReadCurrentVoice = @MainActor (RobotSession, RobotApp) async throws -> String?
-    typealias ApplyVoice = @MainActor (RobotSession, RobotApp, String) async throws -> Void
+    /// Answers the app's own sentence about the change.
+    typealias ApplyVoice = @MainActor (RobotSession, RobotApp, String) async throws -> String?
 
     var personalities: ConversationPersonalities?
     var voices: [String] = []
@@ -45,7 +46,7 @@ final class ConversationVoiceModel {
         },
         readVoices: @escaping ReadVoices = { try await $0.conversationVoices(for: $1) },
         readCurrentVoice: @escaping ReadCurrentVoice = { try await $0.currentConversationVoice(for: $1) },
-        applyVoiceCommand: @escaping ApplyVoice = { try await $0.applyConversationVoice($2, for: $1) }
+        applyVoiceCommand: @escaping ApplyVoice = { try await $0.saveConversationVoice($2, for: $1).status }
     ) {
         self.readPersonalities = readPersonalities
         self.applyPersonality = applyPersonality
@@ -124,9 +125,30 @@ final class ConversationVoiceModel {
         await refresh(app: app, session: session, onPersonalityChange: onPersonalityChange)
     }
 
+    /// Reads the voice back, because the app answers `ok` for a voice it could not set:
+    /// the reason is only in its sentence ("Failed to change voice: …"). A reading that
+    /// fails says nothing about the change, so the voice asked for stands.
     func apply(voice: String, app: RobotApp, session: RobotSession) async {
-        guard await run({ try await self.applyVoiceCommand(session, app, voice) }) else { return }
-        currentVoice = voice
+        var sentence: String?
+        guard await run({ sentence = try await self.applyVoiceCommand(session, app, voice) }) else { return }
+        let settled = await (try? readCurrentVoice(session, app)) ?? voice
+        currentVoice = settled
+        if settled != voice {
+            failure = sentence
+        }
+    }
+
+    /// Follows a personality that something else changed: an NFC hat, the app's own page,
+    /// or another device. This sheet's own change announces itself too, and its refresh
+    /// has read that one already, or is about to.
+    func follow(
+        announced name: String?,
+        app: RobotApp,
+        session: RobotSession,
+        onPersonalityChange: () async -> Void = {}
+    ) async {
+        guard let name, hasLoaded, !isBusy, name != personalities?.current else { return }
+        await refresh(app: app, session: session, onPersonalityChange: onPersonalityChange)
     }
 
     /// - Returns: whether the work succeeded. Callers use it to decide whether to follow
