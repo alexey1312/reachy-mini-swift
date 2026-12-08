@@ -105,6 +105,13 @@ extension PreviewScene {
         .preview()
     }
 
+    static func relayedAppSettings(_ phase: RelayedAppSettingsScreen.Phase) -> some View {
+        NavigationHost {
+            RelayedAppSettingsScreen(app: .previewConversation, session: .preview(link: .remote), phase: phase)
+        }
+        .preview()
+    }
+
     /// The bottom strip on its own. Sized to fit rather than to a device: it is a
     /// component, and a full-screen capture of one would be mostly empty.
     ///

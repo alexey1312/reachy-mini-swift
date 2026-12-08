@@ -31175,6 +31175,122 @@
           }
         }
       }
+    },
+    "The app's own page. It opens when this device is on the robot's network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die eigene Seite der App. Sie öffnet sich, wenn dieses Gerät im Netzwerk des Roboters ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La página propia de la app. Se abre cuando este dispositivo está en la red del robot."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La page de l'app. Elle s'ouvre quand cet appareil est sur le réseau du robot."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собственная страница приложения. Открывается, когда это устройство в сети робота."
+          }
+        }
+      }
+    },
+    "Looking for the robot on this network…": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboter wird in diesem Netzwerk gesucht…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando el robot en esta red…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche du robot sur ce réseau…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск робота в этой сети…"
+          }
+        }
+      }
+    },
+    "Not on the robot's network": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht im Netzwerk des Roboters"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera de la red del robot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas sur le réseau du robot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не в сети робота"
+          }
+        }
+      }
+    },
+    "Connect this device to the same Wi-Fi network as the robot, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde dieses Gerät mit demselben WLAN wie den Roboter und versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta este dispositivo a la misma red Wi-Fi que el robot e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez cet appareil au même réseau Wi-Fi que le robot, puis réessayez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите это устройство к той же сети Wi-Fi, что и робот, и попробуйте снова."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

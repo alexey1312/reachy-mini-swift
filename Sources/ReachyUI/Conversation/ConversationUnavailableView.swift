@@ -16,6 +16,9 @@ struct ConversationUnavailableView: View {
     /// relay session and for an app that is not running — the page is served by the app's
     /// own process, on the robot's own network.
     let settingsURL: URL?
+    /// The way to the same page over a relay session, where the robot has to be found on
+    /// this device's network first.
+    var relayedSettings: RelayedAppSettingsScreen?
     /// What the app last said about its voice backend. The app's own words, so they
     /// stay runtime text (rule 9).
     var backendError: String?
@@ -29,11 +32,20 @@ struct ConversationUnavailableView: View {
         } description: {
             Text(Self.message(for: phase, backendError: backendError, keepsHistory: keepsHistory))
         } actions: {
-            if case .backendUnconfigured = phase, let settingsURL {
-                Link(destination: settingsURL) {
-                    Text(.reachy("Open the app's settings"))
+            if case .backendUnconfigured = phase {
+                if let settingsURL {
+                    Link(destination: settingsURL) {
+                        Text(.reachy("Open the app's settings"))
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else if let relayedSettings {
+                    NavigationLink {
+                        relayedSettings
+                    } label: {
+                        Text(.reachy("Open the app's settings"))
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
             }
         }
     }

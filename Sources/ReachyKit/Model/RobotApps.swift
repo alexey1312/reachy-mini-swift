@@ -177,6 +177,9 @@ public struct RobotApp: Sendable, Equatable, Identifiable, Codable {
         /// Sits beside the card keys rather than inside `cardData`: the daemon adds
         /// it to `extra` itself, so it is never part of what the Hub returned.
         public var customAppURL: String?
+        /// The same page with the robot's Wi-Fi address in it. Only the relay sends it,
+        /// from daemon 1.16.0 (pollen-robotics/reachy_mini#1615).
+        public var customAppLANURL: String?
 
         public static let empty = Card()
 
@@ -197,6 +200,7 @@ public struct RobotApp: Sendable, Equatable, Identifiable, Codable {
             case id, author, likes, cardData, createdAt, lastModified
             case isPrivate = "private"
             case customAppURL = "custom_app_url"
+            case customAppLANURL = "custom_app_lan_url"
         }
 
         private enum CardDataKeys: String, CodingKey {
@@ -213,6 +217,7 @@ public struct RobotApp: Sendable, Equatable, Identifiable, Codable {
             createdAt = container.value(Date.self, .createdAt)
             lastModified = container.value(Date.self, .lastModified)
             customAppURL = container.value(String.self, .customAppURL)
+            customAppLANURL = container.value(String.self, .customAppLANURL)
 
             guard let card = try? container.nestedContainer(keyedBy: CardDataKeys.self, forKey: .cardData) else {
                 return

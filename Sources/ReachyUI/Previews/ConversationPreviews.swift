@@ -143,8 +143,9 @@ import SwiftUI
     PreviewScene.conversation(.preview(phase: .backendUnconfigured))
 }
 
-// The same state over a relay, where it is **not**. A reference for the offered action
-// alone cannot tell a conditional control from a permanent one.
+// The same state over a relay. The action is there too, and it leads to the screen that
+// looks for the robot on this network first. `RelayedAppPageTests` holds the sessions
+// that offer none.
 #Preview("Conversation — needs a voice backend over the relay") {
     PreviewScene.conversation(
         .preview(phase: .backendUnconfigured),

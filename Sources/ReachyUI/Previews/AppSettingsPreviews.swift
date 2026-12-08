@@ -20,6 +20,15 @@ import SwiftUI
 // `navigationTitle` nor proof that one is missing; `Running app — conversation`
 // is the reference that shows the row this is pushed from.
 
+// Over the relay the screen first looks for the robot on this device's network.
+#Preview("App settings — looking for the robot") {
+    PreviewScene.relayedAppSettings(.looking)
+}
+
+#Preview("App settings — not on the robot's network") {
+    PreviewScene.relayedAppSettings(.elsewhere)
+}
+
 #Preview("App settings — loading") {
     PreviewScene.appSettings(.loading)
 }

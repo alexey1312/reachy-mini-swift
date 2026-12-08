@@ -61,6 +61,9 @@ struct ConversationScreen: View {
             ConversationUnavailableView(
                 phase: model.phase,
                 settingsURL: settingsURL,
+                relayedSettings: session.offersRelayedAppPage(for: app)
+                    ? RelayedAppSettingsScreen(app: app, session: session)
+                    : nil,
                 backendError: model.backend?.error,
                 keepsHistory: model.keepsHistory
             )

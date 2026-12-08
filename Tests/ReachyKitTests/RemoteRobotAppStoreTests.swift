@@ -52,6 +52,26 @@ struct RemoteRobotAppStoreTests {
         #expect(apps[1].isInstalled)
     }
 
+    /// The row is what daemon 1.16.0's own `_installed_dict` answers for an app on
+    /// `0.0.0.0:8042`, read off the released package.
+    @Test("the page's address on the robot's network is read")
+    func readsTheLANAddress() async throws {
+        let (connection, fake) = connection()
+
+        async let installed = connection.installedApps()
+        await waitUntil("the call is on the wire") { !fake.sent.isEmpty }
+        fake.emit(
+            #"{"jsonrpc":"2.0","id":1,"result":{"apps":[{"name":"reachy_mini_radio","description":"d","url":null,"#
+                + #""space_id":"pollen-robotics/reachy_mini_radio","title":"reachy_mini_radio","emoji":"📻","#
+                + #""private":false,"custom_app_url":"http://0.0.0.0:8042","#
+                + #""custom_app_lan_url":"http://192.168.1.95:8042"}]}}"#
+        )
+
+        let radio = try #require(try await installed.first)
+        #expect(radio.card.customAppLANURL == "http://192.168.1.95:8042")
+        #expect(radio.customAppPort == 8042)
+    }
+
     /// By Space id, which is what the daemon looks the app up by: a slug could
     /// resolve to somebody's fork.
     @Test("an install names the card's Space id and answers the job")

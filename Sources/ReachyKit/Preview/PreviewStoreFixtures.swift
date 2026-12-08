@@ -20,6 +20,7 @@ import ReachyJSON
             isPrivate: Bool = false,
             installed: Bool = false,
             customAppURL: String? = nil,
+            customAppLANURL: String? = nil,
             publishedAt: String? = nil,
             updatedAt: String? = nil
         ) -> RobotApp {
@@ -39,6 +40,7 @@ import ReachyJSON
             extra += strings([
                 ("author", author),
                 ("custom_app_url", customAppURL),
+                ("custom_app_lan_url", customAppLANURL),
                 ("createdAt", publishedAt),
                 ("lastModified", updatedAt),
             ])

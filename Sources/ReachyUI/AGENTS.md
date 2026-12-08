@@ -1201,8 +1201,19 @@ purpose so no Hugging Face credential passes through one of ours.)
   Any other `http` or `https` link opens in the system browser, and anything else is refused.
   The sheet has no address bar, so a page that left its origin would put another site under a "Settings" title.
   Subframes stay the page's own business, as in the JS app host.
-- **`AppDetailSheet` decides whether to offer it, not the screen.** `RobotSession.appSettingsURL(for:)` answers nil
-  without a declared port and without a LAN address; the page adds `state == .running` and `isReachable`, because
+- **Over the relay the robot has to be found on this device's network first** (`RelayedAppSettingsScreen`).
+  The relay does not carry the page.
+  Daemon 1.16.0 names the page with the robot's Wi-Fi address (`custom_app_lan_url`),
+  and `reachy-mini.local` serves the daemons before it.
+  Neither proves which robot is there, so `RobotSession.relayedAppPage` asks the daemon at each address for its hardware id,
+  and only this robot's own opens the page (rule 4).
+  It asks only a `.local` name and a private address, because the daemon passes any other host through as it is.
+  The search starts when the screen opens, which is after a tap:
+  the first request to a local address can make iOS ask for the Local Network permission.
+- **A page bound to loopback is not offered on either link**, because it answers the robot alone.
+  The path and the query that the app declared are kept.
+- **`AppSettingsSection` decides whether to offer it, not the screen.** `RobotSession.appSettingsURL(for:)` answers nil
+  without a declared port and without a LAN address; the row adds `state == .running` and `isReachable`, because
   the process serving the page is the process that crashes. There is no way to reach an app's settings while it is
   down, which is worst precisely when a bad setting is what took it down — say so rather than papering over it.
 - **The row was invisible on every real robot for as long as it shipped, and not because of any of that.** The
