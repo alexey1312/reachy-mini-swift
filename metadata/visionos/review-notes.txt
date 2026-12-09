@@ -38,7 +38,7 @@ Community apps (guideline 1.2): the Apps tab lists apps that authors publish on 
 
 DEMO ACCOUNT
 
-The Hugging Face sign-in gives one function: remote access to a robot linked to that account. It is optional. All other functions work without an account.
+The Hugging Face sign-in is optional. It gives remote access to a linked robot, app installs and Generate (an AI model writes a personality; the app asks for consent first). Each needs a real robot.
 
 The demo account has no robot linked to it, so after you sign in "Your Reachies" shows "No Reachy online". This is the correct result. No other content is behind the sign-in.
 
