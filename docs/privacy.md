@@ -6,11 +6,13 @@ permalink: /privacy.html
 
 # Privacy Policy — Hey Reachy
 
-Last updated: 30 November 2026.
+Last updated: 9 December 2026.
 
-**Hey Reachy collects nothing.** There is no server behind this app, no account with the developer, no analytics, no
+**The developer of Hey Reachy collects nothing.**
+There is no server behind this app, no account with the developer, no analytics, no
 crash reporting SDK and no advertising. Nothing you do in the app is sent anywhere the app does not need to reach to
 do its job.
+One optional feature, Generate, sends what you type to a Space that Pollen Robotics runs, and it asks you first (below).
 
 ## What the app talks to
 
@@ -90,7 +92,7 @@ Deleting the app removes them.
 
 ## Children
 
-The app is not directed at children and collects no data from anyone, of any age.
+The app is not directed at children, and the developer collects no data from anyone, of any age.
 
 ## Changes
 
