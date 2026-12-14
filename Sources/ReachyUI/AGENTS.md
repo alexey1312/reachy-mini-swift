@@ -653,6 +653,10 @@ haptic on.
   rather than the ±180° the client was integrating toward. Composed, that difference never exceeds `headAngle`, the
   clamp goes inert, and the whole of `TeleopDriver.bodyYawLimit` — the URDF's own ±160°, mirrored here because the
   head's world yaw is computed from it — becomes reachable. `staysInsideTheRelativeLimit` is what holds it.
+- **The head on the wire stops 18° short of the back**, and the driver does not know it:
+  `TeleopTarget.wireYaw` limits the frame that a channel sends, and `target.yaw` stays what the pad asked for.
+  So at the body's ±160° a thumb back at the boundary gets 2° of lead and not 20°.
+  The daemon's clamp loses the side past that angle and swings the body (`.claude/rules/daemon-api.md`).
 - **`headRecentring` decides where the head sits during the turn, and it is a feel constant.** At 1 the head gives its
   whole lead back across the zone, so a held deflection leaves the camera looking straight down the torso; at 0 it
   keeps the lead for the whole turn. The cost of 1 is that world head yaw is a tent in thumb travel — crossing the

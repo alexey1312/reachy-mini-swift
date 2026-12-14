@@ -120,7 +120,7 @@ public actor SetTargetClient {
         let payload: [String: Any] = [
             "target_head_pose": [
                 "x": target.x, "y": target.y, "z": target.z,
-                "roll": target.roll, "pitch": target.pitch, "yaw": target.yaw,
+                "roll": target.roll, "pitch": target.pitch, "yaw": target.wireYaw,
             ],
             // The daemon names this tuple `[right, left]`; keep the Swift model
             // physically named and perform the wire-order conversion here.
