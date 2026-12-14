@@ -667,8 +667,19 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
     `gestures.set_enabled {enabled}` answers `{enabled}`, and `gestures.set_level {level}` answers `{level}`:
     `when_necessary`, `when_sure` (the default), `when_unsure` or `every_sentence`.
     The gestures are on by default, so a robot that gets the new app starts to move while it talks.
-  - `rfid.*` drives the NFC hats, and this client does not call it (`docs/research/accessories.md`).
-    `personalities.set_default` is new as well, and has no caller here.
+  - `rfid.*` drives the NFC hats, and `ConversationAccessory` is this client's reading of it.
+    `rfid.status` and the pushed `rfid.tag` carry the same object, with the tag in `accessory {state, personality}`.
+    The app pushes only a change, so each opening of the feed reads `rfid.status` as well.
+    An app before 1.3.0 answers `-32601`, and a robot with no reader answers the state `unavailable`:
+    the screen shows nothing for either one.
+    - `rfid.link_tag {personality}` takes the identifier that `personalities.list` answers as `current`.
+      The reply waits for the daemon's write, 12 s at most, after a read of the tag.
+    - `rfid.erase {full}` waits 30 s at most.
+      This client always sends `full: false`, as the app's own page does.
+    - Both outlast the 10 s that an ordinary verb gets,
+      so each has a budget of its own (`linkTimeout`, `eraseTimeout`) on both transports.
+    - `rfid.open_add_on_store` opens a browser on the robot's own host, and it has no caller here.
+  - `personalities.set_default` is new as well, and has no caller here.
 - **`conversation.phase` is live from app 1.2.0, with one phase.**
   The go-to-sleep tool sends `{phase: "ended", reason: "sleep"}` before the sleep move and before the app stops
   (`main.py`, `emit_phase`).

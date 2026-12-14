@@ -15,6 +15,8 @@ struct ConversationControlBar: View {
     let isEnabled: Bool
     let offersControls: Bool
     let failure: String?
+    /// Nil for a robot without an NFC reader.
+    var accessory: ConversationAccessory?
     let perform: (Action) -> Void
     let hold: (Bool) -> Void
 
@@ -22,6 +24,7 @@ struct ConversationControlBar: View {
         case toggleMicrophone
         case interrupt
         case compose
+        case showAccessory
     }
 
     var body: some View {
@@ -32,7 +35,12 @@ struct ConversationControlBar: View {
                     .foregroundStyle(Tone.warning.style)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            stateLine
+            HStack(spacing: Space.sm) {
+                stateLine
+                if let accessory {
+                    ConversationAccessoryChip(accessory: accessory) { perform(.showAccessory) }
+                }
+            }
             if offersControls {
                 controls
             }

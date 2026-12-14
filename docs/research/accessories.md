@@ -68,7 +68,7 @@ conversation app on the robot
  │  2. pushes rfid.tag on /rpc
  ▼
 LAN: /rpc WebSocket ─────────────┐
-relay: daemon forwards rfid.*  ──┴──► this app (nothing listens today)
+relay: daemon forwards rfid.*  ──┴──► this app (since #240)
 ```
 
 The tag carries the personality itself, so a hat means the same thing on every robot.
@@ -298,6 +298,24 @@ The `upstream-release` issue that each reachy_mini release opens here is the che
     The hats ship from the end of January 2027, so no hardware can check this work yet.
 - **Privacy.** #1455 is open, idle since 2026-10-20.
 - **Hoverboard.** Daemon 1.16.0 has no handler for the drive command.
+
+**The hats are in this app (#240), on 2026-12-14, and no hat has checked them.**
+The code was written against the conversation app's v1.3.1 source and is tested on fixtures of its payloads.
+
+- `ConversationAccessory` is the tag, and `ConversationAccessoryModel` reads it, links it and erases it.
+- The conversation screen shows a chip at the end of the state line while something is on the reader.
+  A tap opens the conversation settings, which have an Accessory section with Link and Erase.
+- Link writes the personality that Reachy uses now, so the one picker above the section stays the only picker.
+- A robot with no reader shows none of it, and neither does an app before 1.3.0.
+
+What the first hat has to answer:
+
+- Does `rfid.tag` arrive on the LAN and over the relay when a hat goes on and comes off?
+- Are 20 s for a link and 35 s for an erase enough on a Wireless?
+- Which identifiers do the three shipped hats carry?
+  The chip shows them through the same rule as the personality picker.
+
+Still out of scope: raw tag writes, the switch of the reader, tag dumps and `rfid.open_add_on_store`.
 
 Questions to ask Pollen:
 

@@ -96,6 +96,17 @@ public protocol ConversationChannel: Sendable {
     /// `gestures.set_level`.
     @discardableResult
     func setGesturesLevel(_ level: ConversationGestures.Level) async throws -> ConversationGestures.Level
+    /// `rfid.status`: what is on the NFC reader now.
+    func accessory() async throws -> ConversationAccessory
+    /// `rfid.link_tag`: writes the personality onto the tag on the reader.
+    ///
+    /// The app switches to that personality afterwards, when it has finished speaking.
+    func linkAccessory(to personality: String) async throws
+    /// `rfid.erase`: makes the tag on the reader blank.
+    ///
+    /// Always with `full` false, as the app's own page does. A full erase is for a tag
+    /// that another device wrote in a format this robot cannot read.
+    func eraseAccessory() async throws
 
     func personalities() async throws -> ConversationPersonalities
     /// `personalities.all`: every personality, read in full.

@@ -151,8 +151,15 @@ public actor ConversationRPCClient: ConversationChannel {
     /// difference between one call giving up and every other call in flight dying with
     /// it. (The old code's own note records the other half of the hazard: a `try?`-ed
     /// `Task.sleep` reports a cancelled sleep exactly like an elapsed one.)
+    ///
+    /// `timeout` replaces ``Configuration/replyTimeout`` for a verb the app answers late:
+    /// it holds its reply to `rfid.erase` until the daemon has written the whole tag.
     @discardableResult
-    func call(_ method: String, params: [String: RemoteValue] = [:]) async throws -> Data {
+    func call(
+        _ method: String,
+        params: [String: RemoteValue] = [:],
+        timeout: Duration? = nil
+    ) async throws -> Data {
         inFlight += 1
         defer {
             inFlight -= 1
@@ -163,8 +170,8 @@ public actor ConversationRPCClient: ConversationChannel {
         let text = try Self.encode(method: method, params: params, id: id)
         startPumpIfNeeded()
 
-        let deadline = Task { [configuration] in
-            try? await Task.sleep(for: configuration.replyTimeout)
+        let deadline = Task { [budget = timeout ?? configuration.replyTimeout] in
+            try? await Task.sleep(for: budget)
             guard !Task.isCancelled else { return }
             await self.expire(id)
         }
@@ -173,22 +180,6 @@ public actor ConversationRPCClient: ConversationChannel {
         return try await withCheckedThrowingContinuation { continuation in
             waiting[id] = continuation
             write(text)
-        }
-    }
-
-    func call<Reply: Decodable & Sendable>(
-        _ method: String,
-        params: [String: RemoteValue] = [:],
-        expecting _: Reply.Type
-    ) async throws -> Reply {
-        let data = try await call(method, params: params)
-        do {
-            return try JSONCodec.daemon.decode(RPCResult<Reply>.self, from: data).result
-        } catch {
-            // The app answered something this build cannot read. `.unreachable` is the
-            // honest report: the call did not do what was asked, and no reason came
-            // back that a screen could put in front of somebody.
-            throw ConversationFailure.unreachable
         }
     }
 
