@@ -2134,6 +2134,24 @@ and `PreviewScene.conversationVoices` hands an app with none of these sections u
 so the references taken before them show only the two pickers.
 `docs/privacy.md` says what the memory is and where it lives.
 
+**An NFC hat is a chip on the state line and a section in the settings** (`rfid.*`, app 1.3.0).
+`ConversationModel` owns the one `ConversationAccessoryModel`,
+because the app announces a hat in the conversation's own feed and the chip and the section must agree.
+The app announces only a change, so each opening of the feed reads the tag as well.
+The robot does the switch of personality itself; this client shows the hat and never acts on it.
+
+- **Most robots have no reader, and those show nothing**, the chip's place included.
+  A robot with a reader and no hat keeps the chip's place empty,
+  because the chip is taller than the state line and the bar would grow each time a hat goes on.
+- **A tap opens the settings, and the chip has no menu.**
+  Erase would otherwise be one tap from the controls that people use while they talk.
+- **Link offers only the personality in use**, so there is one picker and not two.
+- **A hat can carry another personality than the one in use**, because the picker works while the hat is on.
+  The footer takes both names for that reason (`ConversationAccessoryCaption.explanation(for:inUse:)`).
+- A write that times out here can still reach the tag.
+  So the model reads the tag again after a failure, and a tag that changed takes the failure back.
+- The dialog for Erase captures as nothing, so its copy is on the model and a test reads it.
+
 **"Talk to Reachy" on the Robot tab is one tap to a conversation** (`RobotTalkSection`, `TalkModel`).
 The order of its steps is `ConversationLaunch` in ReachyKit, so a later Shortcut and the tests share it:
 attach to a conversation that holds the robot, refuse when another app holds it,

@@ -33,7 +33,8 @@ struct ConversationScreen: View {
                 ConversationVoiceSheet(
                     app: app,
                     session: session,
-                    announcedPersonality: model.announcedPersonality
+                    announcedPersonality: model.announcedPersonality,
+                    accessories: model.accessories
                 )
             }
             .confirmationDialog(
@@ -98,6 +99,7 @@ struct ConversationScreen: View {
                 isEnabled: model.isLive && !model.isBusy,
                 offersControls: model.offersControls,
                 failure: model.lastError,
+                accessory: model.isLive ? model.accessories.shown : nil,
                 perform: perform,
                 hold: hold
             )
@@ -113,6 +115,8 @@ struct ConversationScreen: View {
         case .compose:
             isComposing = true
             isDraftFocused = true
+        case .showAccessory:
+            isShowingVoices = true
         }
     }
 

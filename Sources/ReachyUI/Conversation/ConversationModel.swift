@@ -98,6 +98,9 @@ final class ConversationModel {
     /// says that something changed and never what is in use now. The open settings sheet
     /// follows it.
     var announcedPersonality: String?
+    /// What is on the robot's NFC reader (app 1.3.0). A model of its own, because the
+    /// settings sheet writes to the tag as well.
+    let accessories: ConversationAccessoryModel
     /// The newest audio sample, or nil between turns. Only the meter reads it, and
     /// `@Observable` invalidates per property — so writing it fifteen times a second
     /// redraws the meter and nothing else.
@@ -152,7 +155,8 @@ final class ConversationModel {
         setMicrophone: @escaping SetMicrophone = { try await $0.setConversationMicrophoneMuted($2, for: $1) },
         interruptConversation: @escaping Interrupt = { try await $0.interruptConversation(for: $1) },
         say: @escaping Say = { try await $0.sayInConversation($2, for: $1) },
-        readHistory: @escaping ReadHistory = { try await $0.conversationHistory(for: $1) }
+        readHistory: @escaping ReadHistory = { try await $0.conversationHistory(for: $1) },
+        accessories: ConversationAccessoryModel? = nil
     ) {
         self.configuration = configuration
         self.events = events
@@ -162,6 +166,7 @@ final class ConversationModel {
         self.interruptConversation = interruptConversation
         self.say = say
         self.readHistory = readHistory
+        self.accessories = accessories ?? ConversationAccessoryModel()
     }
 
     // MARK: Derived
@@ -240,7 +245,8 @@ final class ConversationModel {
             offersControls: Bool = true,
             draft: String = "",
             lastError: String? = nil,
-            keepsHistory: Bool? = false
+            keepsHistory: Bool? = false,
+            accessory: ConversationAccessory? = nil
         ) -> ConversationModel {
             let model = ConversationModel(
                 events: { _, _ in AsyncStream { $0.finish() } },
@@ -248,7 +254,8 @@ final class ConversationModel {
                 readMicrophone: { _, _ in isMicrophoneMuted },
                 setMicrophone: { _, _, muted in muted },
                 interruptConversation: { _, _ in },
-                say: { _, _, _ in }
+                say: { _, _, _ in },
+                accessories: .preview(accessory)
             )
             model.entries = entries
             model.turn = turn

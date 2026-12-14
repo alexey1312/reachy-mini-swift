@@ -1,4 +1,5 @@
 import Foundation
+import ReachyJSON
 
 /// The calls this client makes to the conversation app, over the multiplexed
 /// socket in ``ConversationRPCClient``. The app answers more methods than these.
@@ -111,6 +112,22 @@ public extension ConversationRPCClient {
         ).level
     }
 
+    func accessory() async throws -> ConversationAccessory {
+        try await call("rfid.status", expecting: ConversationAccessoryReply.self).accessory
+    }
+
+    func linkAccessory(to personality: String) async throws {
+        try await call(
+            "rfid.link_tag",
+            params: ["personality": .string(personality)],
+            timeout: ConversationAccessory.linkTimeout
+        )
+    }
+
+    func eraseAccessory() async throws {
+        try await call("rfid.erase", params: ["full": .bool(false)], timeout: ConversationAccessory.eraseTimeout)
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }
@@ -157,5 +174,23 @@ public extension ConversationRPCClient {
     @discardableResult
     func saveVoice(_ voice: String) async throws -> ConversationApplyResult {
         try await call("voices.save", params: ["voice": .string(voice)], expecting: ConversationApplyResult.self)
+    }
+}
+
+extension ConversationRPCClient {
+    func call<Reply: Decodable & Sendable>(
+        _ method: String,
+        params: [String: RemoteValue] = [:],
+        expecting _: Reply.Type
+    ) async throws -> Reply {
+        let data = try await call(method, params: params)
+        do {
+            return try JSONCodec.daemon.decode(RPCResult<Reply>.self, from: data).result
+        } catch {
+            // The app answered something this build cannot read. `.unreachable` is the
+            // honest report: the call did not do what was asked, and no reason came
+            // back that a screen could put in front of somebody.
+            throw ConversationFailure.unreachable
+        }
     }
 }

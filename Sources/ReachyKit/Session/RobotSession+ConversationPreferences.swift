@@ -1,7 +1,8 @@
 import Foundation
 
-/// The conversation app's language, memory and vision (app 1.2.0), each through one
-/// channel opened for the call, as the voice and personality calls are.
+/// The conversation app's language, memory and vision (app 1.2.0), its gestures and its
+/// NFC hats (app 1.3.0), each through one channel opened for the call, as the voice and
+/// personality calls are.
 public extension RobotSession {
     func conversationLanguages(for app: RobotApp) async throws -> ConversationLanguages {
         try await withConversation(for: app) { try await $0.languages() }
@@ -71,5 +72,20 @@ public extension RobotSession {
         for app: RobotApp
     ) async throws -> ConversationGestures.Level {
         try await withConversation(for: app) { try await $0.setGesturesLevel(level) }
+    }
+
+    /// What is on the robot's NFC reader now (`rfid.status`).
+    func conversationAccessory(for app: RobotApp) async throws -> ConversationAccessory {
+        try await withConversation(for: app) { try await $0.accessory() }
+    }
+
+    /// Links the hat on the reader to a personality, named by the identifier that
+    /// ``ConversationPersonalities/current`` carries.
+    func linkConversationAccessory(to personality: String, for app: RobotApp) async throws {
+        try await withConversation(for: app) { try await $0.linkAccessory(to: personality) }
+    }
+
+    func eraseConversationAccessory(for app: RobotApp) async throws {
+        try await withConversation(for: app) { try await $0.eraseAccessory() }
     }
 }

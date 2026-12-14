@@ -14,6 +14,8 @@ struct ConversationVoiceSheet: View {
     let session: RobotSession
     /// The last personality the app announced (`ConversationModel.announcedPersonality`).
     let announcedPersonality: String?
+    /// What is on the robot's NFC reader (`ConversationModel.accessories`).
+    let accessories: ConversationAccessoryModel?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.reachyPreviewMode) private var isPreview
@@ -24,12 +26,14 @@ struct ConversationVoiceSheet: View {
         app: RobotApp,
         session: RobotSession,
         announcedPersonality: String? = nil,
+        accessories: ConversationAccessoryModel? = nil,
         model: ConversationVoiceModel? = nil,
         settings: ConversationSettingsModel? = nil
     ) {
         self.app = app
         self.session = session
         self.announcedPersonality = announcedPersonality
+        self.accessories = accessories
         // Resolved here rather than in a defaulted argument: a default whose value is
         // `@MainActor` compiles in the SwiftPM targets and not in the `Apps/` ones.
         _model = State(initialValue: model ?? ConversationVoiceModel())
@@ -40,6 +44,7 @@ struct ConversationVoiceSheet: View {
         NavigationStack {
             Form {
                 personalitySection
+                accessorySection
                 voiceSection
                 ConversationSettingsSections(app: app, session: session, model: settings)
             }
@@ -124,6 +129,22 @@ struct ConversationVoiceSheet: View {
 
     private func refreshLanguage() async {
         await settings.personalityChanged(app: app, session: session)
+    }
+
+    // MARK: Accessory
+
+    @ViewBuilder
+    private var accessorySection: some View {
+        if let accessories, let accessory = accessories.shown {
+            ConversationAccessorySection(
+                app: app,
+                session: session,
+                model: accessories,
+                accessory: accessory,
+                personality: model.personalities?.current,
+                isLocked: model.isLocked
+            )
+        }
     }
 
     // MARK: Voice

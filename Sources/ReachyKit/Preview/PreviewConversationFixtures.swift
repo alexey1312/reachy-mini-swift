@@ -93,6 +93,14 @@
             level
         }
 
+        func accessory() async throws -> ConversationAccessory {
+            .noReader
+        }
+
+        func linkAccessory(to _: String) async throws {}
+
+        func eraseAccessory() async throws {}
+
         func personalities() async throws -> ConversationPersonalities {
             ConversationPersonalities(
                 choices: ["default", "noir_detective", "victorian_butler"],

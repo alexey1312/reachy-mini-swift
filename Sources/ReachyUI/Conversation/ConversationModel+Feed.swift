@@ -22,16 +22,30 @@ extension ConversationModel {
         // this screen listened, and the lines said while the feed was down. The start
         // owes one too. The LAN socket says that it opened only with the app's first
         // frame, and a muted robot that says nothing sends no frame.
-        var backfill: Task<Void, Never>? = Task { await self.backfill(app: app, session: session) }
+        // The same two moments owe one reading of the NFC reader, because the app announces
+        // a hat only when it goes on or comes off.
+        var backfill: Task<Void, Never>? = Task { await self.catchUp(app: app, session: session) }
         defer { backfill?.cancel() }
         for await event in stream {
             guard !Task.isCancelled else { return }
             receive(event)
             if event == .opened {
                 backfill?.cancel()
-                backfill = Task { await self.backfill(app: app, session: session) }
+                backfill = Task { await self.catchUp(app: app, session: session) }
             }
         }
+    }
+
+    /// Reads what the feed never repeats. The two readings run side by side, because each
+    /// one can wait for an app that is not up yet.
+    private func catchUp(app: RobotApp, session: RobotSession) async {
+        async let history: Void = backfill(app: app, session: session)
+        async let accessory: Void = accessories.load(
+            app: app,
+            session: session,
+            retryInterval: configuration.retryInterval
+        )
+        _ = await (history, accessory)
     }
 
     /// Reads the lines the app recorded and merges them in.
@@ -69,7 +83,7 @@ extension ConversationModel {
     /// How many times one opening asks for the record.
     static let historyAttempts = 5
 
-    private static func isLostOnTheWay(_ error: any Error) -> Bool {
+    static func isLostOnTheWay(_ error: any Error) -> Bool {
         switch error as? ConversationFailure {
         case .timedOut?, .unreachable?, .rejected(_, .appUnavailable?, _)?: true
         default: false
@@ -184,6 +198,8 @@ extension ConversationModel {
             noteConversationEnded(reason: reason)
         case let .personality(name):
             announcedPersonality = name
+        case let .accessory(accessory):
+            accessories.receive(accessory)
         }
     }
 

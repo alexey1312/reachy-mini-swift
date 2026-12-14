@@ -199,6 +199,7 @@ extension PreviewScene {
     static func conversationVoices(
         _ model: ConversationVoiceModel,
         settings: ConversationSettingsModel? = nil,
+        accessories: ConversationAccessoryModel? = nil,
         session: RobotSession? = nil
     ) -> some View {
         let session = session ?? .preview(
@@ -207,8 +208,14 @@ extension PreviewScene {
         // An app before 1.2.0 unless a preview says otherwise, so the references taken
         // before the settings existed show only the two pickers.
         let settings = settings ?? .preview(languages: nil, memory: nil, vision: nil)
-        return ConversationVoiceSheet(app: .previewConversation, session: session, model: model, settings: settings)
-            .preview()
+        return ConversationVoiceSheet(
+            app: .previewConversation,
+            session: session,
+            accessories: accessories,
+            model: model,
+            settings: settings
+        )
+        .preview()
     }
 
     /// A relayed robot that has never been woken, asleep by default — the session the

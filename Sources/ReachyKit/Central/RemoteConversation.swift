@@ -12,7 +12,7 @@ import Foundation
 /// No port is involved either: the daemon derives `ws://127.0.0.1:<port>/rpc` from the
 /// same `custom_app_url` the LAN arm reads, from the other side of the wire.
 struct RemoteConversation: ConversationChannel {
-    /// The five the client consumes. `conversation.activity` is deliberately absent —
+    /// The six the client consumes. `conversation.activity` is deliberately absent —
     /// see ``ConversationEvent/decoded(from:)``.
     static let notificationMethods = [
         "conversation.turn",
@@ -20,6 +20,7 @@ struct RemoteConversation: ConversationChannel {
         "conversation.level",
         "conversation.phase",
         "conversation.personality",
+        "rfid.tag",
     ]
 
     let control: RemoteControlChannel
@@ -161,6 +162,22 @@ struct RemoteConversation: ConversationChannel {
         ).level
     }
 
+    func accessory() async throws -> ConversationAccessory {
+        try await call("rfid.status", expecting: ConversationAccessoryReply.self).accessory
+    }
+
+    func linkAccessory(to personality: String) async throws {
+        try await call(
+            "rfid.link_tag",
+            params: ["personality": .string(personality)],
+            timeout: ConversationAccessory.linkTimeout
+        )
+    }
+
+    func eraseAccessory() async throws {
+        try await call("rfid.erase", params: ["full": .bool(false)], timeout: ConversationAccessory.eraseTimeout)
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }
@@ -227,9 +244,13 @@ struct RemoteConversation: ConversationChannel {
     /// one place. Without them every verb above would have to catch
     /// ``RemoteControlChannel/Failure`` itself, and a missed one would reach a screen
     /// as a sentence where it expected a code to branch on.
-    private func call(_ method: String, params: [String: RemoteValue] = [:]) async throws {
+    private func call(
+        _ method: String,
+        params: [String: RemoteValue] = [:],
+        timeout: Duration? = nil
+    ) async throws {
         do {
-            try await control.call(method, params: params)
+            try await control.call(method, params: params, timeout: timeout)
         } catch let failure as RemoteControlChannel.Failure {
             throw ConversationFailure(relay: failure)
         }

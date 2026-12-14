@@ -33,6 +33,11 @@ public enum ConversationEvent: Sendable, Equatable {
     /// page, or an NFC hat on the robot's head. The value is the identifier that
     /// ``ConversationPersonalities/current`` carries.
     case personality(String)
+    /// `rfid.tag` — a hat or a tag went on the robot's NFC reader or came off it (app 1.3.0).
+    ///
+    /// The app pushes it only on a change, so a client that has just arrived reads the
+    /// present state with ``ConversationChannel/accessory()``.
+    case accessory(ConversationAccessory)
     /// A transport seam, not a frame the app sent.
     ///
     /// Today's `turns()` reconnects silently, which is right for a caption — a
@@ -172,7 +177,7 @@ public extension ConversationEvent {
         return frame.event
     }
 
-    /// Just enough of a notification to route it. `params` is decoded five ways
+    /// Just enough of a notification to route it. `params` is decoded six ways
     /// because one `method` chooses which of them is meaningful, and a shape that
     /// does not fit decodes to nil rather than throwing the whole frame away.
     ///
@@ -186,6 +191,7 @@ public extension ConversationEvent {
             let phase: String?
             let reason: String?
             let profile: String?
+            let accessory: ConversationAccessory?
 
             init(from decoder: any Decoder) throws {
                 let keyed = try? decoder.container(keyedBy: CodingKeys.self)
@@ -193,6 +199,7 @@ public extension ConversationEvent {
                 phase = try? keyed?.decodeIfPresent(String.self, forKey: .phase)
                 reason = try? keyed?.decodeIfPresent(String.self, forKey: .reason)
                 profile = try? keyed?.decodeIfPresent(String.self, forKey: .profile)
+                accessory = try? keyed?.decodeIfPresent(ConversationAccessory.self, forKey: .accessory)
                 line = try? ConversationLine(from: decoder)
                 level = try? ConversationLevel(from: decoder)
             }
@@ -202,6 +209,7 @@ public extension ConversationEvent {
                 case phase
                 case reason
                 case profile
+                case accessory
             }
         }
 
@@ -223,6 +231,8 @@ extension ConversationEvent.Frame {
             params?.phase == "ended" ? .ended(reason: params?.reason) : nil
         case "conversation.personality":
             params?.profile.map(ConversationEvent.personality)
+        case "rfid.tag":
+            params?.accessory.map(ConversationEvent.accessory)
         default:
             nil
         }
