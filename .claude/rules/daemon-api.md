@@ -967,6 +967,13 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
     raise body yaw on its own. The second is `max_body_yaw = 160°`, matching the URDF's `yaw_body` limit of
     ±2.79253 rad; past it the body simply stops. Angles must arrive pre-wrapped to `[-π, π]` — `body_yaw = 200°`
     comes out as −95°.
+  - **The 65° clamp has no wrap, so a head turned to the back swings the body about 270° at full speed**
+    (pollen-robotics/reachy_mini#1640, open on 2026-12-14; daemons up to 1.16.0 have it, and one robot fell over).
+    The daemon reads the head's yaw from the first row of the matrix, `atan2(-m01, m00)`,
+    so a pitch and a roll together move that reading past ±180° while the yaw we send is still inside it.
+    `TeleopTarget.wireYaw` stops the head before that angle, in both channels and after the limiter.
+    Its 18° margin is for the speech sway (`wobbling/enable`), which the daemon adds to the target itself.
+    Keep the limit after upstream fixes the clamp: robots with an older daemon stay in use.
   - `automatic_body_yaw` is what enables all of that, it defaults to **true**, and `set_automatic_body_yaw` exists
     only on the ZMQ/WS command protocol — there is no HTTP route for it, so anything going through REST or
     `ws/set_target` gets the default. Every backend (robot, mujoco, mockup) shares it, so `sim-daemon` reproduces

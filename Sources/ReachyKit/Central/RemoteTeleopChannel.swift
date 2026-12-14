@@ -102,7 +102,7 @@ public actor RemoteTeleopChannel: TeleopChannel {
     static func payload(for target: TeleopTarget) -> [String: RemoteValue] {
         let pose = RigidTransform.transform(
             translation: SIMD3(target.x, target.y, target.z),
-            rpy: SIMD3(target.roll, target.pitch, target.yaw)
+            rpy: SIMD3(target.roll, target.pitch, target.wireYaw)
         )
         return [
             "head": .array(RigidTransform.rowMajorValues(pose).map(RemoteValue.number)),
