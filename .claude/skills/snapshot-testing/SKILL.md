@@ -30,29 +30,19 @@ either re-records everything or fails the run outright:
 | `iPhone 17 Pro`                | `mise.toml`, `REACHY_SNAPSHOT_SIM`   | The simulator the tests execute on. Renders every image.                                             |
 | `iPhone18,1`                   | `.prefire.yml`, `simulator_device`   | The same machine as a model id. Prefire aborts on a mismatch.                                        |
 | `iPhone 16 Pro`, `iPad Pro 11` | `.prefire.yml`, `snapshot_devices`   | `ViewImageConfig`s — frame size and traits, and the filename suffixes. Not devices anything runs on. |
-| `26.4.1` / `26`                | `REACHY_SNAPSHOT_OS` / `required_os` | Full runtime for the destination; major only for Prefire's check.                                    |
+| `27.0` / `27`                  | `REACHY_SNAPSHOT_OS` / `required_os` | Full runtime for the destination; major only for Prefire's check.                                    |
 
-So a reference named `…-iPhone-16-Pro.png` was rendered on an iPhone 17 Pro, at iPhone 16 Pro dimensions. A
-different iOS runtime renders text differently and every reference would have to be re-recorded.
-**Every preview is captured in both appearances**, by `Apps/ReachyUISnapshotTests/PreviewTests.stencil` — a fork of
-Prefire 6.1.0's built-in test template, which is why the package requirement is `.exact` rather than
-`upToNextMajor`. Light keeps the name it always had and dark takes a `-dark` suffix, so adopting it added 500 files
-and modified none. What a dark reference can and cannot prove — glass renders light in both — is in
-`Sources/ReachyDesign/AGENTS.md`. `simctl ui … appearance light` survives in `snapshots:_run` as belt and braces
-only: the injected trait decides, measured by re-recording the surfaces gallery on a dark simulator and getting
-byte-identical images.
-**References are English-only**, pinned by `-testLanguage en -testRegion US` on the `xcodebuild test` line. Every
-user-facing string is localizable, so a simulator left in another language re-renders all 1000 of them in it.
-Run `test:snapshots` before `test:snapshots:record` — it names every reference that moved, which `record` then
-overwrites blind. If _every_ reference moved, suspect the environment rather than the code: check one nothing could
-have affected (`JoystickPad`) against HEAD with `git show HEAD:<png> | git lfs smudge > /tmp/old.png`.
-**`record` deletes all ~1100 PNGs before it runs anything, so a snapshot target that fails to _build_ leaves you with
-every reference gone** — and `git checkout` brings back only the tracked ones, not the new references an earlier run
-had just written. Get `mise run snapshots:_run` to compile first, then record. This is easy to walk into because
-`swift build` cannot see the mistake: `Previews/` is excluded from the SwiftPM target, so a preview that does not
-compile is invisible until `mise run project` plus a snapshot build. Watch for `failed to produce diagnostic for
-expression` in particular — it names the enclosing function and nothing else, and one cause is unifying an optional
-`@MainActor` closure with `nil` in a ternary (`PreviewScene.advancedSection` uses an `if` for exactly that reason).
+Read the current destination in `mise.toml` and the model in `Apps/.prefire.yml`.
+The snapshot names describe the frame size.
+The simulator renders the frames for both appearances in English.
+Use the runtime from the task before you investigate a large difference.
+The pinned Prefire version and the custom template work together.
+
+Run `./bin/mise run test:snapshots` to compare the images.
+Check the environment and the diff before you record replacements.
+The recording task removes the existing references before the build.
+Keep the comparison separate from recording.
+
 **Adding previews can move references belonging to screens you did not touch — but not in proportion to how many.**
 Every preview holding an indeterminate `ProgressView` — anything named _loading_, _scanning_, _connecting_,
 _waking up_, _building_ — captures that spinner at whatever phase it reached, and the phase depends on where in the
