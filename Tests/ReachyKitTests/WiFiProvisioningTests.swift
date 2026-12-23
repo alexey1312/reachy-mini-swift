@@ -65,7 +65,7 @@ struct WiFiProvisioningTests {
     }
 
     @Test("a second refusal is the PIN, and is not retried again", .timeLimit(.minutes(1)))
-    func stopsAfterTheRetry() async throws {
+    func stopsAfterTheRetry() async {
         let transport = FakeProvisioningTransport()
         transport.refusesFirst = 2
 

@@ -26,8 +26,10 @@ struct AppsUnavailableView: View {
             Text(message)
         } actions: {
             Button(action: findRobot) {
-                Text(isRemote ? String(localized: .reachy("Find it on this network")) :
-                    String(localized: .reachy("Find one nearby")))
+                Text(
+                    isRemote ? String(localized: .reachy("Find it on this network")) :
+                        String(localized: .reachy("Find one nearby"))
+                )
             }
         }
         .reachyClearOfFold()

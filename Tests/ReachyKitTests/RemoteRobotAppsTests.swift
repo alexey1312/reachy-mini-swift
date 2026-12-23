@@ -177,7 +177,7 @@ struct RemoteRobotAppsTests {
     /// times out while plain commands answer. Found before the install, it costs the
     /// reply budget and sends nothing — not a sheet held for the install's.
     @Test("a dead relay is reported before anything is installed")
-    func reportsADeadRelay() async throws {
+    func reportsADeadRelay() async {
         let (connection, fake) = connection(
             ["get_version": #"{"version": "1.11.0"}"#],
             timeout: .milliseconds(300)
@@ -190,7 +190,7 @@ struct RemoteRobotAppsTests {
     }
 
     @Test("a relay that dies during the install is reported, not left unconfirmed")
-    func reportsARelayThatDiedMidInstall() async throws {
+    func reportsARelayThatDiedMidInstall() async {
         let (connection, fake) = connection(
             ["get_version": #"{"version": "1.11.0"}"#],
             timeout: .milliseconds(300),

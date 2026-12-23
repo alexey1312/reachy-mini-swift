@@ -10,7 +10,7 @@
 ./bin/mise run device         # Build, install and launch on the connected iPhone
 ./bin/mise run test           # All tests, parallel
 ./bin/mise run test:filter T  # Filter tests
-./bin/mise run lint           # SwiftLint --strict + actionlint + lockstep/pin checks
+./bin/mise run lint           # SwiftLint --strict + arbitre + lockstep/pin checks
 ./bin/mise run format         # Format all (hk fix --all)
 ./bin/mise run format-check   # CI formatting check
 ./bin/mise run project        # tuist generate (Apps/)

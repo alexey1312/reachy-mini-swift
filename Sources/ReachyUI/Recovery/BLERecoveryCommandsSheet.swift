@@ -96,14 +96,16 @@ struct BLERecoveryCommandsSheet: View {
         } header: {
             Text(.reachy("Commands"))
         } footer: {
-            Text(isLocked
-                ? String(localized: .reachy("Enter the code above to run any of these."))
-                : String(
-                    localized: .reachy(
-                        // swiftlint:disable:next line_length
-                        "A script answers nothing — the robot's handler crashes encoding its own reply. Watch the journal for what happened."
+            Text(
+                isLocked
+                    ? String(localized: .reachy("Enter the code above to run any of these."))
+                    : String(
+                        localized: .reachy(
+                            // swiftlint:disable:next line_length
+                            "A script answers nothing — the robot's handler crashes encoding its own reply. Watch the journal for what happened."
+                        )
                     )
-                ))
+            )
         }
 
         if !destructive.isEmpty {

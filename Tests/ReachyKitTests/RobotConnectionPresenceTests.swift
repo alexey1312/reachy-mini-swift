@@ -63,7 +63,7 @@ struct RobotConnectionPresenceTests {
     /// Both routes are behind `get_backend`, so a torn-down backend answers 503 —
     /// which is a robot that cannot do this right now, not a robot that will not.
     @Test("a stopped backend surfaces as the daemon's own refusal")
-    func reportsStoppedBackend() async throws {
+    func reportsStoppedBackend() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/wobbling/enable": .init(statusCode: 503, json: #"{"detail":"Backend not running"}"#),
         ])

@@ -130,7 +130,7 @@ struct SystemMetricsReaderTests {
     /// means the session is gone, and that is worth propagating rather than
     /// answering with a snapshot of nils that looks like a working connection.
     @Test("throws when /proc/stat cannot be read at all")
-    func throwsWhenStatUnreadable() async throws {
+    func throwsWhenStatUnreadable() async {
         let reader = SystemMetricsReader(files: Self.pi(omitting: ["/proc/stat"]))
 
         await #expect(throws: ReachySSHError.self) {

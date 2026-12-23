@@ -160,7 +160,7 @@ struct RobotShutdownTests {
     }
 
     @Test("a daemon that refuses the shutdown is reported")
-    func reportsARefusedShutdown() async throws {
+    func reportsARefusedShutdown() async {
         let client = StubAppsClient()
         client.stopDaemonFails = true
 

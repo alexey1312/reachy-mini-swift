@@ -110,7 +110,7 @@ struct RobotSessionSoundsTests {
     /// A relayed session's data channel carries no `/api/media/*` at all, so the screen
     /// is never offered rather than being offered and failing.
     @Test("a connection that does not speak the soundboard reports it unavailable")
-    func gatesOnTheCapability() async throws {
+    func gatesOnTheCapability() async {
         let session = await session(SoundlessRobotClient())
 
         #expect(!session.canManageSounds)
@@ -123,7 +123,7 @@ struct RobotSessionSoundsTests {
     /// `robotError` is the robot's connection and power, and a refused sound is neither —
     /// the line `RobotSessionErrorOwnershipTests` holds for every other feature.
     @Test("a refused sound throws and stays off the robot screen")
-    func failureStaysWithTheCaller() async throws {
+    func failureStaysWithTheCaller() async {
         let client = SoundRobotClient()
         client.rejectsEverything = true
         let session = await session(client)

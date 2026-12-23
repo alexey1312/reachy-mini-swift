@@ -31,7 +31,7 @@ struct RobotConnectionSoundsTests {
     /// route. Reporting the 200 that could not be read is what `urdf()` does for the
     /// same situation.
     @Test("a reply with no files key is a refusal rather than an empty library")
-    func refusesAnUnreadableListing() async throws {
+    func refusesAnUnreadableListing() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/sounds": .init(statusCode: 200, json: #"{"sounds":[]}"#),
         ])
@@ -70,7 +70,7 @@ struct RobotConnectionSoundsTests {
     /// on this surface that reports itself — the reason `RobotSoundPlayer` needs no
     /// readiness probe.
     @Test("a stopped backend surfaces as the daemon's own refusal")
-    func reportsStoppedBackend() async throws {
+    func reportsStoppedBackend() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/play_sound": .init(statusCode: 503, json: #"{"detail":"Backend not running"}"#),
         ])
@@ -94,7 +94,7 @@ struct RobotConnectionSoundsTests {
     /// Measured: `delete_sound` raises `HTTPException(404, "File '…' not found")`.
     /// `SoundboardModel` is what turns that into "already gone"; this layer reports it.
     @Test("deleting a sound the robot does not have is reported as a 404")
-    func reportsAMissingSound() async throws {
+    func reportsAMissingSound() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/sounds/gone.wav": .init(statusCode: 404, json: #"{"detail":"File 'gone.wav' not found"}"#),
         ])

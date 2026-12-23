@@ -89,7 +89,7 @@ struct RemoteConversationTests {
     }
 
     @Test("no app running is carried with its code and its reason")
-    func mapsNotRunning() async throws {
+    func mapsNotRunning() async {
         let (conversation, fake) = conversation()
 
         let call = Task { try await conversation.interrupt() }

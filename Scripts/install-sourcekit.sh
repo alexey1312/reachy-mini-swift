@@ -15,7 +15,7 @@
 # worktrees share one copy and `mise run clean` cannot take it.
 #
 # Skip it with REACHY_SKIP_SOURCEKIT=1 — a Linux checkout is still good for the
-# catalogue check, dprint, actionlint and swiftformat without it.
+# catalogue check, dprint, arbitre and swiftformat without it.
 # =============================================================================
 set -eu
 cd "$(dirname "$0")/.."

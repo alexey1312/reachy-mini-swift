@@ -72,8 +72,7 @@ struct RobotFilesModelTests {
     func unknownHostKey() async throws {
         let fingerprint = try #require(
             HostKeyFingerprint(
-                openSSHPublicKey:
-                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKxSnnReKXYSkOtrc1X2t3KlT7aQiTAgRxF4A+fDZCz"
+                openSSHPublicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKxSnnReKXYSkOtrc1X2t3KlT7aQiTAgRxF4A+fDZCz"
             )
         )
         let model = model(PreviewFileSystem(failure: .hostKeyUnknown(fingerprint)))
@@ -85,8 +84,7 @@ struct RobotFilesModelTests {
     func changedHostKey() async throws {
         let pinned = try #require(
             HostKeyFingerprint(
-                openSSHPublicKey:
-                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKxSnnReKXYSkOtrc1X2t3KlT7aQiTAgRxF4A+fDZCz"
+                openSSHPublicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKxSnnReKXYSkOtrc1X2t3KlT7aQiTAgRxF4A+fDZCz"
             )
         )
         let offered = try #require(

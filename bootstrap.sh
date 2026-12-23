@@ -60,7 +60,7 @@ echo "==> Installing pinned tools (swiftformat, swiftlint, hk, dprint, tuist, ..
 if [ "$(uname -s)" = "Linux" ]; then
     ./Scripts/install-sourcekit.sh || {
         echo "WARNING: SourceKit not installed — 'mise run lint' will skip swiftlint."
-        echo "         Everything else (catalogue, swiftformat, dprint, actionlint) still runs."
+        echo "         Everything else (catalogue, swiftformat, dprint, arbitre) still runs."
     }
 fi
 
@@ -111,7 +111,7 @@ echo "Next steps:"
 if [ "$(uname -s)" = "Linux" ]; then
   # Deliberately not offering build or test: both targets import SwiftUI, so they do not
   # compile here at all. What a Linux checkout is good for is exactly these two.
-  echo "  ./bin/mise run lint          # SwiftLint --strict, catalogue, actionlint"
+  echo "  ./bin/mise run lint          # SwiftLint --strict, catalogue, arbitre"
   echo "  ./bin/mise run format-check  # what CI checks"
   echo "  ./bin/mise tasks             # list all tasks (the xcodebuild ones need a Mac)"
 else

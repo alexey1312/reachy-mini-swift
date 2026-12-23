@@ -92,7 +92,7 @@ struct RobotSessionAppReleaseTests {
     }
 
     @Test("confirmation for the previous app cannot stop its replacement")
-    func keepsReplacementRunning() async throws {
+    func keepsReplacementRunning() async {
         let first = RobotAppStatus.preview(.running)
         let client = AppLifecycleClient(running: first)
         let session = await connected(client)

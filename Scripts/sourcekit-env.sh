@@ -18,7 +18,7 @@
 #
 # Sourced by the lint/format tasks in mise.toml. On macOS it does nothing at all,
 # and on a Linux checkout with no toolchain it warns and returns — the lint task
-# still has a catalogue check, actionlint and two lockstep checks to run, and none
+# still has a catalogue check, arbitre and two lockstep checks to run, and none
 # of them needs any of this.
 #
 # `Scripts/install-sourcekit.sh` is what puts the libraries where this finds them.

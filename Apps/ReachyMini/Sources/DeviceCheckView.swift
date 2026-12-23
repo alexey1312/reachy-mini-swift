@@ -92,9 +92,11 @@ struct DeviceCheckView: View {
 
     private var streamSection: some View {
         Section(.reachy("State stream (10 Hz by default)")) {
-            Button(model
-                .isStreaming ? String(localized: .reachy("Stop stream")) : String(localized: .reachy("Start stream")))
-            {
+            Button(
+                model
+                    .isStreaming ? String(localized: .reachy("Stop stream")) :
+                    String(localized: .reachy("Start stream"))
+            ) {
                 model.toggleStream()
             }
             LabeledContent(.reachy("Frames")) { Text(.reachy("\(model.frameCount)")) }

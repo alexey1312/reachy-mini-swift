@@ -11,8 +11,20 @@
 # `mise generate bootstrap` is the old name; mise 2027.9.0 removes it.
 # =============================================================================
 
+min_version = "2026.12.15"
+
+# Shared tool lists: https://github.com/alexey1312/mise-shared
+# An entry in [tools] replaces the shared entry. mise.lock holds the exact versions.
+include = [
+  "git::https://github.com/alexey1312/mise-shared.git//base.toml?ref=5774cef181cfe02d579358c39d66f554ad65f3d5",  # v1.0.0
+  "git::https://github.com/alexey1312/mise-shared.git//swift.toml?ref=5774cef181cfe02d579358c39d66f554ad65f3d5", # v1.0.0
+]
+
 [settings]
 experimental = true
+lockfile = true
+# hk 2 evaluates hk.pkl itself, so this repository does not need the pkl of the shared list.
+disable_tools = ["pkl"]
 legacy_version_file = false
 
 # Safety net for developers who skipped ./bootstrap.sh: wire git hooks on
@@ -23,11 +35,10 @@ git config core.hooksPath .githooks 2>/dev/null || true
 """
 
 [tools]
+# hk, dprint, arbitre, swiftformat, swiftlint and xcsift come from the shared lists.
+
 # --- Swift Development ---
 # Swift itself is managed by swiftly via .swift-version, not by mise.
-swiftformat = "0.64.3" # Swift code formatting
-swiftlint = "0.65.1"   # Swift linting
-xcsift = "1.7.2"       # xcodebuild/swift output filtering
 tuist = "4.214.0"      # Xcode project generation (Apps/)
 # Keep this at 4.210.0 or later. With a tuist.dev session, `tuist generate` asks
 # `/api/cache/endpoints` for the binary cache, also if `TUIST_CACHE_ENABLED=false`:
@@ -42,9 +53,6 @@ tuist = "4.214.0"      # Xcode project generation (Apps/)
 # With `enableCaching`, 4.212.0 also maps `Apps/` to `/^root` for compile-cached targets.
 # tuist#13737 reports that `#filePath` then reads `/^root/…`. The snapshot tests do not use
 # `#filePath`: Prefire writes the absolute path of each generated file as a literal.
-
-# --- Documentation & Formatting ---
-dprint = "0.64.3" # Markdown formatting
 
 # --- Snapshots & Storybook ---
 # The release ships a single lowercase `prefire` binary, which the backend cannot guess from the
@@ -64,9 +72,7 @@ dprint = "0.64.3" # Markdown formatting
 git-lfs = "3.8.1" # Snapshot reference images
 
 # --- Git & CI ---
-hk = "2.9.0"         # Git hooks manager (version must match hk.pkl package URI)
-actionlint = "1.7.12" # GitHub Actions linting
-shellcheck = "0.11.0" # Shell checks used by actionlint
+shellcheck = "0.11.0" # Shell checks used by arbitre
 git-cliff = "2.14.2"  # Changelog generation
 
 # --- Release ---
@@ -487,7 +493,7 @@ description = "Read or drive a running Debug build through its introspection tre
 run = "./Scripts/introspect.sh"
 
 [tasks.lint]
-description = "Run SwiftLint, actionlint, the catalogue check, and the version lockstep checks"
+description = "Run SwiftLint, arbitre, the catalogue check, and the version lockstep checks"
 # The shebang is not decoration: mise runs an inline task with `sh -c`, which on macOS is
 # bash and on Linux is dash — where the next line fails outright with
 # `set: Illegal option -o pipefail`. Naming bash is also the only way to fix that from a
@@ -505,10 +511,10 @@ set -o pipefail
 # perfectly, for ever, so 139 of them accumulated unnoticed. Runs first because it
 # needs neither a toolchain nor a network.
 python3 Scripts/check-catalogue.py
-PINNED="$(sed -nE 's/^hk = "([0-9.]+)".*/\1/p' mise.toml)"
+PINNED="$(awk -F'"' '$0 == "[[tools.hk]]" { hk = 1 } hk && /^version = / { print $2; exit }' mise.lock)"
 DRIFT="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' hk.pkl | sort -u | grep -vFx "$PINNED" || true)"
 if [ -n "$DRIFT" ]; then
-  echo "hk.pkl references $DRIFT but mise.toml pins $PINNED — bump both together." >&2
+  echo "hk.pkl references $DRIFT but mise.lock pins $PINNED — bump both together." >&2
   exit 1
 fi
 # The forked PreviewTests.stencil is only valid against one Prefire, which is why the
@@ -540,7 +546,7 @@ else
   # violations still print, which is the whole point of the branch.
   swiftlint lint --strict --quiet $PATHS
 fi
-actionlint
+arbitre
 '''
 
 [tasks.format]

@@ -29,7 +29,7 @@ struct RobotAppLauncherTests {
     /// The daemon would evict it without asking, and `start-app/{app}/no-evict` is
     /// in the spec but not mounted on 1.9.0 — so refusing is the client's job.
     @Test("tapping another app while one is running refuses instead of evicting")
-    func refusesWhileAnotherAppHoldsTheRobot() async throws {
+    func refusesWhileAnotherAppHoldsTheRobot() async {
         let client = StubAppsClient()
         client.running = StubAppsClient.status(name: "dance_party", title: "Dance Party")
 
@@ -87,7 +87,7 @@ struct RobotAppLauncherTests {
     /// `get_backend`, so waking a robot whose backend is gone can only 503 — the
     /// tap has to bring the backend back instead, and say so.
     @Test("a stopped backend is started rather than sent motor commands")
-    func startsTheBackendItFindsDown() async throws {
+    func startsTheBackendItFindsDown() async {
         let client = StubAppsClient()
         client.isBackendRunning = false
 
@@ -107,7 +107,7 @@ struct RobotAppLauncherTests {
     /// A stale snapshot saying "asleep" is the same reading a stopped backend
     /// produces, so it must not be trusted into the wake branch.
     @Test("a snapshot that says asleep does not skip the backend check")
-    func doesNotTrustASnapshotsAsleep() async throws {
+    func doesNotTrustASnapshotsAsleep() async {
         let client = StubAppsClient()
         client.isBackendRunning = false
 
@@ -155,7 +155,7 @@ struct RobotAppLauncherTests {
     }
 
     @Test("starting while another app holds the robot refuses instead of evicting")
-    func startRefusesWhileBusy() async throws {
+    func startRefusesWhileBusy() async {
         let client = StubAppsClient()
         client.running = StubAppsClient.status(name: "dance_party", title: "Dance Party")
 
@@ -308,7 +308,7 @@ struct RobotAppLauncherTests {
     }
 
     @Test("a name that would split the path is refused before anything is sent")
-    func refusesANameWithASlash() async throws {
+    func refusesANameWithASlash() async {
         let client = StubAppsClient()
 
         await #expect(throws: RobotAppLauncher.Failure.unusableName("owner/app")) {

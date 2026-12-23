@@ -92,7 +92,7 @@ struct RobotTelemetryTests {
     /// choice it still holds. Reporting that as the new state would show a switch
     /// in a place the robot never went.
     @Test("a relay write the robot could not save throws")
-    func relayWriteFailureThrows() async throws {
+    func relayWriteFailureThrows() async {
         let channel = FakeDataChannel(replies: [
             "set_telemetry": #"{"command":"set_telemetry","status":"error","enabled":true,"disabled_by_env":false}"#,
         ])

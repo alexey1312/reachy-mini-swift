@@ -76,7 +76,7 @@ struct RobotMovePlayerTests {
     /// A cold backend start is ninety seconds and this process has fifteen, so the
     /// move is refused rather than raced — the same answer `RobotAppLauncher` gives.
     @Test("a torn-down backend is started and the move refused")
-    func refusesWhileTheBackendStarts() async throws {
+    func refusesWhileTheBackendStarts() async {
         let client = StubMovesClient()
         client.isBackendRunning = false
 
@@ -128,7 +128,7 @@ struct RobotMovePlayerTests {
     /// A stop that answered 200 is the proof the slot is free, so a stop that threw
     /// means it is not — and playing into it would be accepted and do nothing.
     @Test("a refused stop aborts the play rather than issuing it anyway")
-    func refusesToPlayIntoABusySlot() async throws {
+    func refusesToPlayIntoABusySlot() async {
         let client = StubMovesClient()
         client.running = ["old-uuid"]
         client.stopMoveFails = true
