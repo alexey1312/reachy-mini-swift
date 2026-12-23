@@ -132,9 +132,11 @@ struct LogConsoleView: View {
         }
         if model.paused {
             parts
-                .append(model.pending
-                    .isEmpty ? String(localized: .reachy("paused")) :
-                    String(localized: .reachy("paused · +\(model.pending.count) new")))
+                .append(
+                    model.pending
+                        .isEmpty ? String(localized: .reachy("paused")) :
+                        String(localized: .reachy("paused · +\(model.pending.count) new"))
+                )
         }
         return parts.joined(separator: " · ")
     }

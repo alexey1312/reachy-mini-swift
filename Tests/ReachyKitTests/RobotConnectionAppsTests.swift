@@ -113,7 +113,7 @@ struct RobotConnectionAppsTests {
     /// The route's own refusal (`AppManager.start_app` with `evict_remote=False`).
     /// The plain start would evict the remote session that caused it.
     @Test("a refused protected start does not fall back")
-    func keepsTheRefusal() async throws {
+    func keepsTheRefusal() async {
         let session = makeSession([
             "/api/apps/start-app/dance/no-evict": .init(
                 statusCode: 400,
@@ -168,7 +168,7 @@ struct RobotConnectionAppsTests {
     /// `AppInfo` itself and needs its stored Hugging Face token to fetch anything,
     /// answering 401 when none was saved.
     @Test("a private Space install needs the robot to be linked")
-    func privateInstallNeedsAToken() async throws {
+    func privateInstallNeedsAToken() async {
         let session = makeSession(["/api/apps/install-private-space": .init(statusCode: 401)])
 
         await #expect(throws: ReachyKitError.self) {
@@ -188,7 +188,7 @@ struct RobotConnectionAppsTests {
     /// A job id does not survive the daemon restarting: the register is in memory,
     /// so a 404 here means the job is gone, not that the route is missing.
     @Test("a job the daemon has forgotten reads as 404")
-    func forgottenJobIs404() async throws {
+    func forgottenJobIs404() async {
         let session = makeSession(["/api/apps/job-status/job-1": .init(statusCode: 404)])
 
         await #expect(throws: ReachyKitError.daemonRejected(statusCode: 404)) {
@@ -217,7 +217,7 @@ struct RobotConnectionAppsTests {
     /// A bare 400 — no body — is all this stub gives, so it stays the unexplained
     /// case. The robot's own answer is the test below.
     @Test("stopping twice is refused the second time")
-    func stopIsRefusedWhenNothingRuns() async throws {
+    func stopIsRefusedWhenNothingRuns() async {
         let session = makeSession(["/api/apps/stop-current-app": .init(statusCode: 400)])
 
         await #expect(throws: ReachyKitError.daemonRejected(statusCode: 400)) {
@@ -235,7 +235,7 @@ struct RobotConnectionAppsTests {
     /// 2026-08-08, and reading it as "the request was malformed" is what sent the
     /// search for a way out towards `/cache/reset-apps`.
     @Test("the daemon's own reason survives the transport")
-    func refusalCarriesTheDaemonsReason() async throws {
+    func refusalCarriesTheDaemonsReason() async {
         let session = makeSession([
             "/api/apps/stop-current-app": .init(
                 statusCode: 400,
@@ -252,7 +252,7 @@ struct RobotConnectionAppsTests {
     }
 
     @Test("a refused start says which way round the refusal was")
-    func startRefusalNamesTheOccupant() async throws {
+    func startRefusalNamesTheOccupant() async {
         let session = makeSession([
             "/api/apps/start-app/dance_party": .init(
                 statusCode: 400,
@@ -272,7 +272,7 @@ struct RobotConnectionAppsTests {
     /// that would put `[{"loc": …}]` in front of somebody, so it is dropped and the
     /// refusal stays the plain one.
     @Test("a validation detail is dropped rather than shown as JSON")
-    func validationDetailIsNotShown() async throws {
+    func validationDetailIsNotShown() async {
         let session = makeSession([
             "/api/apps/job-status/job-1": .init(
                 statusCode: 422,
@@ -289,7 +289,7 @@ struct RobotConnectionAppsTests {
     /// two a caller *branches* on, and knowing which is which is worth more than a
     /// sentence.
     @Test("a stopped backend stays classified, reason or no reason")
-    func backendNotRunningOutranksItsDetail() async throws {
+    func backendNotRunningOutranksItsDetail() async {
         let session = makeSession([
             "/api/apps/current-app-status": .init(
                 statusCode: 503,

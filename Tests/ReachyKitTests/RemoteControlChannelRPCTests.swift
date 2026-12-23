@@ -140,7 +140,7 @@ struct RemoteControlChannelRPCTests {
     /// Move the RPC branch below the key match in `deliver` and this frame answers
     /// a command that never asked for it.
     @Test("a JSON-RPC frame does not satisfy a waiter keyed on result")
-    func rpcFrameDoesNotSatisfyAKeyedWaiter() async throws {
+    func rpcFrameDoesNotSatisfyAKeyedWaiter() async {
         let (control, fake) = channel(timeout: .milliseconds(200))
 
         let pending = Task { try await control.perform("some_command", correlation: .replyKey("result")) }

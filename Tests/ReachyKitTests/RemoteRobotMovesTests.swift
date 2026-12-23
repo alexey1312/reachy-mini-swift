@@ -78,7 +78,7 @@ struct RemoteRobotMovesTests {
         ("goto_sleep", #"{"error":"a move is already running","command":"goto_sleep"}"#),
         ("wake_up", #"{"error":"a move is already running","command":"wake_up"}"#),
     ])
-    func aRefusalIsOneError(command: String, reply: String) async throws {
+    func aRefusalIsOneError(command: String, reply: String) async {
         let connection = RemoteRobotConnection(
             channel: FakeDataChannel(replies: [command: reply]),
             timeout: .seconds(2)

@@ -33,8 +33,6 @@ struct CallRobotIntent: AppIntent {
     @Parameter(title: "Robot")
     var robot: RobotEntity?
 
-    init() {}
-
     @MainActor
     func perform() async throws -> some IntentResult {
         // An identity, never an address (rule 4) — and checked now so a robot

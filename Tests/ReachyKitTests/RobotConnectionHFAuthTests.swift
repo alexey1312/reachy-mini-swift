@@ -69,7 +69,7 @@ struct RobotConnectionHFAuthTests {
     /// token that fails comes back as a 400 — not a 401. The detail is kept: from
     /// 1.12 it is one of a few fixed sentences, which the screen translates.
     @Test("a token the Hub rejects is refused with a 400 and the daemon's sentence")
-    func rejectsAnInvalidToken() async throws {
+    func rejectsAnInvalidToken() async {
         let session = makeSession([
             "/api/hf-auth/save-token": .init(
                 statusCode: 400,

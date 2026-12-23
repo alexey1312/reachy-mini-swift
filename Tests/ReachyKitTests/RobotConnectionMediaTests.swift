@@ -22,7 +22,7 @@ struct RobotConnectionMediaTests {
 
     /// The body is daemon 1.15.0's own (`routers/media.py`, pollen-robotics/reachy_mini#1567).
     @Test("a pipeline that did not start is named as such")
-    func pipelineThatDidNotStart() async throws {
+    func pipelineThatDidNotStart() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/acquire": .init(statusCode: 500, json: #"{"detail": "Media pipeline failed to start"}"#),
         ])
@@ -33,7 +33,7 @@ struct RobotConnectionMediaTests {
     }
 
     @Test("another refusal keeps its status")
-    func otherRefusal() async throws {
+    func otherRefusal() async {
         let session = StubURLProtocol.makeSession([
             "/api/media/acquire": .init(statusCode: 503, json: #"{"detail": "Backend not running"}"#),
         ])

@@ -25,7 +25,7 @@ struct RobotConnectionMoveTests {
     /// off the list never played. `moveRoutesWaitOutADownload` below shows that a list
     /// that cannot be read leaves the play standing.
     @Test("a play that is gone from the list at once was refused")
-    func aPlayGoneFromTheListWasRefused() async throws {
+    func aPlayGoneFromTheListWasRefused() async {
         let session = StubURLProtocol.makeSession([
             "/api/move/play/recorded-move-dataset/library/happy": .init(statusCode: 200, json: #"{"uuid": "move-1"}"#),
             "/api/move/running": .init(statusCode: 200, json: #"[]"#),
@@ -49,7 +49,7 @@ struct RobotConnectionMoveTests {
     /// The order `RobotPower.sleep()` depends on: a refused sleep has to throw before
     /// the motors are cut, or the head drops in the middle of the other move.
     @Test("a sleep that is gone from the list at once was refused")
-    func aSleepGoneFromTheListWasRefused() async throws {
+    func aSleepGoneFromTheListWasRefused() async {
         let session = StubURLProtocol.makeSession([
             "/api/move/play/goto_sleep": .init(statusCode: 200, json: #"{"uuid": "move-1"}"#),
             "/api/move/running": .init(statusCode: 200, json: #"[]"#),

@@ -90,7 +90,7 @@ struct RemoteRobotAppStoreTests {
     }
 
     @Test("a card with no Space id is not sent")
-    func refusesACardWithoutASpace() async throws {
+    func refusesACardWithoutASpace() async {
         let (connection, fake) = connection()
         let card = RobotApp(Components.Schemas.AppInfo(name: "local", sourceKind: .installed))
 

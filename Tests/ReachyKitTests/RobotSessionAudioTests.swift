@@ -155,7 +155,7 @@ struct RobotSessionAudioTests {
     /// and power; a refused slider belongs to the audio card, which fills its own
     /// `errorMessage` from what this throws.
     @Test("a rejected level surfaces as 422 and stays off the robot screen")
-    func rejection() async throws {
+    func rejection() async {
         let client = AudioRobotClient()
         client.rejectsEverything = true
         let session = await session(client)
@@ -169,7 +169,7 @@ struct RobotSessionAudioTests {
     }
 
     @Test("audio calls without a connection report notConnected")
-    func disconnected() async throws {
+    func disconnected() async {
         let session = RobotSession()
         await #expect(throws: ReachyKitError.notConnected) {
             _ = try await session.volume()

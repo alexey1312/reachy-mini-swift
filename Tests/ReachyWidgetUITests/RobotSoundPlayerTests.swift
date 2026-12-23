@@ -60,7 +60,7 @@ struct RobotSoundPlayerTests {
     /// shortcut naming a sound the robot lost over a restart reports success into
     /// silence, for ever. Delete the `guard` in `play` and this goes red.
     @Test("a sound the robot has forgotten is refused by name, and never played")
-    func refusesWhatIsGone() async throws {
+    func refusesWhatIsGone() async {
         let robot = StubSoundboard(onRobot: ["airhorn.wav"])
 
         await #expect(throws: RobotSoundPlayer.Failure.notOnRobot("tada")) {
@@ -76,7 +76,7 @@ struct RobotSoundPlayerTests {
     /// From daemon 1.14.0 a file gone between the list and the play is a 404, and it
     /// is the same news as a file the list did not name.
     @Test("a sound that goes between the list and the play is refused by name")
-    func refusesWhatWentAfterTheList() async throws {
+    func refusesWhatWentAfterTheList() async {
         let robot = StubSoundboard(onRobot: ["tada.m4a"])
         robot.playFailure = ReachyKitError.daemonRefused(
             statusCode: 404,
@@ -113,7 +113,7 @@ struct RobotSoundPlayerTests {
     /// player needs no readiness probe where `RobotMovePlayer` does — the failure it has
     /// to pre-empt is the silent one, and the listing is what pre-empts it.
     @Test("a refusal from the daemon is passed through as itself")
-    func passesTheDaemonsRefusalThrough() async throws {
+    func passesTheDaemonsRefusalThrough() async {
         let robot = StubSoundboard(onRobot: ["airhorn.wav"])
         robot.playFailure = ReachyKitError.backendNotRunning
 
@@ -123,7 +123,7 @@ struct RobotSoundPlayerTests {
     }
 
     @Test("a listing that failed is not read as a missing sound")
-    func doesNotMistakeAFailedListing() async throws {
+    func doesNotMistakeAFailedListing() async {
         let robot = StubSoundboard(onRobot: ["airhorn.wav"])
         robot.listFailure = ReachyKitError.daemonRejected(statusCode: 500)
 
