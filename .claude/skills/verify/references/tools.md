@@ -8,7 +8,7 @@ The development environment is installed **only** via:
 ./bootstrap.sh
 ```
 
-It installs all pinned tools (swiftformat, swiftlint, hk, dprint, actionlint, git-cliff, xcsift, tuist, simslim)
+It installs all pinned tools (swiftformat, swiftlint, hk, dprint, arbitre, git-cliff, xcsift, tuist, simslim)
 through the self-contained `./bin/mise` binary, wires git hooks (`core.hooksPath .githooks`) and slims the iOS
 simulator the tests run on (`REACHY_SKIP_SIMSLIM=1` opts out — see **The tests' simulator is slimmed** below).
 
@@ -16,7 +16,10 @@ simulator the tests run on (`REACHY_SKIP_SIMSLIM=1` opts out — see **The tests
 - Do not call tools bare (`swift build`, `swiftlint`) — always `./bin/mise run <task>` or `./bin/mise x -- <tool>`,
   which guarantees pinned versions and PATH.
 - Swift itself is managed by swiftly via `.swift-version`, not by mise.
-- Tool versions are pinned in `mise.toml` + `mise.lock`. After editing `[tools]`, lock **that tool only**:
+- Tool versions are pinned in `mise.toml` + `mise.lock`.
+  hk, dprint, arbitre, swiftformat, swiftlint and xcsift come from
+  [mise-shared](https://github.com/alexey1312/mise-shared): `mise.toml` includes its lists, and `mise.lock` holds the
+  exact versions. After editing `[tools]`, lock **that tool only**:
   `./bin/mise lock <tool>`, which is purely additive. `trash mise.lock && ./bin/mise lock` re-resolves the fuzzy
   selectors too — `python = "3.12"` stayed 3.12.13 but its python-build-standalone build moved a release forward on
   every platform, so adding one tool arrived as a 14-line unrelated diff.
@@ -32,7 +35,7 @@ simulator the tests run on (`REACHY_SKIP_SIMSLIM=1` opts out — see **The tests
   Use `rename_exe=` for an executable inside an archive.
   mise 2026.10.20 rejects the old `exe=` option.
   Prefire uses `rename_exe=prefire`; `asc` uses `bin=asc`.
-- The `hk` version in `mise.toml` must match the `hk@X.Y.Z` package URI in `hk.pkl`, and the `prefire` pin in
+- The `hk` version in `mise.lock` must match the `hk@X.Y.Z` package URI in `hk.pkl`, and the `prefire` pin in
   `[tools]` must match the `.exact` requirement in `Apps/Project.swift` — the forked `PreviewTests.stencil` is only
   valid against that one version. Bump each pair together; `mise run lint` enforces both lockstep pairs.
 - `mise run project` (tuist generate) needs a one-time `./bin/mise x -- tuist auth login` — the project is connected

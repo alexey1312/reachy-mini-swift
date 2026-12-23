@@ -469,7 +469,7 @@ Three things measured rather than assumed:
 Seeding is manual. `SWIFT_EMIT_LOC_STRINGS` is not set for SwiftPM targets through Tuist, so Xcode never extracts,
 and every entry carries `extractionState: "manual"`. **Because nothing extracted, nothing checked, and the catalogue
 drifted 139 keys behind the code** — each one rendering its English key perfectly and so invisibly. That is what
-`Scripts/check-catalogue.py` exists for, and it runs in **two** places, the way `actionlint` does: as an `hk` step
+`Scripts/check-catalogue.py` exists for, and it runs in **two** places, the way `arbitre` does: as an `hk` step
 (so a commit touching `*.swift` or `*.xcstrings` fails at pre-commit, where the string was just written) and first in
 `mise run lint`, which is what CI runs and which must not depend on a hook being installed — `HK=0` skips them all.
 The hk step takes no `{{files}}`: the script compares the whole tree against the whole catalogue, and handed a subset

@@ -8,8 +8,11 @@ on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -19,17 +22,22 @@ jobs:
   release:
     name: GitHub Release
     runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # git-cliff walks the whole history to find the previous tag.
           fetch-depth: 0
 
-      - uses: jdx/mise-action@v5.6.2
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # Match bin/mise and the GitHub tool options in mise.toml.
-          version: "2026.10.20"
+          version: "2026.12.15"
           experimental: true
+          # A release restores no caches: a changed cache entry can get into the published files.
+          cache: false
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Generate release notes
