@@ -34,8 +34,14 @@ struct NetworkRobotsSection: View {
                     .foregroundStyle(Tone.quiet.style)
             }
             if isSearching {
-                Text(.reachy("Searching…"))
-                    .foregroundStyle(Tone.quiet.style)
+                // The pose never changes here: the sweep walks the phase every 10 s, and a
+                // face that followed it would start again on that beat.
+                HStack(spacing: Space.md) {
+                    ReachyFace(.searching)
+                        .frame(width: Metrics.face, height: Metrics.face)
+                    Text(.reachy("Searching…"))
+                        .foregroundStyle(Tone.quiet.style)
+                }
             }
             ForEach(entries) { entry in
                 Button {
@@ -125,5 +131,9 @@ struct NetworkRobotsSection: View {
         return browser.services.filter { service in
             service.hardwareID.map { !known.contains($0) } ?? true
         }
+    }
+
+    private enum Metrics {
+        static let face: CGFloat = 44
     }
 }

@@ -110,6 +110,12 @@ extension ReachyFaceState {
         return pose(in: situation)
     }
 
+    /// The pose at the end of the first run. The reader may skip the step that wakes the
+    /// robot, and then there is nothing to jump for.
+    static func firstRunEndPose(session: RobotSession) -> ReachyFacePose {
+        session.isAwake ? .happy : .neutral
+    }
+
     /// The pose on the conversation screen, which is about the conversation and nothing
     /// else: with none to follow, the face claims nothing. A robot out of reach is the
     /// exception, because the feed closes some seconds later and that is no recovery.

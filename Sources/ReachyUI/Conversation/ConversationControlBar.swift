@@ -95,6 +95,8 @@ struct ConversationControlBar: View {
                 systemImage: isMicrophoneMuted ? "mic.slash.fill" : "mic.fill"
             )
             .labelStyle(.iconOnly)
+            .contentTransition(.symbolEffect(.replace))
+            .animation(Motion.stateChange, value: isMicrophoneMuted)
         }
         .toggleStyle(.button)
         .disabled(!isEnabled)

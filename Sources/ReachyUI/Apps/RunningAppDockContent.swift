@@ -204,6 +204,8 @@ struct RunningAppDockContent: View {
                 systemImage: isMicrophoneMuted ? "mic.slash.fill" : "mic.fill"
             )
             .labelStyle(.iconOnly)
+            .contentTransition(.symbolEffect(.replace))
+            .animation(Motion.stateChange, value: isMicrophoneMuted)
         }
         .reachyButton()
         .buttonBorderShape(.circle)

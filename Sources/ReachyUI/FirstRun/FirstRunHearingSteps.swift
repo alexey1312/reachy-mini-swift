@@ -31,6 +31,7 @@ struct FirstRunMicrophoneStep: View {
                 case .heard:
                     Label(.reachy("Your robot heard you"), systemImage: "checkmark.circle")
                         .foregroundStyle(Tone.success.style)
+                        .transition(.opacity)
                 case .unsupported:
                     Label(
                         .reachy("This robot cannot report what it hears, so there is nothing to check."),
@@ -42,6 +43,7 @@ struct FirstRunMicrophoneStep: View {
                     Text(.reachy("Its microphone array needs firmware 2.1.0 or later to report a voice."))
                 }
             }
+            .animation(Motion.stateChange, value: model.hearing)
         } actions: {
             if model.hearing == .listening {
                 FirstRunSkipButton(model: model)
@@ -79,6 +81,8 @@ struct FirstRunSpeakerStep: View {
                         Text(.reachy("\(Int(audio.speakerPercent.rounded()))%"))
                             .font(Typography.consoleLine)
                             .foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
+                            .animation(Motion.stateChange, value: Int(audio.speakerPercent.rounded()))
                     }
                     // Written once a gesture ends, never on each change — the model's
                     // rule, and the reason it is shared with Settings.

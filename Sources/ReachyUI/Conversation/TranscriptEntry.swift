@@ -37,7 +37,7 @@ struct TranscriptEntry: Identifiable, Equatable {
         case conversationEnded
     }
 
-    let id = UUID()
+    let id: UUID
     let kind: Kind
     let text: String
     /// Whether the app has finished this utterance. A non-final row is replaceable by
@@ -47,15 +47,24 @@ struct TranscriptEntry: Identifiable, Equatable {
     /// line read back from the app's history is told from one already on screen.
     let sequence: Int?
 
-    init(kind: Kind, text: String, isFinal: Bool = true, sequence: Int? = nil) {
+    init(id: UUID = UUID(), kind: Kind, text: String, isFinal: Bool = true, sequence: Int? = nil) {
+        self.id = id
         self.kind = kind
         self.text = text
         self.isFinal = isFinal
         self.sequence = sequence
     }
 
-    init(_ line: ConversationLine) {
-        self.init(kind: .spoken(line.role), text: line.text, isFinal: line.isFinal, sequence: line.sequence)
+    /// `replacing` is the row that this line supersedes. The line keeps that row's place
+    /// and its identity, so a sentence that grows while it is heard is one row to the list.
+    init(_ line: ConversationLine, replacing row: TranscriptEntry? = nil) {
+        self.init(
+            id: row?.id ?? UUID(),
+            kind: .spoken(line.role),
+            text: line.text,
+            isFinal: line.isFinal,
+            sequence: line.sequence
+        )
     }
 
     /// Whether a newly arrived line should replace this row rather than follow it.

@@ -11,6 +11,8 @@ struct EmotionWheel: View {
     let isEnabled: Bool
     /// The display name of the last move this screen asked for, in the centre.
     let lastPlayed: String?
+    /// The sector of the move that the robot plays now. Nil lights nothing.
+    var playing: EmotionCell?
     let play: (EmotionCell) -> Void
 
     /// Where each ring starts and ends, as a fraction of the radius. The centre is
@@ -41,24 +43,31 @@ struct EmotionWheel: View {
     private func cellButton(_ cell: EmotionCell, side: CGFloat) -> some View {
         let sector = Self.sector(for: cell)
         let hasMoves = !grouping.moves(in: cell).isEmpty
+        let isPlaying = cell == playing
         return Button {
             play(cell)
         } label: {
             ZStack {
                 sector
-                    .fill(Self.colour(of: cell.family).opacity(Self.opacity(of: cell.intensity, hasMoves: hasMoves)))
+                    .fill(Self.colour(of: cell.family).opacity(
+                        isPlaying ? 1 : Self.opacity(of: cell.intensity, hasMoves: hasMoves)
+                    ))
                 sector
                     .stroke(.background, lineWidth: 2)
                 if cell.intensity == .medium {
                     familyLabel(cell.family, side: side)
+                        // The full colour is light in both appearances, and white is lost on it.
+                        .foregroundStyle(isPlaying ? AnyShapeStyle(Color.black) : AnyShapeStyle(.primary))
                 }
             }
             .contentShape(sector)
+            .animation(Motion.stateChange, value: isPlaying)
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled || !hasMoves)
         .accessibilityLabel(Text(cell.family.title))
         .accessibilityValue(Text(cell.intensity.title))
+        .accessibilityAddTraits(isPlaying ? .isSelected : [])
     }
 
     /// The family's name in the middle ring, upright rather than along the arc: a word

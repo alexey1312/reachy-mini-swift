@@ -16,6 +16,7 @@ struct ConversationTranscriptList: View {
 
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var isAtBottom = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
@@ -25,8 +26,12 @@ struct ConversationTranscriptList: View {
                 }
                 ForEach(entries) { entry in
                     TranscriptRow(entry: entry)
+                        .transition(arrival)
                 }
             }
+            // On the newest row alone. A line that grows while it is heard keeps its row's
+            // identity (`ConversationModel.append`), so only its words change.
+            .animation(Motion.stateChange, value: entries.last?.id)
             .padding(.horizontal, Space.lg)
             .padding(.vertical, Space.md)
         }
@@ -43,7 +48,8 @@ struct ConversationTranscriptList: View {
         }
         // Follows the tail only while the reader is already at it. Somebody scrolled up
         // to read something is somebody who must not be yanked back by the next utterance.
-        .onChange(of: entries.last?.id) {
+        // The whole row and not its identity: a line that grows can wrap to one more line.
+        .onChange(of: entries.last) {
             guard isAtBottom else { return }
             withAnimation { position.scrollTo(edge: .bottom) }
         }
@@ -52,6 +58,10 @@ struct ConversationTranscriptList: View {
                 jumpToLatest
             }
         }
+    }
+
+    private var arrival: AnyTransition {
+        reduceMotion ? .opacity : .offset(y: Metrics.arrivalOffset).combined(with: .opacity)
     }
 
     /// Said once, above the record, rather than repeated on every row.
@@ -81,6 +91,8 @@ struct ConversationTranscriptList: View {
         /// Half a row of slack. Without it the button flickers on and off as the tail
         /// settles after an insertion.
         static let bottomTolerance: CGFloat = 24
+        /// How far below its place a new row starts.
+        static let arrivalOffset: CGFloat = 8
     }
 }
 

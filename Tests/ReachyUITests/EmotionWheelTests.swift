@@ -93,6 +93,22 @@ struct EmotionWheelTests {
         #expect(model.lastPlayed == nil)
     }
 
+    @Test("the wheel lights the sector of the emotion that plays, and nothing else")
+    func playingSector() {
+        typealias Playback = RobotSession.MovePlayback
+        let emotions = EmotionCatalogue.dataset
+
+        #expect(EmotionCatalogue.cell(playing: Playback.preview(move: "rage1", dataset: emotions))
+            == EmotionCell(.anger, .strong))
+        // A gesture has no sector.
+        #expect(EmotionCatalogue.cell(playing: Playback.preview(move: "yes1", dataset: emotions)) == nil)
+        // The same name in another library is another move.
+        #expect(EmotionCatalogue.cell(playing: Playback.preview(move: "rage1")) == nil)
+        // A move that this app did not start has no name.
+        #expect(EmotionCatalogue.cell(playing: Playback.preview(uuid: "adopted")) == nil)
+        #expect(EmotionCatalogue.cell(playing: nil) == nil)
+    }
+
     @Test("the centre label fits inside the strongest ring")
     func centreLabelFits() throws {
         let side: CGFloat = 240

@@ -117,6 +117,8 @@ struct AudioSettingsSection: View {
                 Text(.reachy("\(Int(value.wrappedValue.rounded()))%"))
                     .font(Typography.consoleLine)
                     .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+                    .animation(Motion.stateChange, value: Int(value.wrappedValue.rounded()))
             }
             // The daemon reaches the robot's audio through one named sink or
             // source; a robot with several gives no other hint which one moved.

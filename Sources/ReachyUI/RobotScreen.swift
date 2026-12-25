@@ -152,21 +152,6 @@ struct RobotScreen: View {
         }
     }
 
-    /// How long the robot took to answer its last status poll.
-    ///
-    /// In the Link row because the five tabs each carry their own bar and there is no
-    /// persistent header to put it in. Absent rather than dashed when there is no
-    /// figure: the branch above already says "unreachable" in words.
-    @ViewBuilder
-    private var roundTrip: some View {
-        if let duration = session.lastRoundTrip {
-            Text(verbatim: HealthFormat.milliseconds(duration))
-                .font(Typography.status)
-                .monospacedDigit()
-                .foregroundStyle(HealthLevel.roundTrip(duration).tone.style)
-        }
-    }
-
     /// Which kind of robot answered — and the one positive statement about it
     /// anywhere in the app.
     ///
@@ -198,28 +183,7 @@ struct RobotScreen: View {
     /// the name, the model and a version number before the one line that said.
     private var statusSection: some View {
         Section(.reachy("Status")) {
-            HStack {
-                Text(.reachy("Link"))
-                Spacer()
-                if case .unreachable = session.phase {
-                    Label(.reachy("Unreachable — reconnecting…"), systemImage: "wifi.exclamationmark")
-                        .foregroundStyle(Tone.warning.style)
-                } else if !session.isBackendRunning {
-                    // Reachable but not drivable: claiming a green "Connected" here
-                    // is what sent users looking for a network problem they don't have.
-                    Label(.reachy("Motors and camera off"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Tone.warning.style)
-                } else {
-                    Label(.reachy("Connected"), systemImage: "checkmark.circle")
-                        .foregroundStyle(Tone.success.style)
-                    roundTrip
-                }
-            }
-            // The state is the row's value, not its label. Left to the row, its glyph
-            // took the row's icon column, 18 pt from the word, and the separator
-            // started under the word instead of at the row's inset.
-            .labelStyle(.reachyInline)
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            RobotLinkRow(session: session, conversation: conversation)
             if let status = session.lastStatus {
                 LabeledContent(
                     .reachy("Software"),
@@ -305,27 +269,24 @@ struct RobotScreen: View {
     /// The state in words on the left, the way out of it on the right. A stopped
     /// backend and a sleeping robot both wake: `wake()` starts the motors and
     /// camera first where they are off.
-    @ViewBuilder
     private var powerRow: some View {
-        if !session.isBackendRunning {
-            LabeledContent {
-                Button(.reachy("Wake up")) { Task { await session.wake() } }
-            } label: {
-                Label(.reachy("Motors and camera off"), systemImage: "moon.zzz")
+        let isUp = session.isBackendRunning && session.isAwake
+        return LabeledContent {
+            Button(isUp ? .reachy("Go to sleep") : .reachy("Wake up")) {
+                Task { await isUp ? session.sleep() : session.wake() }
             }
-        } else if session.isAwake {
-            LabeledContent {
-                Button(.reachy("Go to sleep")) { Task { await session.sleep() } }
-            } label: {
-                Label(.reachy("Awake"), systemImage: "sun.max")
-            }
-        } else {
-            LabeledContent {
-                Button(.reachy("Wake up")) { Task { await session.wake() } }
-            } label: {
-                Label(.reachy("Asleep"), systemImage: "moon.zzz")
-            }
+        } label: {
+            // One label for the three states, so the symbol can change when the robot wakes
+            // or sleeps by itself. This app's own buttons put `PowerTransitionRow` here between.
+            Label(powerTitle, systemImage: isUp ? "sun.max" : "moon.zzz")
+                .contentTransition(.symbolEffect(.replace))
+                .animation(Motion.stateChange, value: isUp)
         }
+    }
+
+    private var powerTitle: LocalizedStringResource {
+        guard session.isBackendRunning else { return .reachy("Motors and camera off") }
+        return session.isAwake ? .reachy("Awake") : .reachy("Asleep")
     }
 
     /// Says what "off" means here, because the word covers three different things on

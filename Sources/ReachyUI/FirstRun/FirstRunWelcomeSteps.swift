@@ -49,6 +49,9 @@ struct FirstRunWelcomeStep: View {
 struct FirstRunDoneStep: View {
     let model: FirstRunModel
 
+    /// Set once, as the step appears, so the haptic belongs to the arrival.
+    @State private var celebrates = false
+
     var body: some View {
         OnboardingStepScaffold(
             title: String(localized: .reachy("All set")),
@@ -58,11 +61,22 @@ struct FirstRunDoneStep: View {
                 )
             )
         ) {
-            EmptyView()
+            Section {
+                ReachyFace(ReachyFaceState.firstRunEndPose(session: model.session))
+                    .frame(width: Metrics.face, height: Metrics.face)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
         } actions: {
             ReachyActionButton(.reachy("Finish"), fullWidth: true) {
                 Task { await model.finish() }
             }
         }
+        .onAppear { celebrates = model.session.isAwake }
+        .sensoryFeedback(.success, trigger: celebrates) { _, celebrates in celebrates }
+    }
+
+    private enum Metrics {
+        static let face: CGFloat = 128
     }
 }

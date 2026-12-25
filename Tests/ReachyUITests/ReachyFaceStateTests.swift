@@ -121,6 +121,14 @@ struct ReachyFaceStateTests {
         #expect(pose(.preview(runningApp: crashed)) == .ready)
     }
 
+    /// The reader may skip the steps that wake the robot, and a jump would then be a lie.
+    @Test("the end of the first run is happy only for a robot that is awake")
+    func firstRunEnd() {
+        #expect(ReachyFaceState.firstRunEndPose(session: .preview()) == .happy)
+        #expect(ReachyFaceState.firstRunEndPose(session: .preview(status: .preview(motorMode: .disabled))) == .neutral)
+        #expect(ReachyFaceState.firstRunEndPose(session: .preview(status: nil)) == .neutral)
+    }
+
     // MARK: On the conversation screen
 
     @Test("the conversation screen follows a live conversation")
