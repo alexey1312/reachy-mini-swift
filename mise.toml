@@ -771,6 +771,24 @@ echo "  -> $OUT/capture-$FAMILY.png"
 description = "Photograph the Apple TV app for the store listing (needs a running sim-daemon)"
 run = "./screenshots/tvos/capture.sh"
 
+[tasks."stickers:animate"]
+description = "Render the sticker scenes to WebM; name characters to render only those"
+run = """
+#!/bin/bash
+set -euo pipefail
+uv run --quiet --no-project --with-requirements Scripts/animate-requirements.txt \
+  python art/stickers/animated/animate.py "$@"
+"""
+
+[tasks."stickers:test"]
+description = "Test the sticker rig and every scene"
+run = """
+#!/bin/bash
+set -euo pipefail
+uv run --quiet --no-project --with-requirements Scripts/animate-requirements.txt \
+  python -m unittest discover -s art/stickers/animated -p 'test_*.py' "$@"
+"""
+
 [tasks."stickers:build"]
 description = "Regenerate the iMessage sticker catalogue from art/stickers"
 run = """
