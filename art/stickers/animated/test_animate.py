@@ -5,6 +5,7 @@ import unittest
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+import plain
 import rig
 from characters import CHARACTERS
 from PIL import Image
@@ -107,6 +108,17 @@ class RigTests(unittest.TestCase):
         inked = np.flatnonzero(column > 200)
         gap = column[inked[0] : inked[-1]]
         self.assertTrue((gap == 0).any())
+
+    def test_a_plain_face_needs_no_still(self):
+        frame = rig.render(plain.reaction("no such still"), lambda t: rig.Pose(), count=1)[0]
+        self.assertGreaterEqual(margin(frame), MARGIN)
+        pixels = np.asarray(frame).astype(int)
+        dark = (pixels[..., :3].max(axis=2) < 60) & (pixels[..., 3] > 250)
+        labels, count = ndimage.label(ndimage.binary_opening(dark, np.ones((25, 25))))
+        self.assertEqual(count, 2)                              # the lenses
+        top = np.flatnonzero(dark[:, rig.SIZE // 2])[0]         # the contour of the head
+        for half in (dark[: top - 40, : rig.SIZE // 2], dark[: top - 40, rig.SIZE // 2 :]):
+            self.assertGreater(largest(half), 500)              # an antenna
 
     def test_a_layer_that_is_not_there_is_an_error(self):
         with self.assertRaises(KeyError):
