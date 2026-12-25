@@ -738,6 +738,9 @@ OUT="${REACHY_SHOT_OUT:-screenshots/store}"
 # 512 px, and a loop is a 256-colour copy at 408 px.
 mkdir -p "$IN/stickers"
 cp -f art/stickers/*.png "$IN/stickers/"
+# The stickers with no still, and the moments of a scene, come from the pack.
+uv run --quiet --with-requirements Scripts/stickers-requirements.txt \\
+  python Scripts/sticker-frames.py "$IN"
 for f in screenshots/raw/capture-*.png; do [ -e "$f" ] && cp -f "$f" "$IN/"; done
 swift Scripts/render-store-screenshots.swift "$IN" "$OUT"
 # The sizes are the whole point, so they are asserted rather than trusted.

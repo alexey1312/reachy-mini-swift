@@ -55,16 +55,14 @@ guard !pages.isEmpty else {
     exit(1)
 }
 
-/// Resamples to the exact target, which is a no-op at 1x and a downscale at 2x.
+/// Resamples to the exact target, which is a no-op at 1x and a downscale at 2x,
+/// and drops the alpha channel, because `asc screenshots upload` refuses one.
 func exactly(_ image: CGImage, width: Int, height: Int) -> CGImage {
-    if image.width == width, image.height == height {
-        return image
-    }
     let context = CGContext(
         data: nil, width: width, height: height,
         bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
     )!
     context.interpolationQuality = .high
     context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
