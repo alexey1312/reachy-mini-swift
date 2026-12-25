@@ -100,6 +100,37 @@ struct BLEWiFiChangeEdgeTests {
         #expect(ContinuousClock.now - start < budget / 2)
     }
 
+    /// The console can close while the write of the password is still on its way back. The
+    /// wait does not exist yet then, so there is nothing to cancel, and it started later
+    /// and polled the next link for the whole budget. The time is the assertion (rule 7).
+    @Test("a join that loses its console before it starts to wait does not wait")
+    func doesNotWaitOnALinkThatEnded() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        transport.losesLinkOnJoin = .afterTheReply
+        let budget = Duration.seconds(20)
+        let model = await unlockedConsole(transport, joinTimeout: budget)
+        model.wifi.selected = "Office"
+        transport.afterTheSealedPassword = { await model.stop() }
+
+        let start = ContinuousClock.now
+        await model.wifi.join()
+
+        #expect(model.wifi.phase == .editing)
+        #expect(ContinuousClock.now - start < budget / 2)
+    }
+
+    @Test("a join whose link ends before it sends the password does not send it")
+    func keepsThePasswordFromTheNextLink() async {
+        let transport = BLEWiFiModelTests.robotOnHome()
+        let model = await unlockedConsole(transport)
+        model.wifi.selected = "Office"
+        transport.beforeAStatusRead = { await model.stop() }
+
+        await model.wifi.join()
+
+        #expect(transport.writtenCommands.contains { $0.hasPrefix("WIFI_CONNECT_ENC") } == false)
+    }
+
     // MARK: - The status
 
     /// The daemon behind the Bluetooth service can miss one request. The saved networks

@@ -501,7 +501,9 @@ description = "Run SwiftLint, arbitre, the catalogue check, and the version lock
 # global one ("ignored for security reasons") and warns on every invocation about it.
 run = '''
 #!/bin/bash
-set -o pipefail
+# -e, because each check below is a line of its own: without it the task returned the
+# result of the last line alone, and SwiftLint and the catalogue check failed unseen.
+set -eo pipefail
 # On Linux this is what puts libsourcekitdInProc.so on the loader's path; on macOS it
 # does nothing. Without it swiftlint below dies before reading a rule, which is how a
 # `--strict` warning stayed unfindable off a Mac until CI named it.

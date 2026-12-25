@@ -89,6 +89,9 @@ public final class BLELink {
     /// The wait of the join in progress. A new connection, a disconnect and `stop()` end
     /// it, so it never reads from a link that it did not start on.
     private var joinWait: Task<WiFiJoinOutcome, any Error>?
+    /// Counts the links that ended. A join notes it before it sends anything: until the
+    /// wait exists there is no task to cancel, and a link can end in that gap too.
+    private(set) var endedLinks = 0
 
     public init(
         transport: any BLETransport = CoreBluetoothTransport(),
@@ -265,7 +268,9 @@ public final class BLELink {
 extension BLELink {
     /// Polls in a task of its own, so that `endJoinWait()` can stop it. Without that, a
     /// wait that outlives its link reads from the next one, maybe from another robot.
-    func awaitJoinOnThisLink(of target: WiFiJoinTarget) async throws -> WiFiJoinOutcome {
+    /// `link` is what `endedLinks` was when the join began.
+    func awaitJoin(of target: WiFiJoinTarget, onLink link: Int) async throws -> WiFiJoinOutcome {
+        try requireLink(link)
         let wait = Task { [provisioning, configuration] in
             try await WiFiProvisioning.awaitJoin(
                 of: target,
@@ -281,10 +286,16 @@ extension BLELink {
             wait.cancel()
         }
     }
+
+    /// Throws what a cancelled wait throws, so a caller has one ending to handle.
+    func requireLink(_ link: Int) throws {
+        guard link == endedLinks else { throw CancellationError() }
+    }
 }
 
 private extension BLELink {
     func endJoinWait() {
+        endedLinks += 1
         joinWait?.cancel()
         joinWait = nil
     }

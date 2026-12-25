@@ -58,6 +58,13 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     /// says after that point arrives. The next connect brings the link back.
     var losesLinkOnJoin: LinkLoss?
 
+    /// Runs after the robot has the sealed password and before the write returns, so a
+    /// test can act in the moment when the join has not started to wait yet.
+    var afterTheSealedPassword: (@Sendable () async -> Void)?
+    /// Runs before each read of the network-status characteristic, which is the first
+    /// thing that a join does.
+    var beforeAStatusRead: (@Sendable () async -> Void)?
+
     enum LinkLoss {
         /// The robot's reply to the sealed password does not arrive.
         case beforeTheReply
@@ -185,6 +192,9 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
             emit(.disconnected(reason: "The robot disconnected.", failure: nil))
             throw BLETransportError.notConnected
         }
+        if command.hasPrefix("WIFI_CONNECT_ENC ") {
+            await afterTheSealedPassword?()
+        }
     }
 
     /// Called under `lock`.
@@ -195,7 +205,10 @@ final class StubBLETransport: BLETransport, @unchecked Sendable {
     }
 
     func read(_ characteristic: BLECharacteristicID) async throws -> Data {
-        try lock.withLock {
+        if characteristic == .networkStatus {
+            await beforeAStatusRead?()
+        }
+        return try lock.withLock {
             guard !linkLost else { throw BLETransportError.notConnected }
             if losesLinkAfterNextRead {
                 losesLinkAfterNextRead = false
