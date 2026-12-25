@@ -28,6 +28,24 @@ import SwiftUI
     )
 }
 
+// Longer than the screen, so the lines pass under Reachy's face and under the title.
+#Preview("Conversation — long transcript") {
+    PreviewScene.conversation(
+        .preview(
+            entries: (0 ..< 6).flatMap { _ in
+                ConversationModel.previewExchange.map { TranscriptEntry(kind: $0.kind, text: $0.text) }
+            },
+            turn: .ready
+        )
+    )
+}
+
+// An iPhone in landscape, where the face gives its place to the transcript.
+#Preview("Conversation — compact height") {
+    PreviewScene.conversation(.preview(entries: ConversationModel.previewExchange, turn: .speaking))
+        .environment(\.verticalSizeClass, .compact)
+}
+
 #Preview("Conversation — thinking") {
     PreviewScene.conversation(.preview(entries: ConversationModel.previewExchange, turn: .thinking))
 }

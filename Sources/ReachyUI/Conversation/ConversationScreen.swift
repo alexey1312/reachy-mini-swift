@@ -24,10 +24,17 @@ struct ConversationScreen: View {
     var body: some View {
         content
             .navigationTitle(.reachy("Conversation"))
+        // A large title is drawn under the content, so the face's strip would cover it.
+        #if os(iOS) || os(visionOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
             // A transcript is read while the robot talks, with no touch on the screen.
             .keepsScreenAwake(model.isLive)
             .toolbar { toolbar }
             .reachyOverflowMenu(fallbackPlacement: .secondaryAction) { moreItems }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ConversationFaceStrip(session: session, model: model)
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             .sheet(isPresented: $isShowingVoices) {
                 ConversationVoiceSheet(

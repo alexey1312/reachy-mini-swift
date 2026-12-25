@@ -30,11 +30,24 @@ A caller maps its own domain type onto a token (`RobotAppStatus.state` → `Stat
 | `ReachySheet.swift`              | The one axis a sheet declares on macOS, the one it measures, and why iOS reads none                                                  |
 | `ReachySheetDismissButton.swift` | The button that puts a sheet away, with the iOS 26 role that gives it a symbol a vertical bar can carry                              |
 | `ReachyOverflowMenu.swift`       | `reachyOverflowMenu`: a screen's secondary actions in the bar's own overflow menu (iOS 27), and why it is a view modifier            |
+| `ReachyFace*.swift`              | Reachy's face: `ReachyFacePose` (twelve poses), `ReachyFaceMotion` (the frame at a date) and the view                                |
 | `ReachyFold.swift`               | iPhone Duo's fold: `FoldInsets`, `reachyClearOfFold()` and the reader the viewport uses                                              |
 | `ReachyTabAccessory.swift`       | The tab-view bottom accessory, its placement vocabulary, and its fallback                                                            |
 
 ## Rules
 
+- **The face claims, so the caller owes it a fact.**
+  `ReachyFace` draws a pose and knows no robot; `ReachyFaceState` in ReachyUI picks the pose.
+  An unknown state is `neutral`, never the nearest guess.
+  The lenses do not blink and there is no mouth, because the robot has neither.
+  - **The motion is computed from the date, not animated by SwiftUI** (`ReachyFaceMotion`).
+    So a change of pose starts from the frame on screen, and `ReachyFaceTests` can hold that.
+  - **The timeline pauses when nothing moves**, silence included.
+    A new pose that moves needs its case in `isMoving(at:)`, or it stops after one frame.
+  - **The geometry is a copy by hand of `Scripts/render-app-icon/Geometry.swift`**, without the lean.
+    Change both together.
+  - **A capture and Reduce Motion draw `still`.**
+    So `Design — face` holds the twelve poses, and no reference holds a motion.
 - **A theme is applied at a scene's entry point, never inside a root view.** Environment resolves nearest-to-leaf,
   so a root reading `ThemeStore` itself would override whatever an ancestor injected — a preview, `ReachyMiniApp`,
   or `ReachyStorybook`. `ReachyMiniApp` and `ReachyStorybook` apply it; `ReachyRootView` does not. **Neither entry

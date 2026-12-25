@@ -104,7 +104,18 @@ final class ConversationModel {
     /// The newest audio sample, or nil between turns. Only the meter reads it, and
     /// `@Observable` invalidates per property — so writing it fifteen times a second
     /// redraws the meter and nothing else.
-    var level: ConversationLevel?
+    var level: ConversationLevel? {
+        didSet {
+            if let level {
+                voices.hear(level, at: .now)
+            } else {
+                voices = .init()
+            }
+        }
+    }
+
+    /// The same samples, one per speaker, for Reachy's face.
+    private(set) var voices = ReachyFaceState.Voices()
     var phase: Phase = .preparing
     var backend: ConversationBackendStatus?
     /// What the **robot** answered, not what was asked for.

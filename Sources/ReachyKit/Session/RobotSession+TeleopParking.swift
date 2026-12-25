@@ -47,6 +47,11 @@ public enum TeleopParking: Equatable, Sendable {
 }
 
 public extension RobotSession {
+    /// Whether a teleop surface is open, so a hand and not the app decides what the robot does.
+    var isTeleoperated: Bool {
+        !teleopVisits.open.isEmpty
+    }
+
     /// A teleop surface starts driving. Hand the visit back to ``endTeleop(_:drove:)``.
     func beginTeleop() -> TeleopVisit {
         let visit = TeleopVisit()
