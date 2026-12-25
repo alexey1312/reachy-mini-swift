@@ -1,21 +1,36 @@
 import SwiftUI
 
+/// A sound that Reachy makes or hears.
+///
+/// The date is part of the value: a voice at full volume gives the same level each time,
+/// and only the date says that it still sounds.
+public struct ReachyFaceSound: Equatable, Sendable {
+    /// From 0 to 1.
+    public let level: Double
+    public let date: Date
+
+    public init(level: Double, at date: Date) {
+        self.level = level
+        self.date = date
+    }
+}
+
 /// Reachy's face from the app icon, in the pose that says what the robot does.
 ///
 /// It fills the square it is given and is hidden from VoiceOver: the words beside it
 /// already give the state, so a caller always has some.
 public struct ReachyFace: View {
     private let pose: ReachyFacePose
-    private let level: Double
+    private let sound: ReachyFaceSound?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.reachyPreviewMode) private var isPreview
 
-    /// `level` is a sound level from 0 to 1. Nil is silence, and only `listening` and
-    /// `speaking` follow it.
-    public init(_ pose: ReachyFacePose, level: Double? = nil) {
+    /// `sound` is the last one of the speaker that the pose is about. Only `listening`
+    /// and `speaking` follow it, and it is over when no new one comes.
+    public init(_ pose: ReachyFacePose, sound: ReachyFaceSound? = nil) {
         self.pose = pose
-        self.level = level ?? 0
+        self.sound = sound
     }
 
     public var body: some View {
@@ -23,7 +38,7 @@ public struct ReachyFace: View {
             if reduceMotion || isPreview {
                 ReachyFaceDrawing(frame: pose.still)
             } else {
-                LiveReachyFace(pose: pose, level: level)
+                LiveReachyFace(pose: pose, sound: sound)
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -33,23 +48,25 @@ public struct ReachyFace: View {
 
 private struct LiveReachyFace: View {
     let pose: ReachyFacePose
-    let level: Double
+    let sound: ReachyFaceSound?
 
     @State private var motion: ReachyFaceMotion
     @State private var isRunning = false
     @State private var isVisible = false
+    /// How many times a sound woke a face that stood still.
+    @State private var wakes = 0
 
-    init(pose: ReachyFacePose, level: Double) {
+    init(pose: ReachyFacePose, sound: ReachyFaceSound?) {
         self.pose = pose
-        self.level = level
+        self.sound = sound
         _motion = State(initialValue: ReachyFaceMotion(pose: pose, at: .now))
     }
 
-    /// What starts the clock again. A level is here as "is there any", so a voice does not
-    /// restart the task fifteen times a second.
+    /// What starts the clock again. A sound is here only when it wakes the face, so a
+    /// voice does not restart the task fifteen times a second.
     private struct Trigger: Equatable {
         let pose: ReachyFacePose
-        let hasSound: Bool
+        let wakes: Int
         let isVisible: Bool
     }
 
@@ -62,21 +79,32 @@ private struct LiveReachyFace: View {
             motion.change(to: pose, at: .now)
             isRunning = isVisible
         }
-        .onChange(of: level, initial: true) { _, level in
-            motion.hear(level, at: .now)
+        .onChange(of: sound) { hear() }
+        .onAppear {
+            // The clock stood still while the face was away, and a cycle picked up in
+            // its middle is a jump.
+            motion = ReachyFaceMotion(pose: pose, at: .now)
+            hear()
+            isVisible = true
         }
-        .onAppear { isVisible = true }
         .onDisappear {
             isVisible = false
             isRunning = false
         }
-        .task(id: Trigger(pose: pose, hasSound: level > 0, isVisible: isVisible)) {
+        .task(id: Trigger(pose: pose, wakes: wakes, isVisible: isVisible)) {
             guard isVisible else { return }
             isRunning = true
             while motion.isMoving(at: .now) {
                 do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
             }
             isRunning = false
+        }
+    }
+
+    private func hear() {
+        motion.hear(sound?.level ?? 0, at: sound?.date ?? .now)
+        if !isRunning, motion.isMoving(at: .now) {
+            wakes += 1
         }
     }
 }

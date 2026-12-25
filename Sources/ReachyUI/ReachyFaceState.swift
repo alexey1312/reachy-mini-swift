@@ -1,3 +1,4 @@
+import Foundation
 import ReachyDesign
 import ReachyKit
 
@@ -59,12 +60,31 @@ enum ReachyFaceState {
         }
     }
 
-    /// The level that moves this pose: the user's while Reachy listens, and Reachy's own
-    /// while it speaks. The other one is a sound the pose says nothing about.
-    static func level(_ level: ConversationLevel?, for pose: ReachyFacePose) -> Double? {
-        switch (pose, level?.role) {
-        case (.listening, .user), (.speaking, .assistant): level?.rms
-        default: nil
+    /// The last sound of each speaker.
+    ///
+    /// Two slots and not one. The app sends the microphone's level while Reachy speaks
+    /// too, so in one slot the two take turns, and the quiet one pulls the face down.
+    struct Voices: Equatable {
+        private var user: ReachyFaceSound?
+        private var assistant: ReachyFaceSound?
+
+        mutating func hear(_ level: ConversationLevel, at date: Date) {
+            let sound = ReachyFaceSound(level: level.rms, at: date)
+            switch level.role {
+            case .user: user = sound
+            case .assistant: assistant = sound
+            case .unknown: break
+            }
+        }
+
+        /// The sound that moves this pose: the user's while Reachy listens, and Reachy's
+        /// own while it speaks.
+        func sound(for pose: ReachyFacePose) -> ReachyFaceSound? {
+            switch pose {
+            case .listening: user
+            case .speaking: assistant
+            default: nil
+            }
         }
     }
 }
@@ -91,8 +111,10 @@ extension ReachyFaceState {
     }
 
     /// The pose on the conversation screen, which is about the conversation and nothing
-    /// else: with none to follow, the face claims nothing.
+    /// else: with none to follow, the face claims nothing. A robot out of reach is the
+    /// exception, because the feed closes some seconds later and that is no recovery.
     static func conversationPose(session: RobotSession, model: ConversationModel) -> ReachyFacePose {
-        model.isLive ? pose(session: session, conversation: model) : .neutral
+        if case .unreachable = session.phase { return .lost }
+        return model.isLive ? pose(session: session, conversation: model) : .neutral
     }
 }

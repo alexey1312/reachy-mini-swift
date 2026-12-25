@@ -133,6 +133,15 @@ struct ReachyFaceStateTests {
         #expect(ReachyFaceState.conversationPose(session: session, model: ended) == .neutral)
     }
 
+    /// The feed closes some seconds after the robot goes, and the face must not look
+    /// better at that moment.
+    @Test("a conversation that ended with the robot stays lost")
+    func endedWithoutARobot() {
+        let session = RobotSession.preview(phase: .unreachable(.preview), runningApp: .previewConversation)
+        let model = ConversationModel.preview(turn: .speaking, phase: .interrupted)
+        #expect(ReachyFaceState.conversationPose(session: session, model: model) == .lost)
+    }
+
     @Test("a robot that went away beats the turn it had")
     func conversationWithoutARobot() {
         let session = RobotSession.preview(phase: .unreachable(.preview), runningApp: .previewConversation)
@@ -140,16 +149,41 @@ struct ReachyFaceStateTests {
         #expect(ReachyFaceState.conversationPose(session: session, model: model) == .lost)
     }
 
-    @Test("only the speaker of the pose moves it")
-    func levels() {
-        let user = ConversationLevel(role: .user, rms: 0.4)
-        let robot = ConversationLevel(role: .assistant, rms: 0.7)
+    /// The app sends the microphone's level while Reachy speaks too, sample by sample
+    /// between Reachy's own.
+    @Test("only the speaker of the pose moves it, whoever was heard last")
+    func voices() {
+        let model = ConversationModel.preview(turn: .speaking)
+        for _ in 0 ..< 3 {
+            model.receive(.level(ConversationLevel(role: .assistant, rms: 0.7)))
+            model.receive(.level(ConversationLevel(role: .user, rms: 0.1)))
+        }
 
-        #expect(ReachyFaceState.level(user, for: .listening) == 0.4)
-        #expect(ReachyFaceState.level(robot, for: .listening) == nil)
-        #expect(ReachyFaceState.level(robot, for: .speaking) == 0.7)
-        #expect(ReachyFaceState.level(user, for: .speaking) == nil)
-        #expect(ReachyFaceState.level(robot, for: .ready) == nil)
-        #expect(ReachyFaceState.level(nil, for: .speaking) == nil)
+        #expect(model.voices.sound(for: .speaking)?.level == 0.7)
+        #expect(model.voices.sound(for: .listening)?.level == 0.1)
+        #expect(model.voices.sound(for: .ready) == nil)
+        #expect(model.voices.sound(for: .moving) == nil)
+    }
+
+    @Test("a new turn forgets what was heard")
+    func turnClearsVoices() {
+        let model = ConversationModel.preview(turn: .speaking)
+        model.receive(.level(ConversationLevel(role: .assistant, rms: 0.7)))
+        model.receive(.turn(.listening))
+
+        #expect(model.voices.sound(for: .speaking) == nil)
+    }
+
+    /// Reachy at full volume gives the same number each time, and the face has to know
+    /// that it still speaks.
+    @Test("an equal level is a new sound")
+    func equalLevels() async throws {
+        let model = ConversationModel.preview(turn: .speaking)
+        model.receive(.level(ConversationLevel(role: .assistant, rms: 1)))
+        let first = try #require(model.voices.sound(for: .speaking))
+        try await Task.sleep(for: .milliseconds(2))
+        model.receive(.level(ConversationLevel(role: .assistant, rms: 1)))
+
+        #expect(model.voices.sound(for: .speaking) != first)
     }
 }

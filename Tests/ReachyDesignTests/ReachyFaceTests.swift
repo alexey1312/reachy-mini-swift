@@ -65,11 +65,45 @@ struct ReachyFaceTests {
         motion.hear(0.8, at: moment(2))
 
         #expect(motion.isMoving(at: moment(2.05)))
-        #expect(motion.frame(at: moment(2.5)).distance(to: pose.still) > 5)
+        #expect(motion.frame(at: moment(2.2)).distance(to: pose.still) > 5)
 
         motion.hear(0, at: moment(3))
         #expect(motion.frame(at: moment(4)) == pose.still)
         #expect(motion.isMoving(at: moment(4)) == false)
+    }
+
+    /// A muted app sends no zero. It sends nothing.
+    @Test("a sound that stops coming is silence", arguments: [ReachyFacePose.listening, .speaking])
+    func soundEnds(_ pose: ReachyFacePose) {
+        var motion = ReachyFaceMotion(pose: pose, at: start)
+        motion.hear(0.8, at: moment(2))
+
+        #expect(motion.frame(at: moment(2.3)).distance(to: pose.still) > 5)
+        #expect(motion.frame(at: moment(3)) == pose.still)
+        #expect(motion.isMoving(at: moment(3)) == false)
+
+        motion.hear(0.8, at: moment(4))
+        #expect(motion.isMoving(at: moment(4)))
+        #expect(motion.frame(at: moment(4)) == pose.still)
+    }
+
+    @Test("the noise of a quiet room is silence")
+    func roomNoise() {
+        var motion = ReachyFaceMotion(pose: .listening, at: start)
+        for time in stride(from: 2.0, to: 4, by: 1.0 / 15) {
+            motion.hear(ReachyFaceMotion.floor / 2, at: moment(time))
+            #expect(motion.isMoving(at: moment(time)) == false)
+        }
+        #expect(motion.frame(at: moment(4)) == ReachyFacePose.listening.still)
+    }
+
+    @Test("the level of one speaker does not reach the pose of the next")
+    func changeForgetsTheSound() {
+        var motion = ReachyFaceMotion(pose: .speaking, at: start)
+        motion.hear(1, at: moment(2))
+        motion.change(to: .listening, at: moment(2.2))
+
+        #expect(motion.isMoving(at: moment(2.68)) == false)
     }
 
     @Test("sound moves no other face", arguments: ReachyFacePose.allCases.filter { !$0.followsSound && !$0.repeats })

@@ -12,6 +12,14 @@ struct ReachyFaceMotion {
     /// How long a new sound level takes to arrive. The app reports about fifteen a second,
     /// so this spans the gap between two.
     static let ramp: TimeInterval = 0.12
+    /// How long the last level holds with no new one. A muted app sends none at all, so
+    /// silence here is the absence of samples as much as a zero.
+    static let silence: TimeInterval = 0.3
+    /// How long a face takes to come to rest after that.
+    static let fade: TimeInterval = 0.25
+    /// A level below this is the noise of a room. A guess, not a measurement: a
+    /// microphone seldom gives an exact zero, and each sample would keep the face awake.
+    static let floor = 0.03
 
     private(set) var pose: ReachyFacePose
     private var began: Date
@@ -25,7 +33,15 @@ struct ReachyFaceMotion {
         var since = Date.distantPast
 
         func value(at date: Date) -> Double {
-            from + (to - from) * min(max(date.timeIntervalSince(since) / ramp, 0), 1)
+            let time = date.timeIntervalSince(since)
+            let arrived = from + (to - from) * min(max(time / ramp, 0), 1)
+            return arrived * (1 - min(max((time - silence) / fade, 0), 1))
+        }
+
+        /// Whether the value still changes, or waits for the next sample.
+        func isSounding(at date: Date) -> Bool {
+            let time = date.timeIntervalSince(since)
+            return to > 0 ? time < silence + fade : from > 0 && time < ramp
         }
     }
 
@@ -44,7 +60,7 @@ struct ReachyFaceMotion {
     }
 
     mutating func hear(_ value: Double, at date: Date) {
-        level = Level(from: level.value(at: date), to: min(max(value, 0), 1), since: date)
+        level = Level(from: level.value(at: date), to: value < Self.floor ? 0 : min(value, 1), since: date)
     }
 
     func frame(at date: Date) -> ReachyFaceFrame {
@@ -65,6 +81,6 @@ struct ReachyFaceMotion {
         if pose == .happy, time < ReachyFacePose.jump {
             return true
         }
-        return pose.followsSound && (level.to > 0 || date.timeIntervalSince(level.since) < Self.ramp)
+        return pose.followsSound && level.isSounding(at: date)
     }
 }
