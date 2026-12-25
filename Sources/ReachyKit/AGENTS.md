@@ -51,6 +51,12 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   a daemon that does not answer leaves the characteristic alone, and then only a new address ends the wait.
   At the deadline only a reading that names the target is a join, with no address (`outcomeAtDeadline`).
   `WiFiStatusReply` reads a `WIFI_STATUS` reply that one notification cut short.
+- **A join belongs to the link that it began on, and cancelling its wait is not enough for that.**
+  Between the password and the first poll there is no wait to cancel.
+  A link that ended in that gap left a join that polled the next link for the whole minute,
+  and a CI run found it: the test of a closed console took 23.7 s of a 20 s budget.
+  So `BLELink.endedLinks` counts the links that ended,
+  and the join asks `requireLink(_:)` before it sends the password and before it starts to wait.
 - **`BLELink.note` drops the PIN mirror on `BLECommandError.notAuthenticated`**, the robot's sign that its 300 s ran out.
   A screen reads `pin.isAuthenticated()` after a failed command and asks for the code, not for a retry.
 - **The robot's own update over Bluetooth is `BLELink+Update.swift`, and it is the one exception to that rule.**

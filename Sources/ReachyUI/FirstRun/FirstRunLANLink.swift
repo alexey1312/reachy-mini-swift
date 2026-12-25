@@ -71,15 +71,13 @@ final class FirstRunStateReader {
     static let frameTimeout: Duration = .seconds(2)
 
     private let stream: any RobotStateStreaming
-    private let frameTimeout: Duration
     private var task: Task<Void, Never>?
     private var latest: RobotStateFrame?
     private var received = 0
     private var answered = 0
 
-    init(stream: any RobotStateStreaming, frameTimeout: Duration = FirstRunStateReader.frameTimeout) {
+    init(stream: any RobotStateStreaming) {
         self.stream = stream
-        self.frameTimeout = frameTimeout
     }
 
     deinit {
@@ -98,9 +96,11 @@ final class FirstRunStateReader {
         return options
     }
 
-    func next() async throws -> RobotStateFrame? {
+    /// The budget belongs to the ask and not to the reader, so a test can give one ask
+    /// room for a loaded machine and let the next one run out.
+    func next(within timeout: Duration = FirstRunStateReader.frameTimeout) async throws -> RobotStateFrame? {
         start()
-        let deadline = ContinuousClock.now + frameTimeout
+        let deadline = ContinuousClock.now + timeout
         while received == answered {
             guard ContinuousClock.now < deadline else { throw ReachyKitError.notConnected }
             try await Task.sleep(for: .milliseconds(50))

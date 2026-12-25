@@ -12,22 +12,26 @@ public extension BLELink {
     /// address the robot had before until the status characteristic has refreshed.
     func join(ssid: String, password: String) async throws -> WiFiJoinOutcome {
         guard let verifiedPIN else { throw BLECommandError.notAuthenticated }
+        let link = endedLinks
         // Read before the robot moves: this is the address a stale characteristic shows.
         let before = try? await provisioning.networkStatus()
         let outcome: WiFiJoinOutcome
         do {
+            // The read above can outlive the link, and the password is for this robot only.
+            try requireLink(link)
             try await WiFiProvisioning.join(
                 ssid: ssid,
                 password: password,
                 pin: verifiedPIN,
                 using: provisioning
             )
-            outcome = try await awaitJoinOnThisLink(
+            outcome = try await awaitJoin(
                 of: WiFiJoinTarget(
                     ssid: ssid,
                     previousAddress: before?.lanAddress,
                     statusRefresh: configuration.statusRefresh
-                )
+                ),
+                onLink: link
             )
         } catch {
             // The caller reports the failure. A stale pairing also changes the screen, and
