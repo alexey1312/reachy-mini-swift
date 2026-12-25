@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds the iMessage sticker catalogue from the art under `art/stickers`.
 
-Eight Reachy reactions and sixteen Reachy characters as animated APNGs, in the one
-sticker pack iOS permits an app to embed. Two things about them are worth knowing
+Eight Reachy reactions, three New Year greetings and sixteen Reachy characters as
+animated APNGs, in the one sticker pack iOS permits an app to embed. Two things about them are worth knowing
 before changing anything here.
 
 **Apple's limit is 500 KB per sticker file**, and a two-second loop at the source's
@@ -75,8 +75,8 @@ COLOURS = 256
 # name, emoji, still, animation, what the sticker shows, how it moves
 #
 # This is the order in the Messages drawer. The reactions come first, because they answer
-# most messages. They have no costume and no still: `art/stickers/animated/plain.py`
-# draws them.
+# most messages, and the New Year greetings follow them. Neither has a still:
+# `art/stickers/animated/plain.py` draws the robot for them.
 CHARACTERS = [
     ("hello", "👋", None, "hello.webm",
      "Reachy Mini", "tilting its head and waving an antenna"),
@@ -94,6 +94,12 @@ CHARACTERS = [
      "Reachy Mini", "drooping with a tear and looking up"),
     ("good-night", "🌙", None, "good-night.webm",
      "Reachy Mini", "falling asleep under the moon"),
+    ("santa-hat", "🎅", None, "santa-hat.webm",
+     "Reachy Mini in a Santa hat", "swaying in the snow and throwing the hat up"),
+    ("fir-tree", "🎄", None, "fir-tree.webm",
+     "Reachy Mini", "closing its antennas into a fir tree with lights and a star"),
+    ("sparklers", "🎆", None, "sparklers.webm",
+     "Reachy Mini", "waving sparklers on its antennas under fireworks"),
     ("astronaut", "🚀", "astronaut.png", "astronaut.webm",
      "Reachy Mini in a space helmet", "lifting off and turning over"),
     ("builder", "👷", "builder.png", "builder.webm",
