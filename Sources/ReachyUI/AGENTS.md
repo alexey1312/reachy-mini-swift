@@ -624,6 +624,31 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
 - **Not covered:** the screens inside the tabs, Forget, the row for a daemon on this Mac,
   `DaemonUpdateScreen` and the first run.
 
+## Reachy's face
+
+`ReachyFaceState` picks the pose of `ReachyFace` (ReachyDesign) from the session and the conversation.
+
+- **The first matching row wins, and an unknown state is `neutral`.**
+  A motor mode that the robot does not name is `neutral` and not `asleep`,
+  and a turn that the app did not report is `neutral` and not `ready`.
+  `ReachyFaceStateTests.rowsInOrder` goes red when a row moves.
+- **`waking` and `settling` say only that the app waits**, because `powerTransition` is set on the tap.
+- **The sound is the speaker's of the pose, and each speaker has a slot** (`ReachyFaceState.Voices`).
+  The conversation app sends the microphone's level while Reachy speaks too.
+  In the one slot of `ConversationModel.level` the two take turns, and the quiet one pulled the face down.
+- **A feed that stops is silence.**
+  A muted app sends no zero, so `ReachyFaceMotion` lets a level go after 0.3 s with no new one.
+  Its floor for the noise of a room is a guess until somebody measures it on a robot.
+- **On the conversation screen the strip keeps one height through every turn**,
+  and is `neutral` when no conversation is live and `lost` while the robot is out of reach.
+  It is absent in a compact height, where an iPhone in landscape has no room for it beside the keyboard.
+  Its surface is `.page`, up to the top of the screen:
+  a scrim is a glass bar and draws white in a dark reference,
+  and without the top edge the lines that pass under the strip come out again behind the title.
+  **That is why the title of this screen is inline.**
+  A large title is drawn under the content, and a surface up to the top edge covers it:
+  the title was gone from 17 captures at the first attempt.
+
 ## The joystick's rotation zone
 
 `JoystickMapping` and `TeleopDriver` live in `Sources/ReachyTeleop`, which the TV app links too.
