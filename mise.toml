@@ -577,6 +577,29 @@ else
 fi
 """
 
+[tasks."site:check"]
+description = "Compare the site in docs/ with the app. See .claude/skills/hey-reachy-site/SKILL.md"
+run = ["python3 -B Scripts/test_website.py", "python3 -B Scripts/website.py check"]
+
+[tasks."site:store"]
+description = "Compare the version on the site with the version in the App Store"
+run = "python3 -B Scripts/website.py store"
+
+[tasks."site:serve"]
+description = "Show the site at http://localhost:8124/reachy-mini-swift/ with the Jekyll of GitHub Pages"
+# Ruby is for this task alone, so it is not in [tools]: CI and the hooks do not need it.
+# A prebuilt Ruby, because a build from source takes minutes. The gems stay in .build/site.
+run = """
+export MISE_RUBY_COMPILE=false LANG=en_US.UTF-8
+export BUNDLE_GEMFILE="$PWD/.build/site/Gemfile" BUNDLE_PATH="$PWD/.build/site/gems"
+mkdir -p .build/site
+printf 'source "https://rubygems.org"\ngem "github-pages", "233"\ngem "webrick"\n' > "$BUNDLE_GEMFILE"
+RUBY="$(mise where ruby@3.3 2>/dev/null || { mise install ruby@3.3 >&2 && mise where ruby@3.3; })"
+export PATH="$RUBY/bin:$PATH"
+bundle install --quiet
+cd .build/site && bundle exec jekyll serve -s ../../docs -d _site --port 8124
+"""
+
 [tasks.setup]
 description = "Show git hooks status"
 run = "echo 'Git hooks:' && git config core.hooksPath && ls .githooks/"

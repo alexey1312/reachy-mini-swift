@@ -2,7 +2,7 @@
 
 <img src="docs/media/icon.png" width="96" align="left" alt="Hey Reachy app icon" />
 
-**Hey Reachy** — a native macOS / iPadOS / iOS client for the **Reachy Mini** robots by
+**Hey Reachy** — a native iPhone, iPad, Mac, Apple TV and Apple Vision Pro client for the **Reachy Mini** robots by
 [Pollen Robotics](https://www.pollen-robotics.com): the Wireless model, a Lite one plugged into a computer, a daemon
 run in simulation — or no robot at all, with the simulator the app carries itself.
 
@@ -108,10 +108,9 @@ Hey Reachy is a separate app, and this is where it differs:
   </a>
 </p>
 
-iPhone, iPad and Mac are all on the App Store, under one purchase. The TestFlight link carries the public beta, which
-runs ahead of the release. Minimum iOS 18 and macOS 15. Each
-[release](https://github.com/alexey1312/reachy-mini-swift/releases) also carries a notarized Mac zip, signed with a
-Developer ID.
+iPhone, iPad, Mac, Apple TV and Apple Vision Pro are all on the App Store, under one purchase.
+The TestFlight link carries the public beta, which runs ahead of the release.
+Minimum iOS 18, macOS 15, tvOS 26 and visionOS 26.
 
 **A robot is no longer the price of admission.**
 Every tab is still behind a live session,
@@ -136,7 +135,7 @@ Bluetooth onboarding path is the one worth breaking first — see [Status](#stat
     `--wireless-version` is `127.0.0.1`, which binds loopback alone.
   - **Lite is not the Wireless experience minus the battery.** `/wifi/*`, `/update/*`, `/cache/*` and the journal are
     mounted only under `--wireless-version`, so a Lite robot answers 404 to each and the app hides those cards.
-    Upstream has not reworked the daemon for Lite yet, so treat this half as moving ground.
+    The relay does not serve a Lite robot either.
 - **Camera is WebRTC-only.** The daemon exposes no MJPEG endpoint.
 
 ## Architecture
@@ -203,7 +202,7 @@ Two different things, and which one you want depends on what you are working on:
 ## Testing
 
 - `./bin/mise run test` — the SwiftPM suites: transport, session, models, JSON codec, BLE protocol, SSH, auth.
-- `./bin/mise run test:snapshots` — every SwiftUI preview rendered on a pinned simulator and compared against ~1400
+- `./bin/mise run test:snapshots` — every SwiftUI preview rendered on a pinned simulator and compared against ~2500
   reference images, stored in Git LFS. The approach is [ADR 0002](docs/adr/0002-preview-driven-snapshot-testing.md).
 - `./bin/mise run storybook` — the same previews as a browsable catalogue on a simulator.
 - `./bin/mise run test:sim` — integration tests against a running `sim-daemon`; the plain `test` run skips them.

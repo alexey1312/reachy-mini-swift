@@ -1,0 +1,29 @@
+<!-- Drawn from the layers of the app icon, Apps/ReachyMini/Resources/AppIcon.icon. robot.js moves the groups. -->
+<svg class="robot" id="robot" viewBox="0 60 1024 1090" aria-hidden="true">
+  <defs>
+    <linearGradient id="plastic" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#ccd3de"/></linearGradient>
+    <linearGradient id="egg" x1="0" x2="1"><stop stop-color="#e4e8ee"/><stop offset=".34" stop-color="#fff"/><stop offset="1" stop-color="#b9c2d0"/></linearGradient>
+  </defs>
+  <ellipse class="hollow" cx="512" cy="935" rx="236" ry="52"/>
+  <g class="rods">
+    <path data-from="372 945" data-to="392 800"/><path data-from="430 962" data-to="410 800"/>
+    <path data-from="482 966" data-to="520 800"/><path data-from="542 966" data-to="504 800"/>
+    <path data-from="594 962" data-to="614 790"/><path data-from="652 945" data-to="632 790"/>
+  </g>
+  <g class="head">
+    <g class="antenna" data-side="-1">
+      <path d="M311 431 222 200"/><path class="tip" d="M241 248 214 178"/><path class="spring" d="M289 372l22-3-25-9 22-3-25-9 22-3-25-9"/>
+    </g>
+    <g class="antenna" data-side="1">
+      <path d="M672 384 712 142"/><path class="tip" d="M703 197 716 122"/><path class="spring" d="M669 336l24 0-21-9 24 0-21-9 24 0-21-9"/>
+    </g>
+    <path fill="url(#plastic)" d="M597.55 357.75C658.84 351.31 689.48 348.09 723.56 355.05C760.96 364.38 792.31 389.77 809.2 424.4C823.1 456.29 826.32 486.94 832.76 548.22L835.69 576.04C842.13 637.33 845.35 667.97 838.39 702.06C829.06 739.45 803.67 770.8 769.04 787.69C737.15 801.59 706.5 804.81 645.22 811.25L426.45 834.25C365.16 840.69 334.52 843.91 300.44 836.95C263.04 827.62 231.69 802.23 214.8 767.6C200.9 735.71 197.68 705.06 191.24 643.78L188.31 615.96C181.87 554.67 178.65 524.03 185.61 489.94C194.94 452.55 220.33 421.2 254.96 404.31C286.85 390.41 317.5 387.19 378.78 380.75Z"/>
+    <g class="goggles">
+      <path class="bridge" d="M361 620 664 588"/>
+      <circle class="rim" cx="361.7" cy="619.8" r="104"/><circle class="rim" cx="664" cy="588" r="104"/>
+      <circle class="lens" cx="361.7" cy="619.8" r="88"/><circle class="lens" cx="664" cy="588" r="88"/>
+      <g class="glints"><circle cx="320" cy="586" r="27"/><circle cx="622" cy="554" r="27"/></g>
+    </g>
+  </g>
+  <path fill="url(#egg)" d="M276 935C290 985 390 1000 512 1000S734 985 748 935C790 1010 806 1080 808 1150H216C218 1080 234 1010 276 935Z"/>
+</svg>
