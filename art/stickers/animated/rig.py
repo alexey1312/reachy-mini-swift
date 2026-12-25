@@ -86,6 +86,7 @@ class Stage:
     draw: ImageDraw.ImageDraw
     matrices: dict[str, np.ndarray]
     scale: float
+    tips: list[Point] = field(default_factory=list)     # of the antennas, left then right
 
     def at(self, point: Point, layer: str = "body") -> Point:
         return apply(self.matrices[layer], point)
@@ -190,20 +191,9 @@ def ink(still: Image.Image) -> Image.Image:
     keep = ~np.isin(labels, outside[outside > 0]) & (alpha > 60)
     labels, count = ndimage.label(keep)
     areas = ndimage.sum(keep, labels, range(1, count + 1))
-    rods = _touches_rod(labels, count)
-    large = [i + 1 for i in range(count) if areas[i] > SMALLEST_INK or i + 1 in rods]
+    large = [i + 1 for i in range(count) if areas[i] > SMALLEST_INK]
     pixels[~np.isin(labels, large)] = 0
     return Image.fromarray(pixels)
-
-
-def _touches_rod(labels: np.ndarray, count: int) -> set[int]:
-    """Small pieces that are much taller than wide: an antenna cap that a gap cut off."""
-    found = set()
-    for index, box in enumerate(ndimage.find_objects(labels, count), start=1):
-        height, width = box[0].stop - box[0].start, box[1].stop - box[1].start
-        if height > 24 and height > 1.6 * width:
-            found.add(index)
-    return found
 
 
 def _mask(polygons) -> Image.Image:
@@ -234,8 +224,10 @@ def cut(character) -> dict[str, Image.Image]:
     for name, polygons in character.cuts.items():
         mask = _mask(polygons)
         above = taken
-        if name == "head" and character.top:
+        if name in character.patches or (name == "head" and character.top):
             above = taken.filter(ImageFilter.MaxFilter(character.seam * 2 + 1))
+        if name == "head" and character.top:        # fade the shadow of the hat into the shell
+            above = above.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5))
         mask = ImageChops.subtract(mask, above)
         if name == "head" and character.keep:
             mask = ImageChops.lighter(mask, ImageChops.subtract(_mask([character.keep]), taken))
@@ -268,8 +260,12 @@ def outline(layer: Image.Image) -> Image.Image:
         holes = ndimage.binary_fill_holes(cover > 0.5) & (cover < 1)
         labels, count = ndimage.label(holes)
         if count:
-            areas = ndimage.sum(holes, labels, range(1, count + 1))
-            small = [i + 1 for i in range(count) if areas[i] < LARGEST_FILLED_HOLE]
+            every = range(1, count + 1)
+            areas = ndimage.sum(holes, labels, every)
+            # A gap that holds only the rim is a grey smear and not a gap.
+            depths = ndimage.maximum(distance, labels, every)
+            small = [i + 1 for i in range(count)
+                     if areas[i] < LARGEST_FILLED_HOLE or depths[i] < RIM_RADIUS + 3]
             cover = np.where(np.isin(labels, small), 1.0, cover)
         cover = cover.reshape(SIZE, K, SIZE, K).mean(axis=(1, 3))
         band = np.zeros((SIZE, SIZE, 4), np.uint8)
@@ -280,7 +276,7 @@ def outline(layer: Image.Image) -> Image.Image:
     return frame
 
 
-def _rod(draw, root: Point, angle: float, bend: float, length: float, thick: float) -> None:
+def _rod(draw, root: Point, angle: float, bend: float, length: float, thick: float) -> Point:
     """One antenna on a canvas twice the composition scale, so the thin rod is smooth."""
     unit = 2 * K
     points, (x, y), steps = [], root, 40
@@ -302,6 +298,7 @@ def _rod(draw, root: Point, angle: float, bend: float, length: float, thick: flo
     draw.line(points[-6:], fill=cap, width=round(2 * radius), joint="curve")
     for px, py in (points[-6], points[-1]):
         draw.ellipse([px - radius, py - radius, px + radius, py + radius], fill=cap)
+    return points[-1][0] / unit, points[-1][1] / unit
 
 
 def _follow(poses: list[Pose], side: int) -> tuple[list[float], list[float]]:
@@ -374,13 +371,18 @@ def render(character, scene: Callable[[float], Pose], count: int | None = None,
                 for antenna, (angles, bends), bend in zip(character.antennas, swings, extra):
                     dx = antenna.root[0] - antenna.tip[0]
                     dy = antenna.root[1] - antenna.tip[1]
-                    _rod(ImageDraw.Draw(wires), apply(matrices["head"], antenna.root),
-                         turn + math.degrees(math.atan2(dx, dy)) + angles[index],
-                         bends[index] + bend,
-                         math.hypot(dx, dy) * character.scale * character.reach, character.scale)
+                    stage.tips.append(_rod(
+                        ImageDraw.Draw(wires), apply(matrices["head"], antenna.root),
+                        turn + math.degrees(math.atan2(dx, dy)) + angles[index],
+                        bends[index] + bend,
+                        math.hypot(dx, dy) * character.scale * character.reach, character.scale))
                 canvas.alpha_composite(wires.resize((WORK, WORK), Image.LANCZOS))
             else:
-                canvas.alpha_composite(warp(layers[name], matrices[name]))
+                moved = warp(layers[name], matrices[name])
+                if name in character.windows:
+                    window = warp(_mask([character.windows[name]]), matrices["body"])
+                    moved.putalpha(ImageChops.multiply(moved.getchannel("A"), window))
+                canvas.alpha_composite(moved)
         for effect in pose.effects:
             effect(stage)
         for top, bottom, shift in pose.slices:

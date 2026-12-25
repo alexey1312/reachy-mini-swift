@@ -709,9 +709,8 @@ OUT="${REACHY_SHOT_OUT:-screenshots/store}"
 # The artboards reference their images by relative path, and WKWebView is only
 # given read access to the artboard directory — so the stickers and the simulator
 # captures are assembled beside the HTML rather than referenced where they live.
-# From the stills rather than the shipped APNGs: an animation's first frame is a
-# rest pose, and some of them start from nothing — `magician-pop` appears out of
-# thin air, so its frame zero is an almost empty picture.
+# From the stills rather than the shipped APNGs: a still is the whole drawing at
+# 512 px, and a loop is a 256-colour copy at 408 px.
 mkdir -p "$IN/stickers"
 cp -f art/stickers/*.png "$IN/stickers/"
 for f in screenshots/raw/capture-*.png; do [ -e "$f" ] && cp -f "$f" "$IN/"; done

@@ -5,7 +5,7 @@ Sixteen Reachy characters as animated APNGs, in the one sticker pack iOS permits
 app to embed. Two things about them are worth knowing before changing anything here.
 
 **Apple's limit is 500 KB per sticker file**, and a two-second loop at the source's
-own 30 fps is nowhere near it — a 408 px RGBA APNG of `builder-hammer` measures
+own 30 fps is nowhere near it — a 408 px RGBA APNG of one such loop measures
 2.9 MB. What buys the margin back is *palette* mode: one shared 256-colour table for
 the whole animation, written as 8-bit indexed PNG rather than 32-bit RGBA. Same
 picture, roughly a third of the bytes. Pillow cannot hand an existing palette to
@@ -73,38 +73,38 @@ COLOURS = 256
 
 # name, emoji, still, animation, what the sticker shows, how it moves
 CHARACTERS = [
-    ("astronaut", "🚀", "astronaut.png", "astronaut-float.webm",
-     "Reachy Mini in a space helmet", "drifting in zero gravity"),
-    ("builder", "👷", "builder.png", "builder-hammer.webm",
-     "Reachy Mini in a hard hat", "swinging a hammer"),
-    ("captain", "⚓", "captain.png", "captain-sail.webm",
-     "Reachy Mini in a captain's cap", "rolling with the swell"),
-    ("cooking-chief", "👨‍🍳", "cooking-chief.png", "cooking-chief-laugh.webm",
-     "Reachy Mini in a chef's toque", "laughing"),
-    ("cowboy", "🤠", "cowboy.png", "cowboy-swagger.webm",
-     "Reachy Mini in a cowboy hat", "swaggering"),
-    ("doctor", "🩺", "doctor.png", "doctor-think.webm",
-     "Reachy Mini with a head mirror", "tilting its head in thought"),
-    ("explorer", "🧭", "explorer.png", "explorer-scan.webm",
-     "Reachy Mini in an explorer's hat", "scanning left and right"),
-    ("farmer", "🌾", "farmer.png", "farmer-breathe.webm",
-     "Reachy Mini in a straw hat", "breathing slowly"),
-    ("fisherman", "🎣", "fisherman.png", "fisherman-bob.webm",
-     "Reachy Mini in a fishing hat", "bobbing on the water and getting a bite"),
-    ("hacker", "💻", "hacker.png", "hacker-shake.webm",
-     "Reachy Mini in a hoodie", "shaking its head no"),
-    ("jazzman", "🎷", "jazzman.png", "jazzman-groove.webm",
-     "Reachy Mini in a jazz hat", "swaying to the beat"),
-    ("magician", "🪄", "magician.png", "magician-pop.webm",
-     "Reachy Mini in a magician's hat", "popping into view"),
-    ("plumber", "🔧", "plumber.png", "plumber-nod.webm",
-     "Reachy Mini in a plumber's cap", "nodding that it is fixed"),
-    ("rich", "🎩", "rich.png", "rich-strut.webm",
-     "Reachy Mini in a top hat", "drawing itself up"),
-    ("student", "🎓", "student.png", "student-raise.webm",
-     "Reachy Mini in a graduation cap", "shooting its hand up"),
-    ("update-box", "📦", "update-box.png", "box-unbox.webm",
-     "Reachy Mini in a delivery box", "landing on the table with a wobble"),
+    ("astronaut", "🚀", "astronaut.png", "astronaut.webm",
+     "Reachy Mini in a space helmet", "lifting off and turning over"),
+    ("builder", "👷", "builder.png", "builder.webm",
+     "Reachy Mini in a hard hat", "throwing a screwdriver and catching it"),
+    ("captain", "⚓", "captain.png", "captain.webm",
+     "Reachy Mini in a captain's cap", "rolling with the sea and saluting"),
+    ("cooking-chief", "👨‍🍳", "cooking-chief.png", "cooking-chief.webm",
+     "Reachy Mini in a chef's toque", "laughing until the toque folds"),
+    ("cowboy", "🤠", "cowboy.png", "cowboy.webm",
+     "Reachy Mini in a cowboy hat", "spinning the hat on an antenna"),
+    ("doctor", "🩺", "doctor.png", "doctor.webm",
+     "Reachy Mini with a head mirror", "looking through the mirror and nodding"),
+    ("explorer", "🧭", "explorer.png", "explorer.webm",
+     "Reachy Mini in an explorer's hat", "looking around and finding it"),
+    ("farmer", "🌾", "farmer.png", "farmer.webm",
+     "Reachy Mini in a straw hat", "dozing off under the hat"),
+    ("fisherman", "🎣", "fisherman.png", "fisherman.webm",
+     "Reachy Mini in a fishing hat", "getting a bite as a fish jumps out"),
+    ("hacker", "💻", "hacker.png", "hacker.webm",
+     "Reachy Mini in a hoodie", "finishing with a glitch and a nod"),
+    ("jazzman", "🎷", "jazzman.png", "jazzman.webm",
+     "Reachy Mini in a jazz hat", "rocking to the beat and flipping the hat"),
+    ("magician", "🪄", "magician.png", "magician.webm",
+     "Reachy Mini in a magician's hat", "vanishing under the hat and jumping out"),
+    ("plumber", "🔧", "plumber.png", "plumber.webm",
+     "Reachy Mini in a plumber's cap", "stopping a leak with one turn of the wrench"),
+    ("rich", "🎩", "rich.png", "rich.webm",
+     "Reachy Mini in a top hat", "lifting the hat in greeting"),
+    ("student", "🎓", "student.png", "student.webm",
+     "Reachy Mini in a graduation cap", "jumping and throwing the cap in confetti"),
+    ("update-box", "📦", "update-box.png", "update-box.webm",
+     "Reachy Mini in a delivery box", "springing out of the box"),
 ]
 
 # Graphite, from `ReachyTheme.palette` — the theme the app falls back to and the one
@@ -212,7 +212,7 @@ def motion_steps(frames: list[Image.Image]) -> list[float]:
     uncovers about d pixels of area for each pixel of outline, so the ratio reads as a
     mean displacement for a shift, a turn and a squash alike. The outline and not the
     colours, because each character moves as rigid layers, so its outline carries all
-    of the motion. Against the analytic motion of the presets in `animate.py` it
+    of the motion. Against the analytic motion of the 0.7 to 0.8 pack it
     correlates at 0.86 to 1.00 (measured on all sixteen). The last step wraps around to
     the first frame: the loop has a seam, and the seam is a step like any other.
     """
