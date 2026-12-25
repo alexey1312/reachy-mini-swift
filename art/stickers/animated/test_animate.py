@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import math
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
@@ -10,7 +11,7 @@ import plain
 import rig
 from pack import CHARACTERS, SCENES
 from PIL import Image
-from reactions import REACTIONS
+from reactions import REACTIONS, STARTS, moon
 from scipy import ndimage
 
 STILLS = sorted(path.stem for path in rig.ART.glob("*.png"))
@@ -146,9 +147,37 @@ def difference(before, after):
     return max(changes)
 
 
+def crossings(points):
+    """The pairs of sides of a closed contour that cross each other."""
+    def left(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    sides = [side for side in zip(points, points[1:] + points[:1]) if math.dist(*side) > 1e-6]
+    return [(i, j) for i, (a, b) in enumerate(sides) for j, (c, d) in enumerate(sides[:i])
+            if left(a, b, c) * left(a, b, d) < -1e-6 and left(c, d, a) * left(c, d, b) < -1e-6]
+
+
+class EffectTests(unittest.TestCase):
+    def test_the_moon_is_one_clean_crescent(self):
+        class Stage:
+            def polygon(self, points, *_):
+                self.points = points
+        stage = Stage()
+        moon((0, 0), 50)(stage)
+        self.assertLess(max(math.hypot(*point) for point in stage.points), 50.01)
+        self.assertEqual(crossings(stage.points), [])
+
+
 class SceneTests(unittest.TestCase):
     def test_every_character_has_a_scene(self):
         self.assertEqual(set(SCENES), set(CHARACTERS))
+
+    def test_a_reaction_ends_as_it_begins(self):
+        """Its loop starts in the middle of its scene, so a jump at the end is not at the seam."""
+        for name, (scene, _) in STARTS.items():
+            with self.subTest(name):
+                last, first = (rig.render(CHARACTERS[name], lambda t, at=at: scene(at), count=1)[0]
+                               for at in (1 - 1e-6, 0.0))
+                self.assertLess(step(last, first), 0.02)
 
     def test_loop_closes(self):
         for name, scene in SCENES.items():
@@ -178,7 +207,7 @@ class SceneTests(unittest.TestCase):
             del others[name]
             for other, frame in others.items():
                 with self.subTest(f"{name} {other}"):
-                    self.assertGreater(step(first, frame), 4)
+                    self.assertGreater(step(first, frame), 15)
 
     def test_loop_lasts_2_to_2_4_seconds(self):
         for name, character in CHARACTERS.items():

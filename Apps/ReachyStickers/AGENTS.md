@@ -137,10 +137,10 @@ and that made the files smaller:
 | yes           | 33     | 225 945 |
 | no            | 33     | 210 663 |
 | thanks        | 33     | 253 595 |
-| hooray        | 33     | 342 664 |
+| hooray        | 33     | 342 899 |
 | hug           | 33     | 283 713 |
 | sorry         | 33     | 252 229 |
-| good-night    | 33     | 317 527 |
+| good-night    | 33     | 299 428 |
 | astronaut     | 36     | 467 410 |
 | builder       | 32     | 498 459 |
 | captain       | 33     | 414 433 |

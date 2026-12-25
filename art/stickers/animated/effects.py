@@ -75,7 +75,7 @@ def confetti(centre, u: float, count: int = 14, reach: float = 120.0, seed: int 
             colour = (YELLOW, RED, GREEN, WATER)[index % 4]
             if size > 4:
                 stage.polygon([polar((x, y), spin + 500 * u + a, size) for a in (30, 150, 210, 330)],
-                              colour, stroke)
+                              colour, stroke * size / paper)
     return draw
 
 

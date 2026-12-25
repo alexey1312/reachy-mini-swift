@@ -2,7 +2,8 @@
 """Builds the iMessage sticker catalogue from the art under `art/stickers`.
 
 Eight Reachy reactions and sixteen Reachy characters as animated APNGs, in the one
-sticker pack iOS permits an app to embed. Two things about them are worth knowing before changing anything here.
+sticker pack iOS permits an app to embed. Two things about them are worth knowing
+before changing anything here.
 
 **Apple's limit is 500 KB per sticker file**, and a two-second loop at the source's
 own 30 fps is nowhere near it — a 408 px RGBA APNG of one such loop measures

@@ -375,6 +375,7 @@ a permission gate it never needed.
 Apache-2.0 permits the redistribution and the derivative works this pack is,
 commercially, so **no permission has to be waited for**.
 Two obligations follow instead.
+The eight reactions are this project's own drawing, so this licence does not cover them.
 Section 4 wants a copy of the licence carried with the distribution,
 the attribution notices kept, and the modifications stated —
 `art/stickers/LICENSE-Apache-2.0.txt` and the provenance section of

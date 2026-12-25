@@ -42,11 +42,11 @@ def heart(centre, size: float, turn: float = 0.0):
 
 
 def moon(centre, size: float):
-    """A crescent: an outer arc, and an arc about a second centre that cuts it."""
+    """A crescent: an outer arc, open toward a second centre, and an arc about that centre."""
     def draw(stage):
         if size < 3:
             return
-        outer = [polar(centre, angle, size) for angle in range(-60, 221, 10)]
+        outer = [polar(centre, angle, size) for angle in range(20, 261, 10)]
         cut = (centre[0] + 0.42 * size, centre[1] - 0.36 * size)
         (first, near), (last, far) = (
             (math.degrees(math.atan2(y - cut[1], x - cut[0])), math.dist((x, y), cut))
@@ -173,12 +173,15 @@ def good_night(t: float) -> Pose:
                          *(snore((300, 196), (t - start) / 0.32) for start in (0.30, 0.44, 0.58))))
 
 
+# Each scene as it is written, and the moment of its gesture.
+STARTS: dict[str, tuple[Callable[[float], Pose], float]] = {
+    "hello": (hello, 0.22), "yes": (yes, 0.66), "no": (no, 0.36), "thanks": (thanks, 0.40),
+    "hooray": (hooray, 0.43), "hug": (hug, 0.50), "sorry": (sorry, 0.40), "good-night": (good_night, 0.54),
+}
+
+
 def _from(scene: Callable[[float], Pose], start: float) -> Callable[[float], Pose]:
     return lambda t: scene((t + start) % 1)
 
 
-REACTIONS = {
-    "hello": _from(hello, 0.22), "yes": _from(yes, 0.66), "no": _from(no, 0.36),
-    "thanks": _from(thanks, 0.40), "hooray": _from(hooray, 0.43), "hug": _from(hug, 0.50),
-    "sorry": _from(sorry, 0.40), "good-night": _from(good_night, 0.54),
-}
+REACTIONS = {name: _from(*written) for name, written in STARTS.items()}
