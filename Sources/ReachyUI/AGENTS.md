@@ -651,6 +651,9 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
 - **On the Robot tab the face is in the Link row, and not in the power row.**
   The power row gives its place to a spinner while the robot wakes up,
   which is the moment that the face has the most to say.
+  Beside the face a long state goes under the title (`RobotLinkRow`):
+  the German title broke inside its one word.
+  The round trip keeps the room of three digits, or a row that just fits changes its layout at each poll.
 - **On the gate it is in the "Searching…" row and always `searching`.**
   The phase walks `idle → handshaking → idle` every 10 s, so a pose that followed it would start again on that beat.
 - **At the end of the first run it jumps only for a robot that is awake**, because the reader can skip that step.

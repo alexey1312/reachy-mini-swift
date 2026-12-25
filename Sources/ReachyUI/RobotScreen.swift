@@ -152,21 +152,6 @@ struct RobotScreen: View {
         }
     }
 
-    /// How long the robot took to answer its last status poll.
-    ///
-    /// In the Link row because the five tabs each carry their own bar and there is no
-    /// persistent header to put it in. Absent rather than dashed when there is no
-    /// figure: the branch above already says "unreachable" in words.
-    @ViewBuilder
-    private var roundTrip: some View {
-        if let duration = session.lastRoundTrip {
-            Text(verbatim: HealthFormat.milliseconds(duration))
-                .font(Typography.status)
-                .monospacedDigit()
-                .foregroundStyle(HealthLevel.roundTrip(duration).tone.style)
-        }
-    }
-
     /// Which kind of robot answered — and the one positive statement about it
     /// anywhere in the app.
     ///
@@ -198,29 +183,7 @@ struct RobotScreen: View {
     /// the name, the model and a version number before the one line that said.
     private var statusSection: some View {
         Section(.reachy("Status")) {
-            HStack {
-                RobotStatusFace(session: session, conversation: conversation)
-                Text(.reachy("Link"))
-                Spacer()
-                if case .unreachable = session.phase {
-                    Label(.reachy("Unreachable — reconnecting…"), systemImage: "wifi.exclamationmark")
-                        .foregroundStyle(Tone.warning.style)
-                } else if !session.isBackendRunning {
-                    // Reachable but not drivable: claiming a green "Connected" here
-                    // is what sent users looking for a network problem they don't have.
-                    Label(.reachy("Motors and camera off"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Tone.warning.style)
-                } else {
-                    Label(.reachy("Connected"), systemImage: "checkmark.circle")
-                        .foregroundStyle(Tone.success.style)
-                    roundTrip
-                }
-            }
-            // The state is the row's value, not its label. Left to the row, its glyph
-            // took the row's icon column, 18 pt from the word, and the separator
-            // started under the word instead of at the row's inset.
-            .labelStyle(.reachyInline)
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            RobotLinkRow(session: session, conversation: conversation)
             if let status = session.lastStatus {
                 LabeledContent(
                     .reachy("Software"),
