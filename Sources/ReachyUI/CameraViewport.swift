@@ -201,6 +201,8 @@ struct CameraMicButton: View {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .foregroundStyle(tint)
+                .contentTransition(.symbolEffect(.replace))
+                .animation(Motion.stateChange, value: symbol)
         }
         .buttonStyle(ViewportControlButtonStyle())
         .help(Text(title))

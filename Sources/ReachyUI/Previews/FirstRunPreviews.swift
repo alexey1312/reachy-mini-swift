@@ -185,3 +185,8 @@ import SwiftUI
 #Preview("First run — done") {
     PreviewScene.firstRun(.preview(session: PreviewScene.firstRunSession(awake: true), step: .done))
 }
+
+// The reader skipped the step that wakes the robot, so the face claims nothing.
+#Preview("First run — done, robot asleep") {
+    PreviewScene.firstRun(.preview(session: PreviewScene.firstRunSession(), step: .done))
+}

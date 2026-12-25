@@ -54,7 +54,7 @@ struct MovesScreen: View {
             if !model.isContentLoading {
                 Section {
                     if model.moves.isEmpty {
-                        ContentUnavailableView(.reachy("No moves"), systemImage: "figure.dance")
+                        EmptyListView(.reachy("No moves"))
                             .listRowBackground(Color.clear)
                     } else {
                         ForEach(model.moves, id: \.self) { move in

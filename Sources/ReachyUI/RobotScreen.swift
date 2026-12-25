@@ -199,6 +199,7 @@ struct RobotScreen: View {
     private var statusSection: some View {
         Section(.reachy("Status")) {
             HStack {
+                RobotStatusFace(session: session, conversation: conversation)
                 Text(.reachy("Link"))
                 Spacer()
                 if case .unreachable = session.phase {
@@ -305,27 +306,23 @@ struct RobotScreen: View {
     /// The state in words on the left, the way out of it on the right. A stopped
     /// backend and a sleeping robot both wake: `wake()` starts the motors and
     /// camera first where they are off.
-    @ViewBuilder
     private var powerRow: some View {
-        if !session.isBackendRunning {
-            LabeledContent {
-                Button(.reachy("Wake up")) { Task { await session.wake() } }
-            } label: {
-                Label(.reachy("Motors and camera off"), systemImage: "moon.zzz")
+        let isUp = session.isBackendRunning && session.isAwake
+        return LabeledContent {
+            Button(isUp ? .reachy("Go to sleep") : .reachy("Wake up")) {
+                Task { await isUp ? session.sleep() : session.wake() }
             }
-        } else if session.isAwake {
-            LabeledContent {
-                Button(.reachy("Go to sleep")) { Task { await session.sleep() } }
-            } label: {
-                Label(.reachy("Awake"), systemImage: "sun.max")
-            }
-        } else {
-            LabeledContent {
-                Button(.reachy("Wake up")) { Task { await session.wake() } }
-            } label: {
-                Label(.reachy("Asleep"), systemImage: "moon.zzz")
-            }
+        } label: {
+            // One label for the three states, so the symbol has something to change from.
+            Label(powerTitle, systemImage: isUp ? "sun.max" : "moon.zzz")
+                .contentTransition(.symbolEffect(.replace))
+                .animation(Motion.stateChange, value: isUp)
         }
+    }
+
+    private var powerTitle: LocalizedStringResource {
+        guard session.isBackendRunning else { return .reachy("Motors and camera off") }
+        return session.isAwake ? .reachy("Awake") : .reachy("Asleep")
     }
 
     /// Says what "off" means here, because the word covers three different things on

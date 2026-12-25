@@ -25,7 +25,7 @@ struct EmotionWheelScreen: View {
             }
             if let grouping = model.grouping {
                 if grouping.isEmpty {
-                    ContentUnavailableView(.reachy("No moves"), systemImage: "face.smiling")
+                    EmptyListView(.reachy("No moves"))
                         .listRowBackground(Color.clear)
                 } else {
                     wheelSection(grouping)
@@ -65,7 +65,8 @@ struct EmotionWheelScreen: View {
             EmotionWheel(
                 grouping: grouping,
                 isEnabled: model.playsAreEnabled(session),
-                lastPlayed: model.lastPlayed
+                lastPlayed: model.lastPlayed,
+                playing: EmotionCatalogue.cell(playing: session.currentMove)
             ) { cell in
                 Task { await model.play(cell, session: session) }
             }

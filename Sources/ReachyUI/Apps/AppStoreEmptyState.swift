@@ -38,17 +38,12 @@ struct AppStoreEmptyState: View {
         } else {
             switch model.shownSection {
             case .installed:
-                ContentUnavailableView(
+                EmptyListView(
                     .reachy("No apps installed"),
-                    systemImage: "square.stack.3d.up.slash",
-                    description: Text(.reachy("Browse Discover to install one from Hugging Face."))
+                    description: .reachy("Browse Discover to install one from Hugging Face.")
                 )
             case .discover:
-                ContentUnavailableView(
-                    .reachy("Nothing to show"),
-                    systemImage: "square.stack.3d.up.slash",
-                    description: Text(discoverDescription)
-                )
+                EmptyListView(.reachy("Nothing to show"), description: discoverDescription)
             }
         }
     }

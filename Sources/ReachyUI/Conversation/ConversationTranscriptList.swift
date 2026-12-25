@@ -16,6 +16,7 @@ struct ConversationTranscriptList: View {
 
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var isAtBottom = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
@@ -25,8 +26,11 @@ struct ConversationTranscriptList: View {
                 }
                 ForEach(entries) { entry in
                     TranscriptRow(entry: entry)
+                        .transition(arrival)
                 }
             }
+            // On the newest row alone: a row whose words are corrected does not move.
+            .animation(Motion.stateChange, value: entries.last?.id)
             .padding(.horizontal, Space.lg)
             .padding(.vertical, Space.md)
         }
@@ -52,6 +56,10 @@ struct ConversationTranscriptList: View {
                 jumpToLatest
             }
         }
+    }
+
+    private var arrival: AnyTransition {
+        reduceMotion ? .opacity : .offset(y: Metrics.arrivalOffset).combined(with: .opacity)
     }
 
     /// Said once, above the record, rather than repeated on every row.
@@ -81,6 +89,8 @@ struct ConversationTranscriptList: View {
         /// Half a row of slack. Without it the button flickers on and off as the tail
         /// settles after an insertion.
         static let bottomTolerance: CGFloat = 24
+        /// How far below its place a new row starts.
+        static let arrivalOffset: CGFloat = 8
     }
 }
 

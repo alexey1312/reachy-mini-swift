@@ -648,6 +648,19 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
   **That is why the title of this screen is inline.**
   A large title is drawn under the content, and a surface up to the top edge covers it:
   the title was gone from 17 captures at the first attempt.
+- **On the Robot tab the face is in the Link row, and not in the power row.**
+  The power row gives its place to a spinner while the robot wakes up,
+  which is the moment that the face has the most to say.
+- **On the gate it is in the "Searching…" row and always `searching`.**
+  The phase walks `idle → handshaking → idle` every 10 s, so a pose that followed it would start again on that beat.
+- **At the end of the first run it jumps only for a robot that is awake**, because the reader can skip that step.
+- **An empty list with nothing wrong is `EmptyListView`**, with the face.
+  A failure, a filter, a search and a relay limit keep `ContentUnavailableView` and a symbol,
+  because a calm face there says that all is well.
+- **The emotion wheel lights a sector only for a move that has a name and is in the emotions dataset**
+  (`EmotionCatalogue.cell(playing:)`).
+  The robot does not name a move that another client started, so nothing lights for it.
+  The preview named the dances library until the light came, and lit nothing.
 
 ## The joystick's rotation zone
 

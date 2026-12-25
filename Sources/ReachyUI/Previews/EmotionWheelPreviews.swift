@@ -20,10 +20,11 @@ extension PreviewScene {
     PreviewScene.emotionWheel()
 }
 
-// A move asked for: its name in the centre, and the strip the Moves screen shows.
+// A move that plays: its sector lit, its name in the centre, and the strip the Moves
+// screen shows.
 #Preview("Emotions — playing") {
     PreviewScene.emotionWheel(
-        .preview(moveActivity: .playing(.preview(move: "cheerful1"))),
+        .preview(moveActivity: .playing(.preview(move: "cheerful1", dataset: EmotionCatalogue.dataset))),
         model: .preview(lastPlayed: "cheerful1")
     )
 }

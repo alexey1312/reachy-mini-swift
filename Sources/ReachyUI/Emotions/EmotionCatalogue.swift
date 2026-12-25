@@ -1,5 +1,6 @@
 import Foundation
 import ReachyDesign
+import ReachyKit
 
 /// One of the eight families on the emotion wheel, in the wheel's order.
 enum EmotionFamily: Int, CaseIterable, Hashable, Sendable {
@@ -129,6 +130,13 @@ enum EmotionCatalogue {
         var isEmpty: Bool {
             cells.isEmpty && gestures.isEmpty
         }
+    }
+
+    /// The sector of the move that plays. Nil for a gesture, for a move of another library,
+    /// and for a move that this app did not start, which the robot does not name.
+    static func cell(playing playback: RobotSession.MovePlayback?) -> EmotionCell? {
+        guard let identity = playback?.identity, identity.dataset == dataset else { return nil }
+        return cell(for: identity.move)
     }
 
     static func group(_ moves: [String]) -> Grouping {
