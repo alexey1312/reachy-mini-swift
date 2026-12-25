@@ -651,7 +651,7 @@ Read the relationship with
 and list the images that run the pinned Xcode with `GET /v1/ciXcodeVersions/<id>/macOsVersions`.
 The fix is a PATCH of `macOsVersion`, and its body must carry both start conditions, because the PATCH replaces them.
 Read the workflow back afterwards.
-Since 2026-11-26 the workflow runs Xcode 27.1 on macOS Golden Gate 27.2.1.
+Since 2026-12-25 the workflow runs Xcode 27.3 on macOS Golden Gate 27.3.1.
 
 **`TUIST_CACHE_ENABLED=false` is exported before generating**, because
 `Apps/Tuist.swift` reads it at generation time and defaults it to true. The Xcode
