@@ -12,7 +12,7 @@ import SwiftUI
 /// rather than crediting the artwork and stopping.
 ///
 /// The eight reactions are this project's own drawing, so the credit names the
-/// costumed stickers alone.
+/// sixteen characters alone.
 ///
 /// Section 6 grants no trademark rights, so the marks are acknowledged as Pollen's and
 /// the app says plainly that it is not theirs. That is a separate question from
@@ -35,7 +35,7 @@ struct AcknowledgementsSection: View {
             Text(
                 .reachy(
                     // swiftlint:disable:next line_length
-                    "Artwork of the costumed stickers: “Reachies” by Pollen Robotics, used under the Apache License 2.0 and modified — resized and animated for Messages. The stickers without a costume are drawn for this app. Reachy and Reachy Mini are trademarks of Pollen Robotics; this app is unofficial."
+                    "Artwork of the sixteen sticker characters: “Reachies” by Pollen Robotics, used under the Apache License 2.0 and modified — resized and animated for Messages. The other stickers are drawn for this app. Reachy and Reachy Mini are trademarks of Pollen Robotics; this app is unofficial."
                 )
             )
         }
