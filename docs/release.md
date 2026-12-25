@@ -75,7 +75,8 @@ here.
 ## Each release
 
 1. Bump `MARKETING_VERSION` in `Apps/Project.swift` (bare semver, e.g. `0.2.0`)
-   and land it on `main`. Build numbers are the commit count — nothing to bump,
+   and land it on `main` together with `version` in `docs/_data/site.json`:
+   CI compares the two (`.claude/skills/hey-reachy-site`). Build numbers are the commit count — nothing to bump,
    but release from a full clone (see “The build number”).
 2. Tag and push; the tag triggers the GitHub release with git-cliff notes:
 

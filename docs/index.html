@@ -4,72 +4,52 @@ title: An unofficial app for Reachy Mini
 ---
 
 <section class="hero">
-  <div class="hero-inner">
-    <img class="hero-icon" src="media/icon.png" width="128" height="128" alt="Hey Reachy app icon" />
+  <div class="intro">
     <h1>Hey Reachy</h1>
-    <p class="hero-badge">
-      <a href="#not-official">Unofficial — not affiliated with Pollen Robotics or Hugging Face</a>
+    <p class="lead">
+      Drive, watch and talk to your Reachy Mini from iPhone, iPad, Mac, Apple TV and Apple Vision Pro. The app talks to
+      the robot on your own network, and you need no account.
     </p>
-    <p class="lede">
-      Joystick teleop, the robot's camera and two-way audio, a live 3D twin, recorded moves, a soundboard and the
-      robot app store — for the Reachy Mini on your desk, straight over your own network with no account to create.
-      Wireless, Lite, or no robot at all: the app carries a simulator of its own.
+    <p class="actions">
+      <a class="button" href="https://apps.apple.com/app/hey-reachy/id6799644194">Download on the App Store</a>
+      <a class="button second" href="https://testflight.apple.com/join/CGjefT9a">Join the beta on TestFlight</a>
     </p>
-    <p class="cta-row">
-      <a class="cta" href="https://apps.apple.com/app/hey-reachy/id6799644194">Download on the App Store</a>
-      <a class="cta cta-secondary" href="https://testflight.apple.com/join/CGjefT9a">Public beta on TestFlight</a>
-      <a class="cta cta-secondary" href="https://github.com/alexey1312/reachy-mini-swift/releases">
-        Notarized Mac build
-      </a>
+    <p class="unofficial">
+      Free and open source. <a href="#not-official">Unofficial: not affiliated with Pollen Robotics or Hugging Face.</a>
     </p>
-    <p class="hero-meta">One native app for iPhone, iPad and Mac · iOS 18 or macOS 15 · free and open source</p>
+  </div>
+  <div class="stage">
+    {% include robot.svg %}
+    <button class="power" type="button">Go to sleep</button>
+    <div
+      class="pad"
+      role="group"
+      tabindex="0"
+      aria-label="Joystick for the robot on this page. Drag it or use the arrow keys to turn the head."
+    >
+      <span class="knob"></span>
+    </div>
+  </div>
+  <script src="assets/robot.js"></script>
+</section>
+
+<section class="official" id="not-official">
+  <h2>Not Pollen's own app</h2>
+  <div>
+    <p>
+      Pollen Robotics publishes an official app for iPhone and Android, and calls it the main way to use the robot. It
+      reaches the robot through the Hugging Face relay, with a Hugging Face account. If you want that app, get
+      <a href="https://apps.apple.com/app/id6766823749">Reachy Mini on the App Store</a>.
+    </p>
+    <p>
+      Hey Reachy is a different app by an independent developer. It is not affiliated with, endorsed by or supported by
+      Pollen Robotics or Hugging Face.
+    </p>
   </div>
 </section>
 
-<section class="wrap positioning" id="not-official">
-  <h2>Not Pollen's own app</h2>
-  <p>
-    Pollen Robotics publishes an official app for Reachy Mini on iPhone and Android, and calls it the main way to use
-    the robot. It reaches the robot through the Hugging Face relay, signed in with a Hugging Face account. If that is
-    the app you were looking for, it is
-    <a href="https://apps.apple.com/app/id6766823749">Reachy Mini on the App Store</a>.
-  </p>
-  <p>
-    Hey Reachy is a different app, written by an independent developer, and it is not affiliated with, endorsed by or
-    supported by Pollen Robotics or Hugging Face. It is built in Swift for Apple's platforms, and this is where it
-    differs:
-  </p>
-  <ul class="points">
-    <li>
-      <strong>Native on iPhone, iPad and Mac.</strong> On a Mac it is a Mac app in its own right, with a menu bar
-      item, widgets in Notification Center, and a way to the robot software running on that computer.
-    </li>
-    <li>
-      <strong>Your own network, with no account.</strong> It finds the robot over Bonjour or at an address you type and
-      talks to its daemon directly. A Hugging Face sign-in is optional: it is for installing robot apps, and for the
-      relay, which Hey Reachy uses too — to reach your robots from outside their network.
-    </li>
-    <li>
-      <strong>A simulator inside the app.</strong> No robot, no network and nothing to install, on every platform.
-    </li>
-    <li>
-      <strong>Teleop, camera and a 3D twin.</strong> A joystick for the head, the antennas and the body, the robot's
-      camera with two-way audio, and a RealityKit model of the robot that mirrors it as it moves.
-    </li>
-    <li>
-      <strong>Diagnostics and files.</strong> The control loop and the robot's processor, memory and temperature
-      charted live, the daemon's own log, recovery over Bluetooth, and an SFTP browser for its filesystem.
-    </li>
-    <li>
-      <strong>Widgets, Siri and Control Center.</strong> Widgets for the robot's status and its apps; wake, sleep,
-      moves, apps and sounds from Siri and Shortcuts, and from Control Center on iPhone and iPad.
-    </li>
-  </ul>
-</section>
-
-<section class="wrap demo" id="demo">
+<section class="demo" id="demo">
   <video
-    class="demo-video"
     src="media/demo.mp4"
     poster="media/demo-poster.jpg"
     width="720"
@@ -77,270 +57,277 @@ title: An unofficial app for Reachy Mini
     controls
     playsinline
     preload="none"
+    aria-label="A Reachy Mini Wireless moves on a desk while its 3D twin follows on an iPad"
   ></video>
-  <p class="demo-caption">One minute with a Reachy Mini Wireless on a desk, recorded from an iPad.</p>
+  <div>
+    <h2>One minute with a real robot</h2>
+    <p>
+      This is a Reachy Mini Wireless on a desk, recorded with an iPad. The model on the screen comes from the robot's own
+      description, and it moves when the robot moves.
+    </p>
+    <dl>
+      <div>
+        <dt>At home</dt>
+        <dd>
+          The app finds the robot on your network, or you type its address. It knows a robot by its hardware ID, so a new
+          address is not a new robot.
+        </dd>
+      </div>
+      <div>
+        <dt>Away from home</dt>
+        <dd>
+          Sign in to Hugging Face to reach your robot through its relay. You keep the joystick, the camera and the 3D
+          model. The robot's port stays closed to the internet.
+        </dd>
+      </div>
+      <div>
+        <dt>Without a robot</dt>
+        <dd>
+          Open Developer on the Connect screen and choose <em>Start the simulator</em>. The app carries a robot that
+          moves in the same way. It has no camera, no app store and no Wi-Fi.
+        </dd>
+      </div>
+    </dl>
+  </div>
 </section>
 
-<section class="band band-notice">
-  <div class="wrap">
-    <h2>Which robots it talks to</h2>
+<div class="features" id="features">
+  <section class="feature">
+    <div class="words">
+      <h2>Turn your head, and Reachy turns too</h2>
+      <p>
+        AirPods that track your head can steer the robot's head. Apple Vision Pro does it by itself. You can also use the
+        joystick on the screen or a game controller.
+      </p>
+      <p>
+        The robot's camera and two-way audio stay open while you drive, so you can speak through its speaker. Reachy can
+        also follow a face without you.
+      </p>
+    </div>
+    <div class="cutout">
+      <picture>
+        <source srcset="media/app/drive-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/drive.png" width="780" height="1200" loading="lazy" decoding="async" alt="The Controller screen: a round joystick, and the switch Follow my head with the angles from the earbuds." />
+      </picture>
+    </div>
+  </section>
+
+  <section class="feature flip talk">
+    <div class="words">
+      <h2>Have a conversation</h2>
+      <p>
+        One tap starts Pollen's conversation app on the robot, and you read along on your device. You can also type a
+        line. Choose the voice, the language, and what Reachy can remember.
+      </p>
+      <p>
+        Write a personality of your own. With a Hugging Face sign-in, the app can also generate one with an avatar, and
+        it asks you before it sends your idea.
+      </p>
+    </div>
+    <div class="cutout sheet">
+      <picture>
+        <source srcset="media/app/talk-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/talk.png" width="780" height="790" loading="lazy" decoding="async" alt="A conversation. You: Can you look to your left? Reachy: Turning now. There is a bookshelf and a very full mug." />
+      </picture>
+    </div>
+    <div class="cutout">
+      <picture>
+        <source srcset="media/app/persona-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/persona.png" width="780" height="1040" loading="lazy" decoding="async" alt="The list of personalities: Garden Guide, Quiz Host, Default and Noir Detective." />
+      </picture>
+    </div>
+  </section>
+
+  <section class="feature wheel">
+    <div class="cutout">
+      <picture>
+        <source srcset="media/app/feel-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/feel.png" width="780" height="690" loading="lazy" decoding="async" alt="The wheel of emotions: joy, trust, fear, surprise, sadness, disgust, anger and curiosity." />
+      </picture>
+    </div>
+    <div class="words">
+      <h2>Tap a feeling</h2>
+      <p>
+        Each part of the wheel plays an emotion from Pollen's library. The dances are there too, and you can ask Siri for
+        a move by its name.
+      </p>
+      <p>
+        Record your own moves with the joystick and play them again. The soundboard plays your audio files on the robot's
+        speaker.
+      </p>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="words">
+      <h2>Give the robot new apps</h2>
+      <p>
+        Find robot apps on Hugging Face, then install, update and remove them. Pin the ones you use most. If the robot
+        sleeps, it wakes up before an app starts.
+      </p>
+      <p>To install an app, you sign in to Hugging Face.</p>
+    </div>
+    <div class="cutout">
+      <picture>
+        <source srcset="media/app/apps-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/apps.png" width="780" height="1060" loading="lazy" decoding="async" alt="The catalogue of robot apps, with sample entries." />
+      </picture>
+    </div>
+  </section>
+
+  <section class="feature flip">
+    <div class="words">
+      <h2>See why it does not move</h2>
+      <p>
+        The charts show the robot's control loop, processor, memory and temperature as they change. When something is
+        wrong, these tools help:
+      </p>
+      <dl>
+        <div><dt>Log</dt><dd>The robot's own log, line by line, with search and export.</dd></div>
+        <div><dt>Files</dt><dd>A browser for the files on the robot.</dd></div>
+        <div><dt>Bluetooth</dt><dd>Wi-Fi setup for a new robot, and a way back to one that lost the network.</dd></div>
+      </dl>
+    </div>
+    <div class="cutout">
+      <picture>
+        <source srcset="media/app/state-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="media/app/state.png" width="780" height="1430" loading="lazy" decoding="async" alt="The State screen: a control loop at 49.6 hertz, with the processor, memory and temperature." />
+      </picture>
+    </div>
+  </section>
+</div>
+
+<section class="devices" id="devices">
+  <h2>One app, on the device that is near you</h2>
+  <dl>
+    <div>
+      <dt>iPhone and iPad</dt>
+      <dd>
+        Every function, with widgets for the Home Screen, the Lock Screen and StandBy. Control Center and the Action
+        button can wake the robot, play a move or stop an app.
+      </dd>
+    </div>
+    <div>
+      <dt>Mac</dt>
+      <dd>A Mac app with the robot in the menu bar, and a way to the robot software that runs on that Mac.</dd>
+    </div>
+    <div>
+      <dt>Apple Vision Pro</dt>
+      <dd>The headset steers the robot's head with yours, and the robot's camera is in a window in front of you.</dd>
+    </div>
+    <div>
+      <dt>Apple TV</dt>
+      <dd>
+        A smaller app: wake the robot and drive it with a game controller or the Siri Remote. It reaches robots on your
+        own network only.
+      </dd>
+    </div>
+    <div>
+      <dt>Siri and Shortcuts</dt>
+      <dd>Wake Reachy, start an app, play a move, or ask if the robot is awake. You can name the robot you mean.</dd>
+    </div>
+  </dl>
+  <div class="stickers">
+    <ul aria-label="Six of the sixteen stickers">
+      <li><img src="media/stickers/astronaut.png" width="256" height="256" loading="lazy" decoding="async" alt="Astronaut" /></li>
+      <li><img src="media/stickers/cooking-chief.png" width="256" height="256" loading="lazy" decoding="async" alt="Cook" /></li>
+      <li><img src="media/stickers/captain.png" width="256" height="256" loading="lazy" decoding="async" alt="Captain" /></li>
+      <li><img src="media/stickers/hacker.png" width="256" height="256" loading="lazy" decoding="async" alt="Hacker" /></li>
+      <li><img src="media/stickers/cowboy.png" width="256" height="256" loading="lazy" decoding="async" alt="Cowboy" /></li>
+      <li><img src="media/stickers/student.png" width="256" height="256" loading="lazy" decoding="async" alt="Student" /></li>
+    </ul>
     <p>
-      A <a href="https://www.pollen-robotics.com">Reachy Mini Wireless</a> on your network is what Hey Reachy is for:
-      its daemon runs on the robot itself, and every feature here is behind a live session with it. A
-      <strong>Lite</strong> robot — the one plugged into a computer — connects to the same app, minus the few things
-      that belong to that computer rather than to the robot: its Wi-Fi, its software updates and its caches. Pollen
-      has not reworked the daemon for Lite yet, so expect that half to keep moving.
-    </p>
-    <p>
-      <strong>And you can look around without a robot at all.</strong> <em>Start the simulator</em>, under Developer
-      on the Connect screen, opens a session with a robot the app carries with it — the robot's own shape, moved by
-      the same maths, on iPhone, iPad and Mac, with nothing to install. It has no camera, no app store and no Wi-Fi,
-      because those belong to a machine that is not there. There is still no account to create.
+      Sixteen animated stickers come with the app for Messages and FaceTime. The characters are artwork by Pollen Robotics,
+      under the Apache 2.0 licence, and the animation is ours.
     </p>
   </div>
 </section>
 
-<section class="wrap" id="features">
-  <h2>What it does</h2>
-  <ul class="cards">
-    <li>
-      <h3>Connect and discover</h3>
-      <p>
-        Bonjour discovery, typed addresses, IPv6 and automatic reconnect. Robots are identified by hardware id, never
-        by IP — the same robot at a new address is still the same robot.
-      </p>
-    </li>
-    <li>
-      <h3>A robot that is not there</h3>
-      <p>
-        A simulator inside the app, on every platform, with no daemon and nothing to install. The joystick moves it
-        and the 3D model follows exactly as it would over the network — because it is the same code either side of
-        the wire.
-      </p>
-    </li>
-    <li>
-      <h3>Live control</h3>
-      <p>
-        Joystick teleop of the 6-DoF head, the antennas and body rotation, with the camera and two-way audio, so you
-        can talk through the robot's speaker.
-      </p>
-    </li>
-    <li>
-      <h3>3D viewer</h3>
-      <p>
-        A RealityKit scene built from the robot's own URDF and meshes, mirroring what the robot is doing in real time.
-      </p>
-    </li>
-    <li>
-      <h3>Moves</h3>
-      <p>
-        Browse and play the recorded moves the robot ships with, from the app or by asking Siri for one by name.
-        Record your own takes straight from the phone, then play them back.
-      </p>
-    </li>
-    <li>
-      <h3>Sounds</h3>
-      <p>
-        A soundboard for the robot's speaker. Add audio files on your device, send them across and play them with a
-        tap. The library is kept on the device, so a robot that restarts and loses its copy is given it again on the
-        next play.
-      </p>
-    </li>
-    <li>
-      <h3>Apps</h3>
-      <p>
-        Install, update and remove robot apps from Hugging Face Spaces, following each job as it runs. Filter and sort
-        the catalogue and pin the ones you use most. The robot wakes itself before an app starts and parks again when
-        it lets go.
-      </p>
-    </li>
-    <li>
-      <h3>State</h3>
-      <p>
-        The control loop's frequency, worst interval and error count charted live, beside the robot's own processor,
-        memory, temperature and uptime.
-      </p>
-    </li>
-    <li>
-      <h3>Files</h3>
-      <p>An SFTP browser for the robot's filesystem, so a log or a recording is one tap away.</p>
-    </li>
-    <li>
-      <h3>Bluetooth setup and recovery</h3>
-      <p>
-        Put a brand-new robot onto Wi-Fi over an encrypted Bluetooth channel, or bring back one that fell off the
-        network — raise the hotspot, restart the daemon, software reset.
-      </p>
-    </li>
-    <li>
-      <h3>Remote access</h3>
-      <p>
-        Reach your robots from outside their network through the Hugging Face relay, with teleop, the camera and the
-        3D twin. Commands travel on a brokered WebRTC data channel; the daemon's port is never exposed.
-      </p>
-    </li>
-  </ul>
+<section class="robots" id="robots">
+  <div>
+    <h2>Which robots it works with</h2>
+    <p>
+      <strong>Reachy Mini Wireless</strong> is the robot this app is made for. Its software runs on the robot itself.
+    </p>
+    <p>
+      <strong>Reachy Mini Lite</strong> connects through the computer that it is plugged into. Wi-Fi, updates and caches
+      belong to that computer, so the app does not show them. To reach a Lite from another device, start its software with
+      <code>--fastapi-host 0.0.0.0</code>.
+    </p>
+    <p>The robot needs software 1.9.0 or later. We tested the app with {{ site.data.site.robotSoftware }}.</p>
+  </div>
+  <div>
+    <h2>What still needs a real robot</h2>
+    <p>
+      We wrote some parts from the robot's source code and tested them with a simulator or with stand-ins, but not on a
+      real robot:
+    </p>
+    <ul>
+      <li>Wi-Fi setup and recovery over Bluetooth</li>
+      <li>the guided first wake-up of a new robot</li>
+      <li>all work with a Lite</li>
+      <li>the camera picture on Apple TV</li>
+      <li>head tracking with Apple Vision Pro</li>
+      <li>driving with a game controller</li>
+    </ul>
+    <p>
+      If you try one of these, <a href="https://github.com/alexey1312/reachy-mini-swift/issues">tell us what you see</a>.
+    </p>
+  </div>
 </section>
 
-<section class="band" id="screenshots">
-  <div class="wrap">
-    <h2>Screenshots</h2>
-    <ul class="shots">
-      <li>
-        <img
-          src="media/live.jpg"
-          width="1206"
-          height="2622"
-          loading="lazy"
-          decoding="async"
-          alt="Live tab: RealityKit model mirroring the robot from its own URDF"
-        />
-        <p>Live — the 3D twin, built from the robot's own URDF</p>
-      </li>
-      <li>
-        <img
-          src="media/moves.jpg"
-          width="1206"
-          height="2622"
-          loading="lazy"
-          decoding="async"
-          alt="Moves tab with the floating 3D viewport"
-        />
-        <p>Moves — recorded takes, with the viewport floating over them</p>
-      </li>
-      <li>
-        <img
-          src="media/store.jpg"
-          width="1206"
-          height="2622"
-          loading="lazy"
-          decoding="async"
-          alt="App store: discovering robot apps while the conversation app runs in the dock"
-        />
-        <p>Apps — the catalogue, with the running app in the dock</p>
-      </li>
-      <li>
-        <img
-          src="media/robot.jpg"
-          width="1206"
-          height="2622"
-          loading="lazy"
-          decoding="async"
-          alt="Robot tab: connected over the LAN, wake, sleep and power off"
-        />
-        <p>Robot — connected over the LAN: wake, sleep and power off</p>
-      </li>
+<section class="robots">
+  <div>
+    <h2>We collect nothing</h2>
+    <p>
+      We have no server. The app has no analytics, no advertisements and no account with the developer. It talks to your
+      robot and, if you sign in, to Hugging Face. When you generate a personality, your idea goes to a public service of
+      Pollen Robotics.
+    </p>
+    <p><a href="privacy.html">Read the privacy policy</a></p>
+  </div>
+  <div>
+    <h2>Keep the robot on a private network</h2>
+    <p>
+      The robot's software has <strong>no password and no encryption</strong> of its own. Use the app on a network that you
+      trust, or on the robot's own access point. Never open the robot's port to the internet.
+    </p>
+    <p>
+      <a
+        href="https://github.com/alexey1312/reachy-mini-swift/blob/main/docs/adr/0001-daemon-compatibility-and-lan-security.md"
+        >Read why</a
+      >
+    </p>
+  </div>
+</section>
+
+<section class="developers" id="developers">
+  <h2>Build on it</h2>
+  <div>
+    <p>
+      The source code is open under Apache 2.0, in public Swift packages. To talk to a robot you need only
+      <code>ReachyKit</code>, and it has no user interface.
+    </p>
+    <pre
+      tabindex="0"
+    ><code>.package(url: "https://github.com/alexey1312/reachy-mini-swift.git", branch: "main"),</code></pre>
+    <p>You can develop without hardware: the tests run against the simulator in the app or against Pollen's own software.</p>
+    <ul>
+      <li><a href="https://github.com/alexey1312/reachy-mini-swift">Source code</a></li>
+      <li><a href="https://github.com/alexey1312/reachy-mini-swift/tree/main/docs/adr">Design decisions</a></li>
+      <li><a href="https://github.com/alexey1312/reachy-mini-swift/issues">Issues</a></li>
     </ul>
   </div>
 </section>
 
-<section class="wrap">
-  <h2>At home on your devices</h2>
-  <ul class="cards cards-tight">
-    <li>
-      <h3>Widgets</h3>
-      <p>
-        Status and apps on the Home Screen, and the status one on the Lock Screen and in StandBy as well. Both reach a
-        Mac too.
-      </p>
-    </li>
-    <li>
-      <h3>Menu bar</h3>
-      <p>
-        On a Mac the robot sits in the menu bar: awake or asleep, one button to change it, and the installed apps
-        underneath.
-      </p>
-    </li>
-    <li>
-      <h3>Control Center</h3>
-      <p>
-        On iPhone and iPad: power, a move or an app you choose yourself, a sound, and a button for stopping whatever is
-        running — each one on the Lock Screen and the Action button too.
-      </p>
-    </li>
-    <li>
-      <h3>Siri and Shortcuts</h3>
-      <p>
-        Wake, sleep, power off, launch an app, play a move, or ask whether the robot is awake and what is running on
-        it — and each of those can name which robot it means, so two Reachys on one desk are told apart.
-      </p>
-    </li>
-    <li>
-      <h3>Six themes</h3>
-      <p>An accent colour and a matching app icon chosen as one decision, carried into the widgets too.</p>
-    </li>
-    <li>
-      <h3>Five languages</h3>
-      <p>English, German, Spanish, French and Russian.</p>
-    </li>
-  </ul>
-</section>
-
-<section class="band band-quiet">
-  <div class="wrap split">
-    <div>
-      <h2>Nothing is collected</h2>
-      <p>
-        There is no server on our side. The app talks to your robot on your own network and, if you choose to sign in,
-        to Hugging Face with your own account. No analytics, no crash-reporting SDK, no advertising, no account with
-        the developer.
-      </p>
-      <p><a class="more" href="privacy.html">Read the privacy policy</a></p>
-    </div>
-    <div class="warn">
-      <h2>A note on your network</h2>
-      <p>
-        The robot's daemon provides <strong>no authentication and no encryption</strong> of its own. Use Hey Reachy on
-        a trusted private network or on the robot's own access point — never through a port forward or a public
-        address.
-      </p>
-      <p>
-        <a
-          class="more"
-          href="https://github.com/alexey1312/reachy-mini-swift/blob/main/docs/adr/0001-daemon-compatibility-and-lan-security.md"
-        >
-          Why, in one page
-        </a>
-      </p>
-    </div>
-  </div>
-</section>
-
-<section class="wrap" id="developers">
-  <h2>For developers</h2>
+<section class="get" id="get">
+  <h2>Say hey</h2>
   <p>
-    Hey Reachy is Apache-2.0 and built on nine public Swift packages — transport and domain, WebRTC media, a
-    RealityKit scene, a robot simulator, the design tokens, the widget layer, SFTP, Hugging Face auth, and the UI
-    that composes them. <code>ReachyKit</code> is the only one a robot strictly needs, and the only one that pulls in
-    no UI framework.
+    One free download for all your devices. It needs iOS 18, macOS 15 on a Mac with Apple M1 or later, tvOS 26 or visionOS
+    26. The app speaks English, German, Spanish, French and Russian.
   </p>
-  <pre><code>.package(url: "https://github.com/alexey1312/reachy-mini-swift.git", branch: "main"),</code></pre>
-  <p>
-    The daemon's OpenAPI spec is committed in the repository, the whole suite runs against a MuJoCo simulator with no
-    hardware attached — or against the client's own, which needs no daemon either — and every SwiftUI preview is a
-    recorded snapshot test.
+  <p class="actions">
+    <a class="button" href="https://apps.apple.com/app/hey-reachy/id6799644194">Download on the App Store</a>
+    <a class="button second" href="https://testflight.apple.com/join/CGjefT9a">Join the beta on TestFlight</a>
   </p>
-  <p>
-    <a class="more" href="https://github.com/alexey1312/reachy-mini-swift">Source on GitHub</a> ·
-    <a class="more" href="https://github.com/alexey1312/reachy-mini-swift/tree/main/docs/adr">Design decisions</a> ·
-    <a class="more" href="https://github.com/alexey1312/reachy-mini-swift/issues">Issues</a>
-  </p>
-</section>
-
-<section class="band band-cta">
-  <div class="wrap">
-    <h2>Try it</h2>
-    <p>
-      iPhone, iPad and Mac are all on the App Store, under one purchase. The public TestFlight beta runs ahead of the
-      release, and installing it needs Apple's TestFlight app. The Mac also ships outside the App Store: every
-      release carries a notarized zip.
-    </p>
-    <p class="cta-row">
-      <a class="cta" href="https://apps.apple.com/app/hey-reachy/id6799644194">Download on the App Store</a>
-      <a class="cta cta-secondary" href="https://testflight.apple.com/join/CGjefT9a">Public beta on TestFlight</a>
-      <a class="cta cta-secondary" href="https://github.com/alexey1312/reachy-mini-swift/releases">
-        Notarized Mac build
-      </a>
-    </p>
-  </div>
 </section>

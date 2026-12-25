@@ -7,8 +7,8 @@
 # README and this site from the same blobs.
 title: Hey Reachy
 description: >-
-  An unofficial, native iPhone, iPad and Mac app for the Reachy Mini robots —
-  not affiliated with Pollen Robotics or Hugging Face.
+  An unofficial, native app for the Reachy Mini robots on iPhone, iPad, Mac, Apple TV and Apple Vision Pro.
+  Not affiliated with Pollen Robotics or Hugging Face.
 url: https://alexey1312.github.io
 baseurl: /reachy-mini-swift
 lang: en
@@ -17,6 +17,9 @@ lang: en
 plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
+
+# `_data/site.json` holds the versions that the pages name. `mise run site:check` compares it
+# with the app, and `.claude/skills/hey-reachy-site` says when to change it.
 
 # What the site is NOT. Directories rather than files on purpose: a new ADR or research
 # note is excluded the day it is written, with nothing to remember. This is a denylist,

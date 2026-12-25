@@ -75,6 +75,9 @@ Add new reference images explicitly.
 
 GitHub Pages publishes the top level of `docs/` from `main`.
 Check the exclusions before you add a page.
+After a new version, a release in the App Store, a new function or a new screen,
+update the site with the [site skill](.claude/skills/hey-reachy-site/SKILL.md).
+CI fails when the site does not agree with the app.
 Check the public support and privacy URLs before you submit metadata.
 Use the [release skill](.claude/skills/app-store-release/SKILL.md)
 for store operations.

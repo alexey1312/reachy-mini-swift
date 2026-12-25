@@ -19,10 +19,10 @@ fastest route is usually an issue rather than an email.
   camera, no app store and no Wi-Fi behind it. There is still no account to create.
 - **Daemon 1.9.0 or newer.** Newer 1.x daemons connect with a compatibility warning; older or different-major versions
   are refused before any command is sent.
-- **iOS 18 or macOS 15.** iPhone, iPad and Mac are all on the
-  [App Store](https://apps.apple.com/app/hey-reachy/id6799644194), under one purchase, and the Mac also ships as a
-  notarized zip on every [release](https://github.com/alexey1312/reachy-mini-swift/releases). One
-  [TestFlight link](https://testflight.apple.com/join/CGjefT9a) carries the public beta for all three.
+- **iOS 18, macOS 15, tvOS 26 or visionOS 26.** One free download from the
+  [App Store](https://apps.apple.com/app/hey-reachy/id6799644194) covers iPhone, iPad, Mac, Apple TV and Apple Vision Pro.
+  The Mac needs Apple M1 or later.
+  The [public beta](https://testflight.apple.com/join/CGjefT9a) is on TestFlight.
 
 ## Getting help
 
