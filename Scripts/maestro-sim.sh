@@ -10,6 +10,8 @@
 #                        There used to be a REACHY_SMOKE_SIM beside it with the same
 #                        default, which is why nothing ever broke: override one and the
 #                        slim step reconfigures one simulator while this tests another.
+#   REACHY_SNAPSHOT_OS   its runtime (default: 27.3), shared with them for the same reason.
+#                        A simulator of that name on another runtime is the fallback.
 #   REACHY_XCB_EXTRA   extra xcodebuild settings, as every other task honours
 set -euo pipefail
 exec 3>&1 1>&2
@@ -29,6 +31,7 @@ BUILD=1
 [ "${1:-}" = "--no-build" ] && BUILD=0
 
 SIM="${REACHY_SNAPSHOT_SIM:-iPhone 17 Pro}"
+SIM_OS="${REACHY_SNAPSHOT_OS:-27.3}"
 APP="Apps/DerivedData/Build/Products/Debug-iphonesimulator/ReachyMini.app"
 
 # `maestro --device` takes a UDID, and a simulator booted by name is the one thing
@@ -36,11 +39,13 @@ APP="Apps/DerivedData/Build/Products/Debug-iphonesimulator/ReachyMini.app"
 UDID="$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 groups = json.load(sys.stdin)["devices"]
-matches = [d for g in groups.values() for d in g if d["name"] == sys.argv[1]]
+name, os_version = sys.argv[1:]
+pinned = "iOS-" + os_version.replace(".", "-")
+matches = [(not runtime.endswith(pinned), d["udid"]) for runtime, g in groups.items() for d in g if d["name"] == name]
 if not matches:
-    sys.exit(f"no available simulator named {sys.argv[1]!r}")
-print(matches[0]["udid"])
-' "$SIM")"
+    sys.exit(f"no available simulator named {name!r}")
+print(min(matches)[1])
+' "$SIM" "$SIM_OS")"
 
 phase "resolve udid"
 
@@ -63,7 +68,7 @@ if [ "$BUILD" = "1" ]; then
     # would build arm64 and x86_64 both and double a compile that already dominates
     # this task.
     xcodebuild build -workspace Apps/ReachyMiniApps.xcworkspace -scheme ReachyMini \
-        -destination "platform=iOS Simulator,name=${SIM}" \
+        -destination "id=${UDID}" \
         -derivedDataPath Apps/DerivedData \
         CODE_SIGNING_ALLOWED=NO \
         -skipPackagePluginValidation -skipMacroValidation \

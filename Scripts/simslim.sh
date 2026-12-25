@@ -20,7 +20,7 @@ PROFILE_DIR=Scripts/simslim
 # default reads as working right up until somebody overrides it, and then this slims one
 # simulator while the flows run on another.
 device_name="${REACHY_SNAPSHOT_SIM:-iPhone 17 Pro}"
-device_os="${REACHY_SNAPSHOT_OS:-27.0}"
+device_os="${REACHY_SNAPSHOT_OS:-27.3}"
 device_udid=""
 # One default for every machine, deliberately — including a runner. The only CI that slims a
 # simulator here is a self-hosted one, which is somebody's Mac, and flipping the same device

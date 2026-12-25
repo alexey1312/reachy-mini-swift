@@ -1661,7 +1661,7 @@ so a layout that waits for an inset to clear it waits for ever.
   `LiveUnavailableView`, `AppsUnavailableView`, `MovesUnavailableView` and `contentLoading`.
   Lists, forms and readable pages do not: continuous scrolling content flows across a fold
   (_Strike a pose with adaptive layouts on iPhone Duo_, 3:45).
-- **No reference covers any of it.** The suite renders on iOS 27.0, where the reader does nothing,
+- **No reference covers any of it.** The suite renders on an iPhone 17 Pro, which has no fold,
   so the insets are zero in every capture and adopting them moved no reference.
   `FoldInsetsTests` holds the arithmetic; the poses are a simulator check.
 

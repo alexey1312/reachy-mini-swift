@@ -79,16 +79,21 @@ swift.org toolchain, where the swap now buys a legible error instead of the 401 
 does nothing and `swift build` sees the 27 SDK, measured at 32 s for the whole package. The
 `macos-*` family cannot host Xcode 27 at all — `macos-26` tops out at 26.6 — so the old two-image split is gone, and
 with it the reason 26.4.1 was pinned (`actool` failing `CompileAssetCatalogVariant` for the macOS variant of an Icon
-Composer `.icon` on 26.2). `xcode-27` went generally available on 2026-10-15 and carries Xcode 27.0, 27.1 and a 27.2
-release candidate, iOS 27.0 with the `iPhone 18` line, and iOS 27.1 with `iPhone Duo` alone (README of 2026-10-23); the
-label is standard rather than `-xlarge`, so the five slots are unchanged.
-**Every job builds with `/Applications/Xcode_27.1.app`, and that is what iPhone Duo needs.**
+Composer `.icon` on 26.2). `xcode-27` went generally available on 2026-10-15.
+Image 20261216.0451 carries Xcode 27.0 to 27.3, with 27.1 as the default,
+and the simulators of iOS 27.0, 27.1 (`iPhone Duo` alone) and 27.2, and none of iOS 27.3.
+The label is standard rather than `-xlarge`, so the five slots are unchanged.
+**Every job builds with `/Applications/Xcode_27.3.app`, and 27.1 is the oldest that iPhone Duo accepts.**
 The linked SDK alone decides what the Duo gives the app: 27.0 boxes it beside the status bar with horizontal bars,
-27.1 makes it edge to edge with vertical bars, and no Info.plist key chooses.
+27.1 and later make it edge to edge with vertical bars, and no Info.plist key chooses.
 The Duo APIs (hinge, reserved regions, `toolbarVerticalEdge`) are absent from the 27.0 SDK as well.
 Name the minor version in the path: the image's `Xcode.app` follows whichever Xcode is the default.
-Only the **iOS** SDK is 27.1 in that Xcode — macOS, tvOS and visionOS are 27.0 —
-so a 27.1 API in shared code needs `#if os(iOS)` as well as `if #available(iOS 27.1, *)`.
+Every SDK in Xcode 27.3 is 27.3.
+In Xcode 27.1 only the iOS one was 27.1, so the 27.1 APIs in shared code have `#if os(iOS)`
+as well as `if #available(iOS 27.1, *)`, and Xcode Cloud builds with that Xcode until its workflow is changed.
+**The smoke job runs on iOS 27.2** (`REACHY_SNAPSHOT_OS` in `ci.yml`), because the image has no 27.3 simulator.
+Two runtimes there have an `iPhone 18 Pro`,
+so `maestro-sim.sh` reads the variable too and takes the device that `simslim.sh` slimmed.
 `require_duo_sdk` in `Scripts/release-env.sh` refuses an older iOS SDK in `release-ios.sh` and in Xcode Cloud's
 `ci_post_clone.sh`, because an archive from Xcode 27.0 builds green and ships the boxed app;
 Xcode Cloud's Xcode version is a workflow setting in App Store Connect, outside this repository.

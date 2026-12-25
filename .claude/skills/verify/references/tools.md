@@ -82,7 +82,7 @@ simulator the tests run on (`REACHY_SKIP_SIMSLIM=1` opts out — see **The tests
   `tuist setup cache` removes the old per-project agent, `tuist.cache.alexey1312_reachy-mini-swift`.
   Do not wait for a socket named after the project handle: the CI step did that and never found one.
   Check the agent with `launchctl list | grep tuist`.
-  **On Xcode 27.1 the cache can crash the build system while it replays a cached warning.**
+  **On Xcode 27.1 and 27.3 the cache can crash the build system while it replays a cached warning.**
   The error is only "The Xcode build system has crashed. Build again to continue.", and building again repeats it.
   The tell is a `SWBBuildService-*.ips` in `~/Library/Logs/DiagnosticReports` whose stack ends in
   `replayCachedDiagnostics` → `FileSpecificDiagnosticConsumer` → `__throw_bad_optional_access`.
