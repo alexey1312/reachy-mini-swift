@@ -63,20 +63,20 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      # Xcode 27.1, named by its minor version. The iOS 27.1 SDK is what gives iPhone Duo
-      # an edge-to-edge app with vertical bars, and the Duo APIs (hinge, reserved regions,
+      # Xcode 27.3, named by its minor version, and the same build as a developer's Mac
+      # (27C47). The floor is 27.1: that SDK is what gives iPhone Duo an edge-to-edge app
+      # with vertical bars, and the Duo APIs (hinge, reserved regions,
       # `toolbarVerticalEdge`) are absent from the 27.0 SDK, so a 27.0 job cannot compile
-      # this tree. The image carries 27.0, 27.1 and a 27.2 release candidate side by side
-      # (runner-images README of 2026-10-23), and its `Xcode.app` follows whichever one is
-      # the default — the reason this path names the version rather than that symlink.
-      # Only the iOS SDK is 27.1 in this Xcode; macOS, tvOS and visionOS stay 27.0.
+      # this tree. The image carries 27.0 to 27.3 side by side (runner-images README of
+      # image 20261216.0451), and its `Xcode.app` is 27.1, the default — the reason this
+      # path names the version rather than that symlink.
       #
       # `Scripts/swiftpm-env.sh` deliberately does not fire here. It forces the Command
       # Line Tools' release SDK whenever the selected Xcode path contains `beta`, which
       # this one does not — so this job really does compile against the 27 SDK. A guard
       # that silently rescued CI would be the worst outcome available: green, and
       # proving nothing.
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -152,7 +152,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -170,8 +170,8 @@ jobs:
     # Every Xcode job sits on `xcode-27`, and the two-image split this comment used to
     # describe is gone with it: `macos-26` tops out at Xcode 26.6, so nothing in the
     # macos-* family reaches the iOS 27 SDK. The label went generally available on
-    # 2026-10-15 and carries Xcode 27.0, 27.1 and a 27.2 release candidate, iOS 27.0 with
-    # the `iPhone 18` line, and iOS 27.1 with `iPhone Duo` alone (README of 2026-10-23).
+    # 2026-10-15. Image 20261216.0451 carries Xcode 27.0 to 27.3 and the simulators of
+    # iOS 27.0, 27.1 (`iPhone Duo` alone) and 27.2, and none of iOS 27.3.
     # Standard rather than `-xlarge`, so the
     # five concurrent macOS slots are unchanged. `actool` compiles the macOS variant of
     # the Icon Composer `.icon` here, which is what 26.4.1 was pinned for.
@@ -185,13 +185,13 @@ jobs:
       id-token: write
       contents: read
     env:
-      # Xcode 27.1 for the iOS 27.1 SDK, for the reason the lint-test job gives.
+      # Xcode 27.3, for the reason the lint-test job gives.
       # Deliberately Xcode's own Swift, with no swift.org
       # toolchain overlaid: xcodebuild cannot load the local package's manifest under
       # one (its clang fails to spawn the linker). These jobs exist to compile the app
       # shell and the Tuist manifest; lint-test is what holds the SwiftPM graph and runs
       # the suite, on the same image and the same Swift since #124's blocker was lifted.
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -238,7 +238,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -281,7 +281,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -307,9 +307,13 @@ jobs:
       id-token: write
       contents: read
     env:
-      DEVELOPER_DIR: "/Applications/Xcode_27.1.app/Contents/Developer"
+      DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer"
       # The image dropped `iPhone 17 Pro` for the iPhone 18 line (run 35601702391).
       REACHY_SNAPSHOT_SIM: "iPhone 18 Pro"
+      # The newest runtime on the image: it has Xcode 27.3 and no iOS 27.3 simulator.
+      # Two runtimes there have an `iPhone 18 Pro`, so the slim step and the flows need
+      # this to agree on one device.
+      REACHY_SNAPSHOT_OS: "27.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

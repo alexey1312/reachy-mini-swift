@@ -73,18 +73,28 @@ either re-records everything or fails the run outright:
 | `iPhone 17 Pro`                | `mise.toml`, `REACHY_SNAPSHOT_SIM`   | The simulator the tests execute on. Renders every image, runs every flow, and is the one `simslim` reconfigures — one variable across all four, on purpose. |
 | `iPhone18,1`                   | `.prefire.yml`, `simulator_device`   | The same machine as a model id. Prefire aborts on a mismatch.                                                                                               |
 | `iPhone 16 Pro`, `iPad Pro 11` | `.prefire.yml`, `snapshot_devices`   | `ViewImageConfig`s — frame size and traits, and the filename suffixes. Not devices anything runs on.                                                        |
-| `27.0` / `27`                  | `REACHY_SNAPSHOT_OS` / `required_os` | Full runtime for the destination; major only for Prefire's check.                                                                                           |
+| `27.3` / `27`                  | `REACHY_SNAPSHOT_OS` / `required_os` | Full runtime for the destination; major only for Prefire's check.                                                                                           |
 
 So a reference named `…-iPhone-16-Pro.png` was rendered on an iPhone 17 Pro, at iPhone 16 Pro dimensions. A
 different iOS runtime renders text differently and every reference would have to be re-recorded.
-**The references stay on iOS 27.0 although the app builds with Xcode 27.1, because no other iPhone runs 27.1.**
-Both iOS 27.1 simulator runtimes, the 24A94425 that Xcode 27.1 installs and the 24A94232 that
-`xcodebuild -downloadPlatform iOS -buildVersion 24A94232` fetches, list `iPhone Duo` as their only device type,
-and `simctl create` answers "Incompatible device" for an iPhone 17 Pro (measured 2026-10-26).
-So the move to a newer runtime waits for one that carries the iPhone line, which 27.2 is expected to be.
-A fresh Xcode 27.1 machine has no iOS 27.0 runtime at all: `xcodebuild -downloadPlatform iOS -buildVersion 27.0`,
-then `xcrun simctl create "iPhone 17 Pro" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
-com.apple.CoreSimulator.SimRuntime.iOS-27-0`.
+**The references are on iOS 27.3 since 2026-12-25, and the move recorded 1357 of them again.**
+Xcode 27.3 (27C47) installs that runtime, and it has the iPhone line, which iOS 27.1 does not:
+27.1 has `iPhone Duo` as its only device type.
+The rest of the references came out byte-identical.
+Two things in the system moved the 1357, and no screen of this app broke:
+
+- a row in a grouped list is inset by 20 pt and not 16, so some captions wrap one word earlier;
+- `ContentUnavailableView` draws a larger symbol and a smaller description.
+
+**One capture is not stable there, and it is the system's search symbol.**
+In `Apps — over the relay` and its `Hub unreachable` state, an iPhone draws the symbol at 41 px in one run
+and at 38 px in the next, with the same build on the same simulator.
+Seven runs of that class gave both sizes, and nothing else in the frame moved.
+So a failure whose only difference is the box `(369, 1566)…(410, 1608)` is this and not a change of yours.
+
+A Mac that has the runtime and no `iPhone 17 Pro` on it needs
+`xcrun simctl create "iPhone 17 Pro" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
+com.apple.CoreSimulator.SimRuntime.iOS-27-3`.
 **Adding a size to `snapshot_devices` costs +816 references and roughly +100 MB of LFS**, one per preview per
 appearance, so weigh that before a third entry (#114 measured it and decided against).
 **Its position in the list used to be load-bearing, and it no longer is — fixed twice over.**

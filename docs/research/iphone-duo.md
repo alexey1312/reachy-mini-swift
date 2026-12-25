@@ -10,7 +10,7 @@ a read-only scan, an SDK check, a tiered plan, then changes, each checked on the
 
 ## Toolchain
 
-Xcode 27.1 (27A9275), iOS SDK 27.1.
+Xcode 27.1 (27A9275), iOS SDK 27.1, is what this page was measured with.
 The same Xcode carries the macOS, tvOS and visionOS SDKs at **27.0**,
 so every iOS 27.1 API in shared code sits behind `#if os(iOS)` as well as `if #available(iOS 27.1, *)`.
 
@@ -18,7 +18,7 @@ so every iOS 27.1 API in shared code sits behind `#if os(iOS)` as well as `if #a
 Built with the iOS 27.0 SDK, the app is boxed beside the status bar and keeps horizontal bars.
 Built with the iOS 27.1 SDK, it is edge to edge and its bars go vertical.
 No Info.plist key selects one or the other.
-CI therefore builds with `/Applications/Xcode_27.1.app`,
+CI therefore names its Xcode by the minor version (27.1 at first, 27.3 since 2026-12-25),
 and `require_duo_sdk` (`Scripts/release-env.sh`) refuses an older iOS SDK
 in `release-ios.sh` and in Xcode Cloud's `ci_post_clone.sh`.
 The Xcode version of the Xcode Cloud workflow is a setting in App Store Connect,
@@ -27,7 +27,7 @@ so it has to be moved to Xcode 27.1 there.
 **The iOS 27.1 simulator runtime has one device type, `iPhone Duo`.**
 Both builds of it — 24A94425, which Xcode installs, and 24A94232, a separate download — say so,
 and the `xcode-27` runner image matches.
-That is why the snapshot references stay on iOS 27.0 with `iPhone 17 Pro` (root `AGENTS.md`).
+So the snapshot references skipped that runtime: they went from iOS 27.0 to 27.3, on `iPhone 17 Pro`.
 
 ## The scan
 
