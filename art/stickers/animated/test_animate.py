@@ -1,6 +1,7 @@
 """Tests for the sticker rig and for every scene. Run: `mise run stickers:test`."""
 
 import dataclasses
+import json
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
@@ -14,6 +15,8 @@ from scipy import ndimage
 
 STILLS = sorted(path.stem for path in rig.ART.glob("*.png"))
 MARGIN = 4
+CATALOGUE = (rig.ART.parent.parent / "Apps/ReachyStickers/Resources/Stickers.xcassets"
+             / "ReachyMini.stickerpack")
 
 
 def alpha(image):
@@ -229,6 +232,17 @@ class LoopTests(unittest.TestCase):
             with self.subTest(name):
                 *steps, seam = loop["step"]
                 self.assertLess(seam, 0.3 + 1.5 * max(steps[:4] + steps[-4:]))
+
+
+class CatalogueTests(unittest.TestCase):
+    """The committed iMessage catalogue holds every loop. `stickers:build` writes it."""
+
+    def test_the_drawer_shows_the_reactions_first(self):
+        listed = json.loads((CATALOGUE / "Contents.json").read_text())["stickers"]
+        self.assertEqual([entry["filename"] for entry in listed],
+                         [f"{name}.sticker" for name in (*REACTIONS, *STILLS)])
+        self.assertEqual({path.name for path in CATALOGUE.glob("*.sticker")},
+                         {entry["filename"] for entry in listed})
 
 
 if __name__ == "__main__":

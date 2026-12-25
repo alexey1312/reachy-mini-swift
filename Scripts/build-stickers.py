@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds the iMessage sticker catalogue from the art under `art/stickers`.
 
-Sixteen Reachy characters as animated APNGs, in the one sticker pack iOS permits an
-app to embed. Two things about them are worth knowing before changing anything here.
+Eight Reachy reactions and sixteen Reachy characters as animated APNGs, in the one
+sticker pack iOS permits an app to embed. Two things about them are worth knowing before changing anything here.
 
 **Apple's limit is 500 KB per sticker file**, and a two-second loop at the source's
 own 30 fps is nowhere near it — a 408 px RGBA APNG of one such loop measures
@@ -72,7 +72,27 @@ MIN_FRAMES = 15
 COLOURS = 256
 
 # name, emoji, still, animation, what the sticker shows, how it moves
+#
+# This is the order in the Messages drawer. The reactions come first, because they answer
+# most messages. They have no costume and no still: `art/stickers/animated/plain.py`
+# draws them.
 CHARACTERS = [
+    ("hello", "👋", None, "hello.webm",
+     "Reachy Mini", "tilting its head and waving an antenna"),
+    ("yes", "✅", None, "yes.webm",
+     "Reachy Mini", "nodding twice, with a green tick"),
+    ("no", "❌", None, "no.webm",
+     "Reachy Mini", "crossing its antennas and shaking its head"),
+    ("thanks", "🙏", None, "thanks.webm",
+     "Reachy Mini", "bowing as a heart goes up"),
+    ("hooray", "🎉", None, "hooray.webm",
+     "Reachy Mini", "jumping twice in confetti"),
+    ("hug", "🤗", None, "hug.webm",
+     "Reachy Mini", "closing its antennas around a heart"),
+    ("sorry", "🥺", None, "sorry.webm",
+     "Reachy Mini", "drooping with a tear and looking up"),
+    ("good-night", "🌙", None, "good-night.webm",
+     "Reachy Mini", "falling asleep under the moon"),
     ("astronaut", "🚀", "astronaut.png", "astronaut.webm",
      "Reachy Mini in a space helmet", "lifting off and turning over"),
     ("builder", "👷", "builder.png", "builder.webm",
@@ -144,10 +164,10 @@ ICON_SLOTS = [
 # the Messages drawer is the extension's CFBundleDisplayName. Keeping it space-free
 # keeps every shell command that touches these paths honest.
 #
-# `animated` is the switch worth knowing about. Every character exists both ways and
-# both fit the byte limit at this size, so a pack of all thirty-two is a small edit
-# away — it was left at sixteen because an animated sticker at rest reads exactly like
-# its still, and a drawer holding both is the same sixteen characters twice.
+# `animated` is the switch worth knowing about. Each of the sixteen characters exists both
+# ways and both fit the byte limit at this size, so a pack with their stills too is a
+# small edit away. It holds the animations alone because an animated sticker at rest reads
+# exactly like its still, and a drawer with both is the same sixteen characters twice.
 PACKS = [
     {
         "target": "ReachyStickers",
@@ -488,9 +508,15 @@ def main() -> None:
         pack = catalogue / f"{spec['pack']}.stickerpack"
         pack.mkdir(parents=True)
         write_json(catalogue / "Contents.json", {"info": INFO})
-        write_json(pack / "Contents.json", {"info": INFO, "properties": {"grid-size": GRID_SIZE}})
+        listed = [entry for entry in CHARACTERS if spec["animated"] or entry[2]]
+        write_json(pack / "Contents.json", {
+            "info": INFO,
+            "properties": {"grid-size": GRID_SIZE},
+            # Without this list actool puts the stickers in an order of its own.
+            "stickers": [{"filename": f"{entry[0]}.sticker"} for entry in listed],
+        })
 
-        for name, _emoji, still, animation, described, motion in CHARACTERS:
+        for name, _emoji, still, animation, described, motion in listed:
             sticker = pack / f"{name}.sticker"
             sticker.mkdir()
             if spec["animated"]:

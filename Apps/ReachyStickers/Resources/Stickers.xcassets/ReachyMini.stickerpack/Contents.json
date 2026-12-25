@@ -5,5 +5,79 @@
   },
   "properties": {
     "grid-size": "regular"
-  }
+  },
+  "stickers": [
+    {
+      "filename": "hello.sticker"
+    },
+    {
+      "filename": "yes.sticker"
+    },
+    {
+      "filename": "no.sticker"
+    },
+    {
+      "filename": "thanks.sticker"
+    },
+    {
+      "filename": "hooray.sticker"
+    },
+    {
+      "filename": "hug.sticker"
+    },
+    {
+      "filename": "sorry.sticker"
+    },
+    {
+      "filename": "good-night.sticker"
+    },
+    {
+      "filename": "astronaut.sticker"
+    },
+    {
+      "filename": "builder.sticker"
+    },
+    {
+      "filename": "captain.sticker"
+    },
+    {
+      "filename": "cooking-chief.sticker"
+    },
+    {
+      "filename": "cowboy.sticker"
+    },
+    {
+      "filename": "doctor.sticker"
+    },
+    {
+      "filename": "explorer.sticker"
+    },
+    {
+      "filename": "farmer.sticker"
+    },
+    {
+      "filename": "fisherman.sticker"
+    },
+    {
+      "filename": "hacker.sticker"
+    },
+    {
+      "filename": "jazzman.sticker"
+    },
+    {
+      "filename": "magician.sticker"
+    },
+    {
+      "filename": "plumber.sticker"
+    },
+    {
+      "filename": "rich.sticker"
+    },
+    {
+      "filename": "student.sticker"
+    },
+    {
+      "filename": "update-box.sticker"
+    }
+  ]
 }
