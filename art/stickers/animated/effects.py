@@ -58,7 +58,8 @@ def note(centre, size: float, turn: float, double: bool = False):
     return draw
 
 
-def confetti(centre, u: float, count: int = 14, reach: float = 120.0, seed: int = 4):
+def confetti(centre, u: float, count: int = 14, reach: float = 120.0, seed: int = 4,
+             paper: float = 10.0, stroke: float = 0.0):
     """Paper from one burst. `u` runs from 0 to 1."""
     def draw(stage):
         if not 0 < u < 1:
@@ -70,11 +71,11 @@ def confetti(centre, u: float, count: int = 14, reach: float = 120.0, seed: int 
             way = 1 - (1 - u) ** 2
             x = centre[0] + math.cos(angle) * speed * way * 1.15
             y = centre[1] + math.sin(angle) * speed * way + 130 * u * u
-            size = 10 * min(1.0, 5 * u, 4 * (1 - u))
+            size = paper * min(1.0, 5 * u, 4 * (1 - u))
             colour = (YELLOW, RED, GREEN, WATER)[index % 4]
             if size > 4:
                 stage.polygon([polar((x, y), spin + 500 * u + a, size) for a in (30, 150, 210, 330)],
-                              colour)
+                              colour, stroke)
     return draw
 
 

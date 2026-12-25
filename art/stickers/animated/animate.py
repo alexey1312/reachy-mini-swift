@@ -12,8 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import rig
-from characters import CHARACTERS
-from scenes import SCENES
+from pack import CHARACTERS, SCENES
 
 TELEGRAM_BYTES = 256_000
 MARGIN = 4

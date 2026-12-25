@@ -7,9 +7,9 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import plain
 import rig
-from characters import CHARACTERS
+from pack import CHARACTERS, SCENES
 from PIL import Image
-from scenes import SCENES
+from reactions import REACTIONS
 from scipy import ndimage
 
 STILLS = sorted(path.stem for path in rig.ART.glob("*.png"))
@@ -154,11 +154,28 @@ class SceneTests(unittest.TestCase):
                 self.assertEqual(scene(1 - 1e-6).hidden, scene(0.0).hidden)
 
     def test_first_frame_wears_the_costume(self):
-        for name, scene in SCENES.items():
+        for name in STILLS:
+            scene = SCENES[name]
             with self.subTest(name):
                 self.assertFalse(scene(0.0).hidden)
                 for part in scene(0.0).layers.values():
                     self.assertLess(max(abs(part.dx), abs(part.dy), turn(part.rot, 0)), 0.5)
+
+    def test_eight_reactions(self):
+        self.assertEqual(set(REACTIONS), {"hello", "yes", "no", "thanks", "hooray", "hug", "sorry",
+                                          "good-night"})
+        self.assertEqual(set(CHARACTERS), {*STILLS, *REACTIONS})
+
+    def test_a_reaction_starts_on_its_gesture(self):
+        """The drawer shows the first frames: none is the neutral face, and no two are alike."""
+        neutral = rig.render(plain.reaction("neutral"), lambda t: rig.Pose(), count=1)[0]
+        firsts = {name: rig.render(CHARACTERS[name], SCENES[name], only=[0])[0] for name in REACTIONS}
+        for name, first in firsts.items():
+            others = {**firsts, "neutral": neutral}
+            del others[name]
+            for other, frame in others.items():
+                with self.subTest(f"{name} {other}"):
+                    self.assertGreater(step(first, frame), 4)
 
     def test_loop_lasts_2_to_2_4_seconds(self):
         for name, character in CHARACTERS.items():
