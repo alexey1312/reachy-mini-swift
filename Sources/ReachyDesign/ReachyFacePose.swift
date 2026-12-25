@@ -79,7 +79,7 @@ extension ReachyFacePose {
         case .neutral: ReachyFaceFrame(leftAntenna: 22, rightAntenna: 22)
         case .asleep: ReachyFaceFrame(tilt: 5, y: 62, leftAntenna: 104, rightAntenna: 104)
         case .waking: ReachyFaceFrame(y: 62, leftAntenna: 40, rightAntenna: 40)
-        case .settling: ReachyFaceFrame(tilt: 3, y: 32, leftAntenna: 66, rightAntenna: 66)
+        case .settling: ReachyFaceFrame(tilt: 3, y: 36, leftAntenna: 48, rightAntenna: 48)
         case .ready: ReachyFaceFrame(y: -10, leftAntenna: -6, rightAntenna: -6)
         case .listening: ReachyFaceFrame(tilt: 9, y: -6, leftAntenna: -16, rightAntenna: -12, gazeX: 6)
         case .thinking: ReachyFaceFrame(tilt: -7, leftAntenna: -10, rightAntenna: 42, gazeX: 14, gazeY: -18)
@@ -87,7 +87,7 @@ extension ReachyFacePose {
         case .moving: ReachyFaceFrame(tilt: 9, y: -14, leftAntenna: 24, rightAntenna: -18)
         case .searching: ReachyFaceFrame(tilt: 3, x: 14, leftAntenna: -12, rightAntenna: -12, gazeX: 30)
         case .happy: ReachyFaceFrame(leftAntenna: 18, rightAntenna: 18, gazeY: -10)
-        case .lost: ReachyFaceFrame(leftAntenna: 80, rightAntenna: 80, gazeY: 6)
+        case .lost: ReachyFaceFrame(leftAntenna: 100, rightAntenna: 100, gazeY: 10)
         }
     }
 

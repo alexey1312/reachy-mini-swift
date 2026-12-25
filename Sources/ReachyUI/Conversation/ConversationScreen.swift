@@ -28,6 +28,9 @@ struct ConversationScreen: View {
             .keepsScreenAwake(model.isLive)
             .toolbar { toolbar }
             .reachyOverflowMenu(fallbackPlacement: .secondaryAction) { moreItems }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ConversationFaceStrip(session: session, model: model)
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             .sheet(isPresented: $isShowingVoices) {
                 ConversationVoiceSheet(

@@ -624,6 +624,20 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
 - **Not covered:** the screens inside the tabs, Forget, the row for a daemon on this Mac,
   `DaemonUpdateScreen` and the first run.
 
+## Reachy's face
+
+`ReachyFaceState` picks the pose of `ReachyFace` (ReachyDesign) from the session and the conversation.
+
+- **The first matching row wins, and an unknown state is `neutral`.**
+  A motor mode that the robot does not name is `neutral` and not `asleep`,
+  and a turn that the app did not report is `neutral` and not `ready`.
+  `ReachyFaceStateTests.rowsInOrder` goes red when a row moves.
+- **`waking` and `settling` say only that the app waits**, because `powerTransition` is set on the tap.
+- **The level is the speaker's of the pose**: the user's while Reachy listens, and Reachy's while it speaks.
+- **On the conversation screen the strip is always mounted**, and `neutral` when no conversation is live.
+  It is a view of its own, so a level redraws the strip and not the screen.
+  Its surface is `.page`: a scrim is a glass bar, and it draws white in a dark reference.
+
 ## The joystick's rotation zone
 
 `JoystickMapping` and `TeleopDriver` live in `Sources/ReachyTeleop`, which the TV app links too.

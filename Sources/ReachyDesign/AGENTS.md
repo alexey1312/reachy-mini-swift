@@ -37,7 +37,7 @@ A caller maps its own domain type onto a token (`RobotAppStatus.state` → `Stat
 ## Rules
 
 - **The face claims, so the caller owes it a fact.**
-  `ReachyFace` draws a pose and knows no robot; `RobotFace` in ReachyUI picks the pose.
+  `ReachyFace` draws a pose and knows no robot; `ReachyFaceState` in ReachyUI picks the pose.
   An unknown state is `neutral`, never the nearest guess.
   The lenses do not blink and there is no mouth, because the robot has neither.
   - **The motion is computed from the date, not animated by SwiftUI** (`ReachyFaceMotion`).
