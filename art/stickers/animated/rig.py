@@ -258,6 +258,8 @@ def _shell(whole: Image.Image, shadow: Image.Image) -> Image.Image:
 
 def cut(character) -> dict[str, Image.Image]:
     """The layers of a character at the composition scale, each in its place."""
+    if character.drawing:
+        return character.drawing()
     still = Image.open(ART / f"{character.name}.png").convert("RGBA")
     whole = ink(still).resize((WORK, WORK), Image.LANCZOS)
     taken = Image.new("L", (WORK, WORK))
@@ -424,7 +426,7 @@ def render(character, scene: Callable[[float], Pose], count: int | None = None,
                 for antenna, (angles, bends), bend in zip(character.antennas, swings, extra):
                     dx = antenna.root[0] - antenna.tip[0]
                     dy = antenna.root[1] - antenna.tip[1]
-                    stage.tips.append(_rod(
+                    stage.tips.append((character.rod or _rod)(
                         ImageDraw.Draw(wires), apply(matrices["head"], antenna.root),
                         turn + math.degrees(math.atan2(dx, dy)) + angles[index],
                         bends[index] + bend,

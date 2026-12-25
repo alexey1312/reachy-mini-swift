@@ -1,8 +1,8 @@
 # ReachyStickers — agent notes
 
-The app's iMessage sticker pack: sixteen Reachy characters, animated, embedded as an
-extension of the app rather than shipped as a listing of its own. There is not a line
-of Swift here — a sticker pack is an asset catalogue that the system's own
+The app's iMessage sticker pack: eight Reachy reactions and sixteen Reachy characters,
+animated, embedded as an extension of the app rather than shipped as a listing of its own.
+There is not a line of Swift here — a sticker pack is an asset catalogue that the system's own
 `StickerBrowserViewController` renders, which is why the target declares no
 `sources:` at all.
 
@@ -24,20 +24,34 @@ Multiple message payload provider extensions found in app but only one is allowe
 (found com.alexey1312.ReachyMini.Stickers ; already found …StickersLive)
 ```
 
-So the pack is the animated sixteen. Every character also exists as a still and both
-forms fit the byte budget at this size, so a pack of all thirty-two is one flag in
-`Scripts/build-stickers.py` away — it stays at sixteen because an animated sticker at
-rest reads exactly like its still, and a drawer holding both is the same sixteen
-characters listed twice.
+So the pack holds the 24 animations.
+Each of the sixteen characters also exists as a still,
+and both forms fit the byte budget at this size,
+so a pack with the stills too is a small edit of `Scripts/build-stickers.py`.
+They stay out because an animated sticker at rest reads exactly like its still,
+and a drawer holding both is the same sixteen characters listed twice.
 
 A second, separate pack is still possible, but only as its own App Store record with
 its own listing. That is a different product, not a build setting.
 
+## The reactions come first, and a list says so
+
+The eight reactions (hello, yes, no, thanks, hooray, hug, sorry, good night) have no costume and no still:
+`art/stickers/animated/plain.py` draws them from the shapes of the app icon.
+
+- **`stickers` in the pack's `Contents.json` is the order in the drawer.**
+  Without that list `actool` puts the stickers in an order of its own:
+  before it was there, the pack began with `update-box`, `hacker` and `cowboy`.
+  The order is that of `CHARACTERS` in `Scripts/build-stickers.py`,
+  and `CatalogueTests` in `art/stickers/animated/test_animate.py` holds it.
+- **A reaction starts on its gesture.**
+  The drawer shows the first frame, and with the neutral face there all eight look the same.
+
 ## The 500 KB limit is the whole design
 
 Apple rejects any sticker file over 500 KB. A two-second loop at the source's own
-30 fps is nowhere near it, and the obvious levers do not save it. Measured across all
-sixteen animations:
+30 fps is nowhere near it, and the obvious levers do not save it. Measured across the
+sixteen characters of the 0.7 pack:
 
 | encoding                                 | avg    | max    |
 | ---------------------------------------- | ------ | ------ |
@@ -51,12 +65,12 @@ The lever is **palette mode**, not colour count: 256 colours written as an 8-bit
 indexed PNG beats 32 colours written as RGBA, on size _and_ on quality. Cutting the
 palette while staying in RGBA is the intuitive move and it is the wrong one.
 
-No single frame count serves all sixteen.
+No single frame count serves every file.
 Each file starts at every second frame of the 30 fps source, 32 to 36 frames,
 and drops one frame at a time until it fits;
 below `MIN_FRAMES` (15) the script exits non-zero
 rather than emit a file Apple will refuse.
-Today fifteen files keep every second frame, and `builder` drops one.
+Today 23 files keep every second frame, and `builder` drops one.
 
 **The ceiling is 500 000 bytes, not 512 000.**
 Apple writes "500 KB" and does not say which kilobyte.
@@ -110,15 +124,23 @@ and fits one to three more frames into a file that is over the budget,
 but leaves the largest step of each one unchanged,
 and its search alone took 131 s against 28 s for the whole script.
 
-The motion itself comes from sixteen scenes (`art/stickers/animated/README.md`),
+The motion itself comes from 24 scenes (`art/stickers/animated/README.md`),
 each 2.1 to 2.4 s long.
 The generator draws the outline again on each frame, so no baked edge flickers,
 and that made the files smaller:
-fifteen of the sixteen now keep every second source frame, which is the most this format can show.
+23 of the 24 now keep every second source frame, which is the most this format can show.
 `builder` drops one frame of 33.
 
 | sticker       | frames | bytes   |
 | ------------- | ------ | ------- |
+| hello         | 33     | 281 837 |
+| yes           | 33     | 225 945 |
+| no            | 33     | 210 663 |
+| thanks        | 33     | 253 595 |
+| hooray        | 33     | 342 899 |
+| hug           | 33     | 283 713 |
+| sorry         | 33     | 252 229 |
+| good-night    | 33     | 299 428 |
 | astronaut     | 36     | 467 410 |
 | builder       | 32     | 498 459 |
 | captain       | 33     | 414 433 |
@@ -172,8 +194,8 @@ Do not "fix" it back to the more descriptive extension.
 **Renaming them is not enough on its own, because `actool` does not prune.**
 A build over an existing `Apps/DerivedData` leaves the previously emitted
 `<name>.apng` sitting in the product beside the new `<name>.png`,
-and ships **both** — 32 files where the catalogue holds 16.
-The build is green, the count in `Info.plist` is right at 16,
+and ships **both** — 32 files where the catalogue held 16 then.
+The build is green, the count in `Info.plist` is right,
 and the upload is rejected exactly as before.
 Check the bundle rather than the catalogue after any rename here:
 
@@ -225,7 +247,7 @@ plutil -p ReachyMini.app/PlugIns/ReachyStickers.appex/ReachyMini.stickerpack/Inf
 ```
 
 `IMStickerPackLayout` should read `MSStickerSizeClassRegular`, and `IMStickers`
-should hold sixteen entries each carrying an `IMStickerAccessibilityLabel` — which is
+should hold 24 entries each carrying an `IMStickerAccessibilityLabel` — which is
 how the `accessibility-label` key in a `.sticker`'s `Contents.json` is confirmed to be
 the right one. `actool` itself validates nothing: a standalone `--compile` over the
 catalogue emits no diagnostics, and a misspelled key draws no complaint, so this

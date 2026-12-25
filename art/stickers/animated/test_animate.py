@@ -1,18 +1,23 @@
 """Tests for the sticker rig and for every scene. Run: `mise run stickers:test`."""
 
 import dataclasses
+import json
+import math
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+import plain
 import rig
-from characters import CHARACTERS
+from pack import CHARACTERS, SCENES
 from PIL import Image
-from scenes import SCENES
+from reactions import REACTIONS, STARTS, moon
 from scipy import ndimage
 
 STILLS = sorted(path.stem for path in rig.ART.glob("*.png"))
 MARGIN = 4
+CATALOGUE = (rig.ART.parent.parent / "Apps/ReachyStickers/Resources/Stickers.xcassets"
+             / "ReachyMini.stickerpack")
 
 
 def alpha(image):
@@ -108,6 +113,17 @@ class RigTests(unittest.TestCase):
         gap = column[inked[0] : inked[-1]]
         self.assertTrue((gap == 0).any())
 
+    def test_a_plain_face_needs_no_still(self):
+        frame = rig.render(plain.reaction("no such still"), lambda t: rig.Pose(), count=1)[0]
+        self.assertGreaterEqual(margin(frame), MARGIN)
+        pixels = np.asarray(frame).astype(int)
+        dark = (pixels[..., :3].max(axis=2) < 60) & (pixels[..., 3] > 250)
+        labels, count = ndimage.label(ndimage.binary_opening(dark, np.ones((25, 25))))
+        self.assertEqual(count, 2)                              # the lenses
+        top = np.flatnonzero(dark[:, rig.SIZE // 2])[0]         # the contour of the head
+        for half in (dark[: top - 40, : rig.SIZE // 2], dark[: top - 40, rig.SIZE // 2 :]):
+            self.assertGreater(largest(half), 500)              # an antenna
+
     def test_a_layer_that_is_not_there_is_an_error(self):
         with self.assertRaises(KeyError):
             self.frames("rich", rig.Pose(layers={"hatt": rig.Part(dy=-60)}))
@@ -131,9 +147,37 @@ def difference(before, after):
     return max(changes)
 
 
+def crossings(points):
+    """The pairs of sides of a closed contour that cross each other."""
+    def left(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    sides = [side for side in zip(points, points[1:] + points[:1]) if math.dist(*side) > 1e-6]
+    return [(i, j) for i, (a, b) in enumerate(sides) for j, (c, d) in enumerate(sides[:i])
+            if left(a, b, c) * left(a, b, d) < -1e-6 and left(c, d, a) * left(c, d, b) < -1e-6]
+
+
+class EffectTests(unittest.TestCase):
+    def test_the_moon_is_one_clean_crescent(self):
+        class Stage:
+            def polygon(self, points, *_):
+                self.points = points
+        stage = Stage()
+        moon((0, 0), 50)(stage)
+        self.assertLess(max(math.hypot(*point) for point in stage.points), 50.01)
+        self.assertEqual(crossings(stage.points), [])
+
+
 class SceneTests(unittest.TestCase):
     def test_every_character_has_a_scene(self):
         self.assertEqual(set(SCENES), set(CHARACTERS))
+
+    def test_a_reaction_ends_as_it_begins(self):
+        """Its loop starts in the middle of its scene, so a jump at the end is not at the seam."""
+        for name, (scene, _) in STARTS.items():
+            with self.subTest(name):
+                last, first = (rig.render(CHARACTERS[name], lambda t, at=at: scene(at), count=1)[0]
+                               for at in (1 - 1e-6, 0.0))
+                self.assertLess(step(last, first), 0.02)
 
     def test_loop_closes(self):
         for name, scene in SCENES.items():
@@ -142,11 +186,28 @@ class SceneTests(unittest.TestCase):
                 self.assertEqual(scene(1 - 1e-6).hidden, scene(0.0).hidden)
 
     def test_first_frame_wears_the_costume(self):
-        for name, scene in SCENES.items():
+        for name in STILLS:
+            scene = SCENES[name]
             with self.subTest(name):
                 self.assertFalse(scene(0.0).hidden)
                 for part in scene(0.0).layers.values():
                     self.assertLess(max(abs(part.dx), abs(part.dy), turn(part.rot, 0)), 0.5)
+
+    def test_eight_reactions(self):
+        self.assertEqual(set(REACTIONS), {"hello", "yes", "no", "thanks", "hooray", "hug", "sorry",
+                                          "good-night"})
+        self.assertEqual(set(CHARACTERS), {*STILLS, *REACTIONS})
+
+    def test_a_reaction_starts_on_its_gesture(self):
+        """The drawer shows the first frames: none is the neutral face, and no two are alike."""
+        neutral = rig.render(plain.reaction("neutral"), lambda t: rig.Pose(), count=1)[0]
+        firsts = {name: rig.render(CHARACTERS[name], SCENES[name], only=[0])[0] for name in REACTIONS}
+        for name, first in firsts.items():
+            others = {**firsts, "neutral": neutral}
+            del others[name]
+            for other, frame in others.items():
+                with self.subTest(f"{name} {other}"):
+                    self.assertGreater(step(first, frame), 15)
 
     def test_loop_lasts_2_to_2_4_seconds(self):
         for name, character in CHARACTERS.items():
@@ -200,6 +261,17 @@ class LoopTests(unittest.TestCase):
             with self.subTest(name):
                 *steps, seam = loop["step"]
                 self.assertLess(seam, 0.3 + 1.5 * max(steps[:4] + steps[-4:]))
+
+
+class CatalogueTests(unittest.TestCase):
+    """The committed iMessage catalogue holds every loop. `stickers:build` writes it."""
+
+    def test_the_drawer_shows_the_reactions_first(self):
+        listed = json.loads((CATALOGUE / "Contents.json").read_text())["stickers"]
+        self.assertEqual([entry["filename"] for entry in listed],
+                         [f"{name}.sticker" for name in (*REACTIONS, *STILLS)])
+        self.assertEqual({path.name for path in CATALOGUE.glob("*.sticker")},
+                         {entry["filename"] for entry in listed})
 
 
 if __name__ == "__main__":

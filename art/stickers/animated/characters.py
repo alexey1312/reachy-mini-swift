@@ -8,8 +8,10 @@ take; an edge along another layer or an antenna is exact.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from PIL import Image
 from rig import INK, SHELL, Antenna, Point
 
 DEFAULT_ORDER = ("behind", "antennas", "head", "hat")
@@ -32,6 +34,9 @@ class Character:
     ground: Point = (256, 478)          # where the foot stands in the frame
     foot: Point | None = None           # what the body turns about; under the head if absent
     frames: int = 66
+    # A character with no still draws its own layers, and can have an antenna of its own.
+    drawing: Callable[[], dict[str, Image.Image]] | None = None
+    rod: Callable[..., Point] | None = None
 
     def _box(self, layer: str):
         xs, ys = zip(*(point for polygon in self.cuts[layer] for point in polygon))
