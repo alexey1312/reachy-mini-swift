@@ -484,6 +484,13 @@ because the app is normally already installed from a smoke or device run
 and the compile is the whole cost;
 `REACHY_SHOT_BUILD=1` forces it to build.
 
+The reactions and the New Year greetings have no still in `art/stickers`.
+An artboard names a frame of the shipped animation instead, `stickers/<name>-NN.png`,
+and `Scripts/sticker-frames.py` takes it out of the pack while `screenshots:store` runs.
+When the number of stickers changes, the artboards name it too:
+search `screenshots/artboards` for the old number.
+A version in review takes no new screenshots, so upload them before the submission.
+
 Two things to know before shooting.
 The `iPad Pro 13-inch (M5)` simulator is natively 2064x2752,
 which is an accepted iPad size with no resampling at all —
