@@ -87,6 +87,21 @@ struct ConversationHistoryTests {
         #expect(model.entries.map(\.text) == ["Hello", "Hi there"])
     }
 
+    /// The list fades a new row in, and a line that grows while it is heard is not one.
+    @Test("a line that grows while it is heard keeps its row")
+    func growingLineKeepsItsRow() {
+        let model = model()
+        model.receive(.transcript(ConversationLine(role: .user, text: "Hel", isFinal: false)))
+        let row = model.entries.last?.id
+
+        model.receive(.transcript(ConversationLine(role: .user, text: "Hello", isFinal: false)))
+        #expect(model.entries.map(\.id) == [row])
+
+        model.receive(.transcript(line("Hello there", 1)))
+        #expect(model.entries.map(\.id) == [row])
+        #expect(model.entries.map(\.text) == ["Hello there"])
+    }
+
     /// The record can arrive before the live frame of the same line. The late frame
     /// adds nothing, and it completes the row that was still being heard.
     @Test("a live line the record already put in is drawn once")

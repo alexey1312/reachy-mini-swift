@@ -237,6 +237,7 @@ struct MovesModelTests {
 
         await model.load(session: session)
         #expect(model.moves.isEmpty)
+        #expect(model.isLibraryEmpty)
         await model.load(session: session)
 
         #expect(client.listCalls == 1)
@@ -335,6 +336,7 @@ struct MovesModelTests {
 
         #expect(model.lastError?.isEmpty == false)
         #expect(session.robotError == nil)
+        #expect(!model.isLibraryEmpty, "nobody said that the library is empty")
         session.disconnect()
     }
 

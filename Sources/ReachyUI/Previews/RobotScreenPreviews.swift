@@ -105,7 +105,10 @@ import SwiftUI
 }
 
 #Preview("Robot — talk, another app holds the robot") {
-    PreviewScene.robotTalk(.preview(), talk: .preview(.busy(.previewInstalled[0])))
+    PreviewScene.robotTalk(
+        .preview(runningApp: RobotAppStatus(app: .previewInstalled[0], state: .running)),
+        talk: .preview(.busy(.previewInstalled[0]))
+    )
 }
 
 #Preview("Robot — talk failed") {

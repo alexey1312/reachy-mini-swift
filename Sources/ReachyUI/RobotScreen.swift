@@ -313,7 +313,8 @@ struct RobotScreen: View {
                 Task { await isUp ? session.sleep() : session.wake() }
             }
         } label: {
-            // One label for the three states, so the symbol has something to change from.
+            // One label for the three states, so the symbol can change when the robot wakes
+            // or sleeps by itself. This app's own buttons put `PowerTransitionRow` here between.
             Label(powerTitle, systemImage: isUp ? "sun.max" : "moon.zzz")
                 .contentTransition(.symbolEffect(.replace))
                 .animation(Motion.stateChange, value: isUp)

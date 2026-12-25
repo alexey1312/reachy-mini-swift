@@ -657,6 +657,12 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
 - **An empty list with nothing wrong is `EmptyListView`**, with the face.
   A failure, a filter, a search and a relay limit keep `ContentUnavailableView` and a symbol,
   because a calm face there says that all is well.
+  "Nothing to show" on Discover has the face also when the reader hid every author:
+  the design names that state, and its text gives the reason.
+  Moves asks `MovesModel.isLibraryEmpty`, because a library that failed to load has no rows either.
+- **A transcript line that grows keeps the identity of its row** (`TranscriptEntry(_:replacing:)`).
+  Conversation app 1.2.0 sends the whole line so far in each frame,
+  and with a new identity for each frame the sentence faded out and in while the reader spoke.
 - **The emotion wheel lights a sector only for a move that has a name and is in the emotions dataset**
   (`EmotionCatalogue.cell(playing:)`).
   The robot does not name a move that another client started, so nothing lights for it.

@@ -29,7 +29,8 @@ struct ConversationTranscriptList: View {
                         .transition(arrival)
                 }
             }
-            // On the newest row alone: a row whose words are corrected does not move.
+            // On the newest row alone. A line that grows while it is heard keeps its row's
+            // identity (`ConversationModel.append`), so only its words change.
             .animation(Motion.stateChange, value: entries.last?.id)
             .padding(.horizontal, Space.lg)
             .padding(.vertical, Space.md)
@@ -47,7 +48,8 @@ struct ConversationTranscriptList: View {
         }
         // Follows the tail only while the reader is already at it. Somebody scrolled up
         // to read something is somebody who must not be yanked back by the next utterance.
-        .onChange(of: entries.last?.id) {
+        // The whole row and not its identity: a line that grows can wrap to one more line.
+        .onChange(of: entries.last) {
             guard isAtBottom else { return }
             withAnimation { position.scrollTo(edge: .bottom) }
         }

@@ -65,6 +65,14 @@ import SwiftUI
 // The reason lives on the model, not the session: a move the daemon refused is
 // this screen's news, and `RobotSession.robotError` now carries connection and
 // power alone.
+// The library did not load: the reason alone, because nobody said that it is empty.
+#Preview("Moves — library failed to load") {
+    PreviewScene.movesScreen(
+        .preview(),
+        model: .preview(moves: nil, error: "The robot did not answer in time.")
+    )
+}
+
 #Preview("Moves — error") {
     PreviewScene.movesScreen(
         .preview(),

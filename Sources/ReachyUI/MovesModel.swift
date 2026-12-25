@@ -77,6 +77,12 @@ final class MovesModel {
         loadingDataset == selectedLibrary.dataset
     }
 
+    /// Whether the robot answered that the library has no moves. A load that failed is
+    /// not that answer: then the reason stands alone.
+    var isLibraryEmpty: Bool {
+        movesByDataset[selectedLibrary.dataset] != nil && moves.isEmpty
+    }
+
     /// Unlike `loading`, this only replaces an empty content area. A refresh of rows
     /// already on screen is deliberately non-blocking.
     var isContentLoading: Bool {
@@ -187,8 +193,9 @@ final class MovesModel {
     extension MovesModel {
         /// Lives here rather than in `Previews/`: `moves` and `loading` are `private(set)`, which
         /// `@testable` does not reach from another module.
+        /// `moves` is nil for a library that did not load.
         static func preview(
-            moves: [String] = MovesModel.previewMoves,
+            moves: [String]? = MovesModel.previewMoves,
             selection: Int = 0,
             loading: Bool = false,
             error: String? = nil
@@ -197,7 +204,7 @@ final class MovesModel {
             model.selection = selection
             if loading {
                 model.loadingDataset = model.selectedLibrary.dataset
-                if !moves.isEmpty {
+                if let moves, !moves.isEmpty {
                     model.movesByDataset[model.selectedLibrary.dataset] = moves
                     model.attemptedDatasets.insert(model.selectedLibrary.dataset)
                 }

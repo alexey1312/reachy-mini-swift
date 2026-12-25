@@ -53,7 +53,7 @@ struct MovesScreen: View {
             }
             if !model.isContentLoading {
                 Section {
-                    if model.moves.isEmpty {
+                    if model.isLibraryEmpty {
                         EmptyListView(.reachy("No moves"))
                             .listRowBackground(Color.clear)
                     } else {

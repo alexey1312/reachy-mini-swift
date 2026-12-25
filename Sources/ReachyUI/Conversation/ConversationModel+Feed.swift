@@ -257,12 +257,11 @@ extension ConversationModel {
             }
             return
         }
-        let entry = TranscriptEntry(line)
         if let last = entries.last, last.isSuperseded(by: line) {
-            entries[entries.count - 1] = entry
+            entries[entries.count - 1] = TranscriptEntry(line, replacing: last)
             return
         }
-        add(entry)
+        add(TranscriptEntry(line))
     }
 
     /// Whether the line with this number is on screen, or Clear removed it.
