@@ -62,7 +62,7 @@ Today fifteen files keep every second frame, and `builder` drops one.
 Apple writes "500 KB" and does not say which kilobyte.
 The stricter reading costs 2 % of the budget,
 and App Store Connect gives its verdict only at upload.
-The largest file today is `builder` at 497 028 bytes.
+The largest file today is `builder` at 498 459 bytes.
 
 ## Every frame keeps its source time
 
@@ -105,7 +105,8 @@ so a one-frame delay would play slow and break the timing.
 The same floor sets the largest step a fast motion can get:
 two source frames of it, whatever the byte budget.
 That is why there is no zopfli.
-It saves about 6.5 % and fits one to three more frames into the seven tight files,
+Measured on the 0.7 to 0.8 pack, it saves about 6.5 %
+and fits one to three more frames into a file that is over the budget,
 but leaves the largest step of each one unchanged,
 and its search alone took 131 s against 28 s for the whole script.
 
@@ -118,22 +119,22 @@ fifteen of the sixteen now keep every second source frame, which is the most thi
 
 | sticker       | frames | bytes   |
 | ------------- | ------ | ------- |
-| astronaut     | 36     | 462 832 |
-| builder       | 32     | 497 028 |
-| captain       | 33     | 417 449 |
-| cooking-chief | 33     | 403 673 |
-| cowboy        | 33     | 478 667 |
-| doctor        | 33     | 313 133 |
-| explorer      | 33     | 425 448 |
-| farmer        | 33     | 443 412 |
-| fisherman     | 33     | 444 089 |
-| hacker        | 33     | 489 201 |
-| jazzman       | 32     | 414 933 |
-| magician      | 36     | 368 807 |
-| plumber       | 33     | 411 266 |
-| rich          | 36     | 425 163 |
-| student       | 33     | 407 585 |
-| update-box    | 33     | 312 899 |
+| astronaut     | 36     | 467 410 |
+| builder       | 32     | 498 459 |
+| captain       | 33     | 414 433 |
+| cooking-chief | 33     | 402 143 |
+| cowboy        | 33     | 471 402 |
+| doctor        | 33     | 317 351 |
+| explorer      | 33     | 427 735 |
+| farmer        | 33     | 439 154 |
+| fisherman     | 33     | 441 017 |
+| hacker        | 33     | 480 883 |
+| jazzman       | 32     | 410 830 |
+| magician      | 36     | 370 541 |
+| plumber       | 33     | 413 862 |
+| rich          | 36     | 411 762 |
+| student       | 33     | 406 993 |
+| update-box    | 33     | 320 222 |
 
 `GIF` is not an option despite also animating: its transparency is single-colour, and
 these stickers are die-cut with an anti-aliased white outline that would fringe.

@@ -263,29 +263,37 @@ def explorer(t: float) -> Pose:
 
 def magician(t: float) -> Pose:
     """Ta-da: the hat comes down over all of him, a flash, and he jumps out."""
-    inside = 0.34 < t < 0.60
+    height = 154                    # of his body, from the ground to the brim of the hat
+    down = height * 0.99            # the brim, when it stands on the ground
+    flat = 0.03                     # he is this tall under it
+    inside = 0.345 < t < 0.575
+    if t < 0.45:                    # the hat falls, and it presses him flat
+        brim = key(t, [(0, 0), (0.08, 5), (0.22, -34, "out"), (0.34, down, "in"), (1, down)])
+        tall = max(flat, 1 - max(0.0, brim) / height - 0.05 * pulse(t, 0.08, 0.04))
+        jump = 0.0
+    else:                           # he jumps, and the hat rides on his head
+        head = key(t, [(0, down), (0.575, down), (0.70, -52, "out"), (0.82, 8, "in"), (0.88, 0), (1, 0)])
+        tall = key(t, [(0, flat), (0.575, flat), (0.66, 1.12, "out"), (0.80, 0.93), (0.88, 1), (1, 1)])
+        jump = head - height * (1 - tall)
+        brim = head - key(t, [(0, 0), (0.575, 0), (0.70, 20, "out"), (0.84, 0, "in"), (0.88, 6),
+                              (0.92, 0), (1, 0)])
     grow = key(t, [(0, 1), (0.12, 1), (0.24, 1.28), (0.60, 1.28), (0.74, 1), (1, 1)])
-    hop = 12 * (pulse(t, 0.44, 0.022) + pulse(t, 0.53, 0.022))
     hat = Part(
-        dy=key(t, [(0, 0), (0.08, 5), (0.22, -34, "out"), (0.34, 86, "in"), (0.60, 86), (0.72, -44, "out"),
-                   (0.84, 5, "in"), (0.89, 0), (1, 0)]) - hop,
-        rot=key(t, [(0, 0), (0.22, 0), (0.34, -8), (0.60, -8), (0.70, 12), (0.84, 0), (1, 0)])
-        + 7 * pulse(t, 0.44, 0.03) - 7 * pulse(t, 0.53, 0.03),
-        sx=grow, sy=grow)
-    tall = key(t, [(0, 1), (0.08, 0.92), (0.20, 1), (0.25, 1), (0.34, 0.22, "in"), (0.60, 0.22),
-                   (0.68, 1.16, "out"), (0.80, 0.92), (0.88, 1), (1, 1)])
-    wide = key(t, [(0, 1), (0.25, 1), (0.34, 0.80), (0.60, 0.80), (0.68, 0.94, "out"), (0.80, 1.05),
-                   (0.88, 1), (1, 1)])
-    jump = key(t, [(0, 0), (0.60, 0), (0.71, -46, "out"), (0.82, 5, "in"), (0.88, 0), (1, 0)])
-    spread = key(t, [(0, 0), (0.22, 0), (0.33, 56), (0.58, 56), (0.68, 30, "out"), (0.84, 24), (0.94, 0),
-                     (1, 0)])
-    flash = key(t, [(0, 0), (0.555, 0), (0.62, 1, "out"), (0.70, 0.92), (0.80, 0), (1, 0)])
+        dy=brim - 12 * (pulse(t, 0.43, 0.022) + pulse(t, 0.51, 0.022)),
+        rot=key(t, [(0, 0), (0.22, 0), (0.34, -3), (0.60, -3), (0.70, 5), (0.84, 0), (1, 0)])
+        + 7 * pulse(t, 0.43, 0.025) - 7 * pulse(t, 0.51, 0.025),
+        sx=grow, sy=grow, pivot=(265, 285))
+    # The antennas fold in behind the cone before the hat stands on the ground.
+    fold = key(t, [(0, 0), (0.12, 0), (0.24, 1), (0.575, 1), (0.64, 0), (1, 0)])
+    spread = key(t, [(0, 0), (0.575, 0), (0.70, 34, "out"), (0.84, 24), (0.94, 0), (1, 0)])
+    flash = key(t, [(0, 0), (0.54, 0), (0.61, 1, "out"), (0.70, 0.92), (0.80, 0), (1, 0)])
     sparks = tuple(
         star(polar((256, 330), angle, 60 + 128 * u), 15 * key(u, [(0, 0), (0.3, 1), (0.6, 1), (1, 0)]),
              260 * t)
         for angle in (-28, -62, -118, -152) for u in [min(1.0, max(0.0, (t - 0.60) / 0.34))])
-    return Pose(left=spread, right=-spread,
-                layers={"hat": hat, "head": Part(dy=jump, sx=wide, sy=tall, pivot=(262, 498))},
+    return Pose(left=spread - 19 * fold, right=26 * fold - spread,
+                layers={"hat": hat, "head": Part(dy=jump, sx=1 - 0.2 * (1 - min(1.0, tall)), sy=tall,
+                                                 pivot=(262, 498))},
                 hidden=frozenset({"head", "antennas"} if inside else ()),
                 behind=(burst((256, 356), 122 * flash, 30 * t),), effects=sparks)
 
@@ -293,15 +301,17 @@ def magician(t: float) -> Pose:
 def captain(t: float) -> Pose:
     """Aye: rolls with the sea, levels, and salutes with an antenna."""
     roll = key(t, [(0, 0), (0.06, 1), (0.44, 1), (0.56, 0), (1, 0)])
-    salute = key(t, [(0, 0), (0.56, 0), (0.67, 1, "back"), (0.84, 1), (0.95, 0), (1, 0)])
+    salute = key(t, [(0, 0), (0.54, 0), (0.66, 1), (0.84, 1), (0.96, 0), (1, 0)])
+    # First the antenna leans out, then it bends back to the cap. The gap opens one time.
+    bend = key(t, [(0, 0), (0.59, 0), (0.72, 1), (0.80, 1), (0.90, 0), (1, 0)])
     return Pose(
         rot=roll * 12 * math.sin(TAU * 2 * t) - 3 * salute, dx=-roll * 13 * math.sin(TAU * 2 * t),
         dy=roll * 6 * math.sin(TAU * 4 * t) - 10 + key(
             t, [(0, 0), (0.54, 0), (0.60, 9), (0.67, -7, "back"), (0.84, -5), (0.95, 0), (1, 0)]),
         **squash(key(t, [(0, 1), (0.54, 1), (0.60, 0.92), (0.68, 1.05, "back"), (0.84, 1.03), (0.95, 1),
                          (1, 1)])),
-        left=-roll * 9 * math.sin(TAU * 2 * t), right=-70 * salute - roll * 9 * math.sin(TAU * 2 * t),
-        bend_right=175 * salute, effects=(sea(t, 458, 5.5),))
+        left=-roll * 9 * math.sin(TAU * 2 * t), right=-74 * salute - roll * 9 * math.sin(TAU * 2 * t),
+        bend_right=150 * bend, effects=(sea(t, 458, 5.5),))
 
 
 def doctor(t: float) -> Pose:
@@ -326,24 +336,26 @@ def fisherman(t: float) -> Pose:
     line = key(t, [(0, 0), (0.05, 0), (0.14, 1), (0.60, 1), (0.66, 0), (1, 0)])
     pull = key(t, [(0, 0), (0.08, 0), (0.18, 0.55), (0.24, 0.30), (0.34, 1), (0.40, 0.75), (0.50, 1.05),
                    (0.57, -0.25, "out"), (0.72, 0), (1, 0)])
-    pool = key(t, [(0, 0), (0.04, 0), (0.14, 1), (0.86, 1), (0.95, 0), (1, 0)])
+    pool = key(t, [(0, 0), (0.04, 0), (0.14, 1), (0.91, 1), (0.98, 0), (1, 0)])
     leap = (t - 0.53) / 0.31
     water = (94, 456)
 
     def fish(stage):
-        if not 0.09 < leap < 0.91:
+        if not 0 < leap < 1:
             return
-        x, y = 70 + 78 * leap, 458 - 4 * 196 * leap * (1 - leap)
-        way = math.degrees(math.atan2(-4 * 196 * (1 - 2 * leap), 78))
+        x, y = 70 + 52 * leap, 496 - 4 * 234 * leap * (1 - leap)
+        way = math.degrees(math.atan2(-4 * 234 * (1 - 2 * leap), 52))
         c, s = math.cos(math.radians(way)), math.sin(math.radians(way))
 
         def at(px, py):
-            return x + 1.25 * (px * c - py * s), y + 1.25 * (px * s + py * c)
+            return x + 1.25 * (px * c - py * s), min(water[1], y + 1.25 * (px * s + py * c))
         wag = 6 * math.sin(TAU * 4 * leap)
         stage.polygon([at(-14, 0), at(-32, -12 + wag), at(-27, wag), at(-32, 12 + wag)], (242, 125, 52, 255),
                       2.6)
         stage.polygon([at(26 * math.cos(a) - 0, 13 * math.sin(a) * (1 - 0.25 * math.cos(a)))
                        for a in (TAU * i / 24 for i in range(24))], (255, 159, 74, 255), 2.8)
+        if at(16, -4)[1] == water[1]:       # the head is still, or again, under water
+            return
         stage.line([at(4, -10), at(0, 0), at(4, 10)], 2.4)
         stage.ellipse(at(15, -4), 4.2, 4.2, (255, 255, 255, 255))
         stage.ellipse(at(16, -4), 2.4, 2.4, INK)
@@ -352,12 +364,9 @@ def fisherman(t: float) -> Pose:
         if pool > 0.05:
             stage.ellipse(water, 62 * pool, 15 * pool, WATER, 3)
             ripple = (4 * t) % 1
-            stage.ellipse(water, 40 * pool * ripple, 9 * pool * ripple, None)
-            stage.draw.ellipse([(water[0] - 48 * pool * ripple) * 2, (water[1] - 10 * pool * ripple) * 2,
-                                (water[0] + 48 * pool * ripple) * 2, (water[1] + 10 * pool * ripple) * 2],
-                               outline=FOAM, width=5)
-        for start in (0.53, 0.82):
-            u = (t - start) / 0.15
+            stage.ring(water, 48 * pool * ripple, 10 * pool * ripple, 2.5, FOAM)
+        for start in (0.53, 0.80):
+            u = (t - start) / 0.13
             if 0 < u < 1:
                 for way, tall in ((-34, 40), (-15, 62), (13, 60), (33, 42)):
                     drop = (water[0] + way * (0.5 + u), water[1] - 6 - 4 * tall * u * (1 - u))
@@ -433,7 +442,7 @@ def plumber(t: float) -> Pose:
         rot=4 * leak + 1.6 * shake - 2 * nod, dx=8 * leak + 2 * shake, dy=15 * nod - 3 * leak,
         **squash(1 + 0.03 * leak - 0.07 * nod),
         left=-26 * leak + 7 * nod, right=-16 * leak - 7 * nod,
-        layers={"wrench": Part(rot=turn, dx=2 * shake, pivot=(100, 296)),
+        layers={"wrench": Part(rot=turn, dx=2 * shake, dy=-15 * nod, pivot=(100, 296)),
                 "hat": Part(dy=-9 * leak - 3 * abs(shake) + 5 * nod)},
         behind=(pipe, spray))
 

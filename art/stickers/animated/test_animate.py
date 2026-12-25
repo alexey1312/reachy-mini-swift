@@ -1,5 +1,6 @@
 """Tests for the sticker rig and for every scene. Run: `mise run stickers:test`."""
 
+import dataclasses
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
@@ -8,6 +9,7 @@ import rig
 from characters import CHARACTERS
 from PIL import Image
 from scenes import SCENES
+from scipy import ndimage
 
 STILLS = sorted(path.stem for path in rig.ART.glob("*.png"))
 MARGIN = 4
@@ -22,10 +24,41 @@ def margin(frame):
     return min(left, top, rig.SIZE - right, rig.SIZE - bottom)
 
 
-def closest_to_the_edge(name):
-    """The smallest margin of a loop, and the frame that has it."""
-    margins = [margin(frame) for frame in rig.render(CHARACTERS[name], SCENES[name])]
-    return min(margins), margins.index(min(margins))
+def largest(mask):
+    """The number of pixels in the largest connected area."""
+    labels, count = ndimage.label(mask, np.ones((3, 3)))
+    return int(max(ndimage.sum(mask, labels, range(1, count + 1)))) if count else 0
+
+
+def grey_patch(frame):
+    """The largest area in the colour of the rim that is too thick to be the rim."""
+    pixels = np.asarray(frame).astype(int)
+    rim = (np.abs(pixels[..., :3] - np.array(rig.RIM)).max(axis=2) < 3) & (pixels[..., 3] > 250)
+    deep = ndimage.distance_transform_edt(pixels[..., 3] > 128) > 4
+    return largest(ndimage.binary_opening(rim & deep, np.ones((3, 3))))
+
+
+def open_contour(layer):
+    """The longest piece of the edge of a layer with no black line on it, in still pixels."""
+    pixels = np.asarray(layer).astype(int)
+    solid = pixels[..., 3] > 128
+    edge = solid & ~ndimage.binary_erosion(solid, np.ones((3, 3)))
+    light = np.where(solid, pixels[..., :3].mean(axis=2), 255)
+    return largest(edge & (ndimage.minimum_filter(light, 9) > 100)) / rig.K
+
+
+def step(before, after):
+    """How much the picture changes between two frames."""
+    one, two = (np.asarray(frame).astype(float) for frame in (before, after))
+    return np.abs(one[..., :3] * one[..., 3:] - two[..., :3] * two[..., 3:]).mean() / 255
+
+
+def measure(name):
+    """One render of a loop and all that the tests ask about it."""
+    frames = rig.render(CHARACTERS[name], SCENES[name])
+    return {"margin": [margin(frame) for frame in frames],
+            "grey": [grey_patch(frame) for frame in frames],
+            "step": [step(frame, after) for frame, after in zip(frames, frames[1:] + frames[:1])]}
 
 
 class InkTests(unittest.TestCase):
@@ -60,6 +93,13 @@ class RigTests(unittest.TestCase):
         difference = np.abs(alpha(rest.crop(lower)) - alpha(lifted.crop(lower)))
         self.assertLess(difference.max(), 8)
         self.assertLess(lifted.getbbox()[1], rest.getbbox()[1] - 20)
+
+    def test_every_layer_has_a_closed_contour(self):
+        for name, character in CHARACTERS.items():
+            for part, layer in rig.cut(character).items():
+                with self.subTest(f"{name} {part}"):
+                    limit = 30 if name == "hacker" else 15      # his glasses glow
+                    self.assertLess(open_contour(layer), limit)
 
     def test_an_enclosed_gap_stays_transparent(self):
         lifted = self.frames("rich", rig.Pose(layers={"hat": rig.Part(dy=-90)}))
@@ -113,11 +153,53 @@ class SceneTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(character.frames, range(60, 73))
 
-    def test_no_frame_touches_the_edge(self):
+    def test_nothing_disappears_in_sight(self):
+        for name, scene in SCENES.items():
+            count = CHARACTERS[name].frames
+            poses = [scene(index / count) for index in range(count)]
+            for index, pose in enumerate(poses):
+                if pose.hidden and not (poses[index - 1].hidden and poses[(index + 1) % count].hidden):
+                    with self.subTest(name, frame=index):
+                        shown = [dataclasses.replace(p, hidden=frozenset()) for p in poses]
+                        with_all, without = (
+                            rig.render(CHARACTERS[name], lambda t, p=p: p[round(t * count) % count],
+                                       only=[index])[0] for p in (shown, poses))
+                        # A line under the brim is left of him: 1. A head in sight is 6.
+                        self.assertLess(step(with_all, without), 1.5)
+
+    def test_the_magician_stays_under_his_hat(self):
+        count = CHARACTERS["magician"].frames
+        for index in range(count):
+            pose = SCENES["magician"](index / count)
+            matrices = rig._matrices(CHARACTERS["magician"], pose)
+            for corner in ((165, 280), (270, 252), (374, 272)):
+                with self.subTest(frame=index, corner=corner):
+                    back = np.linalg.inv(matrices["hat"]) @ matrices["head"]
+                    self.assertGreater(rig.apply(back, corner)[1], corner[1] - 14)
+
+
+class LoopTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
         with ProcessPoolExecutor(max_workers=6) as pool:
-            for name, (closest, frame) in zip(SCENES, pool.map(closest_to_the_edge, SCENES)):
-                with self.subTest(name):
-                    self.assertGreaterEqual(closest, MARGIN, f"frame {frame}")
+            cls.loops = dict(zip(SCENES, pool.map(measure, SCENES)))
+
+    def test_no_frame_touches_the_edge(self):
+        for name, loop in self.loops.items():
+            with self.subTest(name):
+                closest = min(loop["margin"])
+                self.assertGreaterEqual(closest, MARGIN, f"frame {loop['margin'].index(closest)}")
+
+    def test_no_grey_patch_between_layers(self):
+        for name, loop in self.loops.items():
+            with self.subTest(name):
+                self.assertEqual([i for i, area in enumerate(loop["grey"]) if area > 30], [])
+
+    def test_the_picture_does_not_jump_at_the_seam(self):
+        for name, loop in self.loops.items():
+            with self.subTest(name):
+                *steps, seam = loop["step"]
+                self.assertLess(seam, 0.3 + 1.5 * max(steps[:4] + steps[-4:]))
 
 
 if __name__ == "__main__":

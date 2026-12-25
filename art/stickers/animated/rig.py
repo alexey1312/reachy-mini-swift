@@ -34,6 +34,7 @@ WHITE_RADIUS, RIM_RADIUS = 11.8, 13.2
 # A gap that the outline closes by accident shows the bubble through it, unless it is
 # this small (work pixels squared): then it reads as a hole in the sticker.
 LARGEST_FILLED_HOLE = 900
+HAT_SHADOW = 44                         # how far down the shell a brim throws it, work px
 SMALLEST_INK = 220                      # a scrap of the baked grey rim, still px squared
 
 ANTENNA_HZ, ANTENNA_DAMPING = 3.4, 0.33
@@ -106,6 +107,11 @@ class Stage:
         x, y = centre
         self.draw.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], fill=fill,
                           outline=INK if stroke else None, width=round(stroke * K))
+
+    def ring(self, centre: Point, rx: float, ry: float, width: float, colour) -> None:
+        x, y = centre
+        self.draw.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], outline=colour,
+                          width=round(width * K))
 
 
 # ---------------------------------------------------------------- timing
@@ -215,6 +221,41 @@ def _painted_top(points: list[Point]) -> Image.Image:
     return base
 
 
+def _without_scraps(layer: Image.Image, mask: Image.Image, head: Image.Image) -> Image.Image:
+    """A layer without the slivers of pale shell that its cut took along.
+
+    A sliver is pale, small, open to the cut, and on the head. The white of a toque is
+    pale too, but its black contour keeps it from the cut.
+    """
+    pixels = np.array(layer)
+    solid = pixels[..., 3] > 40
+    colour = pixels[..., :3].astype(int)
+    pale = solid & (colour.min(axis=2) > 120) & (np.ptp(colour, axis=2) < 26)
+    inside = np.asarray(mask) > 0
+    near = np.asarray(head.filter(ImageFilter.MaxFilter(9))) > 0
+    edge = near & inside & ~ndimage.binary_erosion(inside, np.ones((3, 3)), iterations=3)
+    labels, count = ndimage.label(pale)
+    if count:
+        every = range(1, count + 1)
+        areas, touching = ndimage.sum(pale, labels, every), ndimage.sum(edge, labels, every)
+        scraps = [i + 1 for i in range(count) if touching[i] and areas[i] < 0.1 * solid.sum()]
+        grown = ndimage.binary_dilation(np.isin(labels, scraps), iterations=2)
+        pixels[..., 3][grown & ~(solid & (colour.max(axis=2) < 90))] = 0
+    return Image.fromarray(pixels)
+
+
+def _shell(whole: Image.Image, shadow: Image.Image) -> Image.Image:
+    """The pale ink, and with it the thin dark scraps that a hat leaves on the shell."""
+    light = np.asarray(whole.convert("RGB")).mean(axis=2)
+    dark = (light < 130) & (np.asarray(whole.getchannel("A")) > 128)
+    labels, count = ndimage.label(dark)
+    areas = ndimage.sum(dark, labels, range(1, count + 1))
+    scraps = np.isin(labels, [i + 1 for i in range(count) if areas[i] < 1500])
+    scraps &= np.asarray(shadow) > 0
+    pale = np.clip((light - 90) * 4.25, 0, 255)
+    return Image.fromarray(np.where(ndimage.binary_dilation(scraps), 255, pale).astype(np.uint8))
+
+
 def cut(character) -> dict[str, Image.Image]:
     """The layers of a character at the composition scale, each in its place."""
     still = Image.open(ART / f"{character.name}.png").convert("RGBA")
@@ -226,14 +267,23 @@ def cut(character) -> dict[str, Image.Image]:
         above = taken
         if name in character.patches or (name == "head" and character.top):
             above = taken.filter(ImageFilter.MaxFilter(character.seam * 2 + 1))
-        if name == "head" and character.top:        # fade the shadow of the hat into the shell
+        if name == "head" and character.top:
             above = above.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5))
         mask = ImageChops.subtract(mask, above)
-        if name == "head" and character.keep:
-            mask = ImageChops.lighter(mask, ImageChops.subtract(_mask([character.keep]), taken))
+        if name == "head" and character.top:
+            # The hat throws a shadow on the shell. Fade the shell there into the painted
+            # one; the lenses and the contour are dark, and they stay.
+            shadow = Image.fromarray(ndimage.maximum_filter(        # Pillow needs seconds for this
+                np.asarray(_mask(character.cuts["hat"])), 2 * HAT_SHADOW + 1))
+            painted = _painted_top(character.top).getchannel("A").filter(ImageFilter.MinFilter(25))
+            shadow = ImageChops.multiply(shadow, painted).filter(ImageFilter.GaussianBlur(4))
+            mask = ImageChops.subtract(mask, ImageChops.multiply(shadow, _shell(whole, shadow)))
         layer = whole.copy()
         soft = mask.filter(ImageFilter.GaussianBlur(1))
         layer.putalpha(ImageChops.multiply(whole.getchannel("A"), soft))
+        if name == "hat":
+            head = ImageChops.lighter(_mask(character.cuts["head"]), _mask([character.top]))
+            layer = _without_scraps(layer, mask, head)
         base = Image.new("RGBA", (WORK, WORK))
         if name == "head" and character.top:
             base = _painted_top(character.top)
@@ -254,20 +304,23 @@ def outline(layer: Image.Image) -> Image.Image:
     """The frame at its final size: a grey rim, a white band, and the ink on top."""
     solid = np.asarray(layer.getchannel("A")) > 110
     distance = ndimage.distance_transform_edt(~solid) / K
+    covers = {radius: np.clip(radius + 0.25 - distance, 0.0, 1.0)
+              for radius in (RIM_RADIUS, WHITE_RADIUS)}
+    # One decision for each hole, and both bands follow it. A hole is smaller in the rim
+    # than in the white band, so two decisions could fill it with grey alone.
+    white = covers[WHITE_RADIUS]
+    holes = ndimage.binary_fill_holes(white > 0.5) & (white < 1)
+    labels, count = ndimage.label(holes)
+    filled = np.zeros_like(holes)
+    if count:
+        every = range(1, count + 1)
+        clear = ndimage.sum(covers[RIM_RADIUS] == 0, labels, every)
+        depths = ndimage.maximum(distance, labels, every)
+        filled = np.isin(labels, [i + 1 for i in range(count)
+                                  if clear[i] < LARGEST_FILLED_HOLE or depths[i] < RIM_RADIUS + 3])
     frame = Image.new("RGBA", (SIZE, SIZE))
     for radius, colour in ((RIM_RADIUS, RIM), (WHITE_RADIUS, WHITE)):
-        cover = np.clip(radius + 0.25 - distance, 0.0, 1.0)
-        holes = ndimage.binary_fill_holes(cover > 0.5) & (cover < 1)
-        labels, count = ndimage.label(holes)
-        if count:
-            every = range(1, count + 1)
-            areas = ndimage.sum(holes, labels, every)
-            # A gap that holds only the rim is a grey smear and not a gap.
-            depths = ndimage.maximum(distance, labels, every)
-            small = [i + 1 for i in range(count)
-                     if areas[i] < LARGEST_FILLED_HOLE or depths[i] < RIM_RADIUS + 3]
-            cover = np.where(np.isin(labels, small), 1.0, cover)
-        cover = cover.reshape(SIZE, K, SIZE, K).mean(axis=(1, 3))
+        cover = np.where(filled, 1.0, covers[radius]).reshape(SIZE, K, SIZE, K).mean(axis=(1, 3))
         band = np.zeros((SIZE, SIZE, 4), np.uint8)
         band[..., :3] = colour
         band[..., 3] = np.rint(cover * 255)

@@ -316,10 +316,10 @@ def write_apng(frames: list[Image.Image], palette: list[int], delays: list[int])
     exactly as long as its source. A frame after the first stores only the rectangle
     that changed, drawn over the frame before it, as Pillow's own encoder does.
 
-    Deflate is zlib at level 9. Zopfli was measured: about 6.5 % smaller, which fits one
-    to three more frames into the seven files under 30 frames, but leaves the largest
-    step of each one unchanged — MIN_GAP sets that. Its search took 131 s for those
-    seven files alone, against 28 s for this whole script.
+    Deflate is zlib at level 9. Zopfli was measured on the 0.7 to 0.8 pack: about 6.5 %
+    smaller, which fits one to three more frames into a file that is over the budget, but
+    leaves the largest step of each one unchanged — MIN_GAP sets that. Its search took
+    131 s, against 28 s for this whole script.
     """
     width, height = frames[0].size
     colours = bytes(value for index, value in enumerate(palette) if index % 4 != 3)
