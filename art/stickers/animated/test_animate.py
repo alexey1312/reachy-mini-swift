@@ -6,10 +6,11 @@ import math
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 
+import new_year
 import numpy as np
 import plain
 import rig
-from pack import CHARACTERS, SCENES
+from pack import CHARACTERS, DRAWN, SCENES
 from PIL import Image
 from reactions import REACTIONS, STARTS, moon
 from scipy import ndimage
@@ -173,7 +174,7 @@ class SceneTests(unittest.TestCase):
 
     def test_a_reaction_ends_as_it_begins(self):
         """Its loop starts in the middle of its scene, so a jump at the end is not at the seam."""
-        for name, (scene, _) in STARTS.items():
+        for name, (scene, _) in (STARTS | new_year.STARTS).items():
             with self.subTest(name):
                 last, first = (rig.render(CHARACTERS[name], lambda t, at=at: scene(at), count=1)[0]
                                for at in (1 - 1e-6, 0.0))
@@ -196,12 +197,16 @@ class SceneTests(unittest.TestCase):
     def test_eight_reactions(self):
         self.assertEqual(set(REACTIONS), {"hello", "yes", "no", "thanks", "hooray", "hug", "sorry",
                                           "good-night"})
-        self.assertEqual(set(CHARACTERS), {*STILLS, *REACTIONS})
+
+    def test_three_new_year_greetings(self):
+        self.assertEqual(set(new_year.GREETINGS), {"santa-hat", "fir-tree", "sparklers"})
+        self.assertEqual(set(DRAWN), {*REACTIONS, *new_year.GREETINGS})
+        self.assertEqual(set(CHARACTERS), {*STILLS, *DRAWN})
 
     def test_a_reaction_starts_on_its_gesture(self):
         """The drawer shows the first frames: none is the neutral face, and no two are alike."""
         neutral = rig.render(plain.reaction("neutral"), lambda t: rig.Pose(), count=1)[0]
-        firsts = {name: rig.render(CHARACTERS[name], SCENES[name], only=[0])[0] for name in REACTIONS}
+        firsts = {name: rig.render(CHARACTERS[name], SCENES[name], only=[0])[0] for name in DRAWN}
         for name, first in firsts.items():
             others = {**firsts, "neutral": neutral}
             del others[name]
@@ -269,7 +274,7 @@ class CatalogueTests(unittest.TestCase):
     def test_the_drawer_shows_the_reactions_first(self):
         listed = json.loads((CATALOGUE / "Contents.json").read_text())["stickers"]
         self.assertEqual([entry["filename"] for entry in listed],
-                         [f"{name}.sticker" for name in (*REACTIONS, *STILLS)])
+                         [f"{name}.sticker" for name in (*DRAWN, *STILLS)])
         self.assertEqual({path.name for path in CATALOGUE.glob("*.sticker")},
                          {entry["filename"] for entry in listed})
 

@@ -1,6 +1,7 @@
 # ReachyStickers — agent notes
 
-The app's iMessage sticker pack: eight Reachy reactions and sixteen Reachy characters,
+The app's iMessage sticker pack:
+eight Reachy reactions, three New Year greetings and sixteen Reachy characters,
 animated, embedded as an extension of the app rather than shipped as a listing of its own.
 There is not a line of Swift here — a sticker pack is an asset catalogue that the system's own
 `StickerBrowserViewController` renders, which is why the target declares no
@@ -24,7 +25,7 @@ Multiple message payload provider extensions found in app but only one is allowe
 (found com.alexey1312.ReachyMini.Stickers ; already found …StickersLive)
 ```
 
-So the pack holds the 24 animations.
+So the pack holds the 27 animations.
 Each of the sixteen characters also exists as a still,
 and both forms fit the byte budget at this size,
 so a pack with the stills too is a small edit of `Scripts/build-stickers.py`.
@@ -38,6 +39,7 @@ its own listing. That is a different product, not a build setting.
 
 The eight reactions (hello, yes, no, thanks, hooray, hug, sorry, good night) have no costume and no still:
 `art/stickers/animated/plain.py` draws them from the shapes of the app icon.
+The New Year greetings (Santa hat, fir tree, sparklers) are drawn the same way and come next.
 
 - **`stickers` in the pack's `Contents.json` is the order in the drawer.**
   Without that list `actool` puts the stickers in an order of its own:
@@ -45,7 +47,7 @@ The eight reactions (hello, yes, no, thanks, hooray, hug, sorry, good night) hav
   The order is that of `CHARACTERS` in `Scripts/build-stickers.py`,
   and `CatalogueTests` in `art/stickers/animated/test_animate.py` holds it.
 - **A reaction starts on its gesture.**
-  The drawer shows the first frame, and with the neutral face there all eight look the same.
+  The drawer shows the first frame, and with the neutral face there all eleven look the same.
 
 ## The 500 KB limit is the whole design
 
@@ -70,7 +72,7 @@ Each file starts at every second frame of the 30 fps source, 32 to 36 frames,
 and drops one frame at a time until it fits;
 below `MIN_FRAMES` (15) the script exits non-zero
 rather than emit a file Apple will refuse.
-Today 23 files keep every second frame, and `builder` drops one.
+Today 26 files keep every second frame, and `builder` drops one.
 
 **The ceiling is 500 000 bytes, not 512 000.**
 Apple writes "500 KB" and does not say which kilobyte.
@@ -124,11 +126,11 @@ and fits one to three more frames into a file that is over the budget,
 but leaves the largest step of each one unchanged,
 and its search alone took 131 s against 28 s for the whole script.
 
-The motion itself comes from 24 scenes (`art/stickers/animated/README.md`),
+The motion itself comes from 27 scenes (`art/stickers/animated/README.md`),
 each 2.1 to 2.4 s long.
 The generator draws the outline again on each frame, so no baked edge flickers,
 and that made the files smaller:
-23 of the 24 now keep every second source frame, which is the most this format can show.
+26 of the 27 now keep every second source frame, which is the most this format can show.
 `builder` drops one frame of 33.
 
 | sticker       | frames | bytes   |
@@ -141,6 +143,9 @@ and that made the files smaller:
 | hug           | 33     | 283 713 |
 | sorry         | 33     | 252 229 |
 | good-night    | 33     | 299 428 |
+| santa-hat     | 33     | 427 421 |
+| fir-tree      | 33     | 374 902 |
+| sparklers     | 33     | 355 323 |
 | astronaut     | 36     | 467 410 |
 | builder       | 32     | 498 459 |
 | captain       | 33     | 414 433 |
@@ -247,7 +252,7 @@ plutil -p ReachyMini.app/PlugIns/ReachyStickers.appex/ReachyMini.stickerpack/Inf
 ```
 
 `IMStickerPackLayout` should read `MSStickerSizeClassRegular`, and `IMStickers`
-should hold 24 entries each carrying an `IMStickerAccessibilityLabel` — which is
+should hold 27 entries each carrying an `IMStickerAccessibilityLabel` — which is
 how the `accessibility-label` key in a `.sticker`'s `Contents.json` is confirmed to be
 the right one. `actool` itself validates nothing: a standalone `--compile` over the
 catalogue emits no diagnostics, and a misspelled key draws no complaint, so this

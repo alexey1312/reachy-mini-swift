@@ -180,8 +180,8 @@ STARTS: dict[str, tuple[Callable[[float], Pose], float]] = {
 }
 
 
-def _from(scene: Callable[[float], Pose], start: float) -> Callable[[float], Pose]:
+def starting(scene: Callable[[float], Pose], start: float) -> Callable[[float], Pose]:
     return lambda t: scene((t + start) % 1)
 
 
-REACTIONS = {name: _from(*written) for name, written in STARTS.items()}
+REACTIONS = {name: starting(*written) for name, written in STARTS.items()}
