@@ -2,5 +2,5 @@
   "version": "0.8.3",
   "released": "0.8.1",
   "robotSoftware": "1.16.0",
-  "notReleased": { "0.8.2": ["short scene"] }
+  "notReleased": { "0.8.2": ["short scene"], "0.8.3": ["live face"] }
 }
