@@ -1,7 +1,63 @@
 import Foundation
+import Observation
 import ReachyKit
 @testable import ReachyUI
 import Testing
+
+/// Every frame that the model showed, and how long each one stayed.
+///
+/// A stage stays for as little as 120 ms, and a poll cannot catch that on a loaded
+/// runner. With every thread of the cooperative pool busy, the timer of the model and
+/// the timer of the poll both fire late and in any order, so the stage was gone before
+/// the poll looked again. Observation reports a change on the spot, before the new
+/// value lands, so what this reads at that moment is the frame that goes.
+@MainActor
+private final class FrameLog {
+    struct Frame {
+        let phase: RobotSession.ConnectionPhase
+        let holdsGate: Bool
+        let stayed: Duration
+    }
+
+    private(set) var frames: [Frame] = []
+    private let model: ConnectProgressModel
+    private var since = ContinuousClock.now
+
+    init(_ model: ConnectProgressModel) {
+        self.model = model
+        track()
+    }
+
+    /// The stages in the order they were shown, the one on screen included.
+    var stages: [RobotSession.ConnectionPhase] {
+        (frames.map(\.phase) + [model.displayed]).reduce(into: []) { stages, phase in
+            if stages.last != phase {
+                stages.append(phase)
+            }
+        }
+    }
+
+    /// How long the gate was held over this stage.
+    func held(_ phase: RobotSession.ConnectionPhase) -> Duration {
+        frames.filter { $0.phase == phase && $0.holdsGate }.reduce(.zero) { $0 + $1.stayed }
+    }
+
+    private func track() {
+        withObservationTracking {
+            _ = model.displayed
+            _ = model.holdsGate
+        } onChange: { [weak self] in
+            MainActor.assumeIsolated { self?.note() }
+        }
+    }
+
+    private func note() {
+        let now = ContinuousClock.now
+        frames.append(Frame(phase: model.displayed, holdsGate: model.holdsGate, stayed: now - since))
+        since = now
+        track()
+    }
+}
 
 /// Project rule 7 says tests wait on conditions rather than durations, and it names
 /// its own exception: where two paths end in the same state and differ only in how
@@ -64,6 +120,7 @@ struct ConnectProgressModelTests {
     func middleStageIsNotSkipped() async {
         let model = ConnectProgressModel(dwell: .milliseconds(120))
         model.observe(.connecting(.handshaking))
+        let log = FrameLog(model)
 
         // Both arrive while the first stage still owns the screen. Newest-wins would
         // drop the middle one entirely, which is what makes the rail's second node
@@ -71,46 +128,45 @@ struct ConnectProgressModelTests {
         model.observe(.connecting(.checkingBackend(identity)))
         model.observe(.connected(identity))
 
-        await waitUntil("the middle stage is shown", poll: .milliseconds(5)) {
-            model.displayed == .connecting(.checkingBackend(identity))
-        }
         await waitUntil("the attempt finishes", poll: .milliseconds(5)) { model.displayed == .connected(identity) }
+        #expect(log.stages == [
+            .connecting(.handshaking), .connecting(.checkingBackend(identity)), .connected(identity),
+        ])
     }
 
     @Test("the gate is held past the final frame and then released")
     func gateOutlivesTheLastStage() async {
-        let model = ConnectProgressModel(dwell: .milliseconds(150))
+        // The ceiling is out of the way: a starved runner can spend all 1.5 s of it
+        // before the last frame, and the model then lets go at once, as it should.
+        let model = ConnectProgressModel(dwell: .milliseconds(150), maxHold: .seconds(30))
         model.observe(.connecting(.handshaking))
+        let log = FrameLog(model)
         model.observe(.connected(identity))
 
-        await waitUntil("the connected frame is shown", poll: .milliseconds(5)) {
-            model.displayed == .connected(identity)
-        }
+        await waitUntil("the gate is released", poll: .milliseconds(5)) { model.holdsGate == false }
+        #expect(model.displayed == .connected(identity))
         // The bug this catches is subtle and was in the first draft: releasing the
         // gate on the same tick the checkmarks are drawn means the root replaces the
         // gate before a single frame renders them.
-        #expect(model.holdsGate)
-
-        await waitUntil("the gate is released", poll: .milliseconds(5)) { model.holdsGate == false }
+        #expect(log.held(.connected(identity)) > .milliseconds(100))
     }
 
     @Test("the final frame is held even after the previous dwell elapsed")
     func settledStageStillHoldsTheFinalFrame() async {
-        let model = ConnectProgressModel(dwell: .milliseconds(120))
+        let model = ConnectProgressModel(dwell: .milliseconds(120), maxHold: .seconds(30))
         model.observe(.connecting(.handshaking))
 
         // This test distinguishes the immediate branch from the final-frame hold,
         // so elapsed time is the input under test: the previous stage must already
         // have earned its full dwell before the success arrives.
         try? await Task.sleep(for: .milliseconds(180))
+        let log = FrameLog(model)
         model.observe(.connected(identity))
 
         #expect(model.holdsGate)
-        await waitUntil("the connected frame is shown", poll: .milliseconds(5)) {
-            model.displayed == .connected(identity)
-        }
-        #expect(model.holdsGate)
         await waitUntil("the final frame is released", poll: .milliseconds(5)) { model.holdsGate == false }
+        #expect(model.displayed == .connected(identity))
+        #expect(log.held(.connected(identity)) > .milliseconds(80))
     }
 
     @Test("a phase arriving during the trailing dwell is still shown")
