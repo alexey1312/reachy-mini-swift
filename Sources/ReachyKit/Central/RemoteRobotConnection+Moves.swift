@@ -33,6 +33,9 @@ public extension RemoteRobotConnection {
             try await performMotion("play_recorded_move", payload: [
                 "move_name": .string(move),
                 "dataset_name": .string(dataset),
+                // The robot walks to the first frame inside the move, so one
+                // `stop_move` ends the walk and the move together.
+                "initial_goto_duration": .number(MoveLeadIn.duration),
             ])
         } catch RemoteControlChannel.Failure.timedOut {
             // The ack comes only once the robot has loaded the dataset, and a cold

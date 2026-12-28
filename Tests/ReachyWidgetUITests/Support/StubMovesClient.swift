@@ -17,6 +17,7 @@ final class StubMovesClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
         case stopMove(String)
         case stopSound
         case gotoNeutral
+        case gotoStart(dataset: String, move: String)
         case playMove(dataset: String, move: String)
     }
 
@@ -31,6 +32,8 @@ final class StubMovesClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
     /// wake animation that is still playing behaves the way the daemon's does.
     var running: Set<String> = []
     var stopMoveFails = false
+    /// What the walk to the first frame answers. `nil` is a transport without one.
+    var walk: String?
 
     var calls: [Call] {
         lock.withLock { recorded }
@@ -94,6 +97,17 @@ final class StubMovesClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
     func gotoNeutral(duration _: TimeInterval) async throws -> String {
         record(.gotoNeutral)
         return "neutral-uuid"
+    }
+
+    func gotoStart(dataset: String, move: String, duration: TimeInterval) async throws -> String? {
+        guard let walk else { return nil }
+        record(.gotoStart(dataset: dataset, move: move))
+        lock.withLock { _ = running.insert(walk) }
+        Task {
+            try? await Task.sleep(for: .seconds(duration))
+            self.lock.withLock { _ = self.running.remove(walk) }
+        }
+        return walk
     }
 
     func playMove(dataset: String, move: String) async throws -> String {

@@ -50,6 +50,7 @@ public struct RobotMovePlayer: Sendable {
     private let power: RobotPower
     private let readiness: @Sendable () async throws -> RobotAppLauncher.Readiness
     private let recentreDuration: TimeInterval
+    private let leadInDuration: TimeInterval
 
     /// `assumeAwake` carries the same asymmetry it does in `RobotAppLauncher`: a
     /// snapshot may be believed when it says awake and never when it says asleep,
@@ -63,6 +64,7 @@ public struct RobotMovePlayer: Sendable {
         moves = client as? any MovePlaybackClient
         power = RobotPower(client: client, configuration: configuration)
         recentreDuration = configuration.recentreDuration
+        leadInDuration = configuration.leadInDuration
         readiness = {
             if assumeAwake == true {
                 return .awake
@@ -76,16 +78,18 @@ public struct RobotMovePlayer: Sendable {
         moves: any MovePlaybackClient,
         power: RobotPower,
         readiness: @escaping @Sendable () async throws -> RobotAppLauncher.Readiness,
-        recentreDuration: TimeInterval = 1
+        recentreDuration: TimeInterval = 1,
+        leadInDuration: TimeInterval = MoveLeadIn.duration
     ) {
         self.moves = moves
         self.power = power
         self.readiness = readiness
         self.recentreDuration = recentreDuration
+        self.leadInDuration = leadInDuration
     }
 
-    /// Wakes the robot if it is asleep, frees the daemon's one move slot, then
-    /// plays.
+    /// Wakes the robot if it is asleep, frees the daemon's one move slot, walks to the
+    /// move's first frame, then plays.
     ///
     /// **A wake-up animation still in flight is stopped like anything else.**
     /// `RobotPower.wake()` waits for it, but that wait is bounded and returns
@@ -107,6 +111,12 @@ public struct RobotMovePlayer: Sendable {
         try Task.checkCancellation()
         try await clearTheFloor(parking: false)
         guard let moves else { throw ReachyKitError.movesUnavailable }
+        // The walk to the first frame, the same one the app does (`MoveLeadIn`). A Stop
+        // from anywhere ends it early, and then the play is not sent.
+        let start = ContinuousClock.now
+        if let walk = try await moves.gotoStart(dataset: dataset, move: move, duration: leadInDuration) {
+            try await moves.waitForLeadIn(walk, since: start, duration: leadInDuration)
+        }
         return try await Outcome(uuid: moves.playMove(dataset: dataset, move: move), woke: woke)
     }
 

@@ -172,6 +172,10 @@ public final class RobotSession {
     /// True from a `playMove` call until the daemon answered it (`RobotSession+Moves`).
     public internal(set) var isStartingMove = false
     public internal(set) var moveActivity: MoveActivity?
+    /// The walk to a move's first frame while it is on screen, and who waits for the
+    /// start it belongs to (`MoveLeadIn`).
+    @ObservationIgnored var leadInUUID: String?
+    @ObservationIgnored var startWaiters: [CheckedContinuation<Void, Never>] = []
 
     /// The app holding the robot, as the daemon last reported it — raw, including
     /// the states the widget snapshot filters out. A dock has to be able to say

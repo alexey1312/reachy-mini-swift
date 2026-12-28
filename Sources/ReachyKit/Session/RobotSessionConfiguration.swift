@@ -27,6 +27,8 @@ public extension RobotSession {
         /// not to snap out of a dance, short enough that the next tap is not left
         /// waiting on it — the library rows stay off while it runs.
         public var recentreDuration: TimeInterval = 1.0
+        /// How long the robot takes to walk to a move's first frame before it plays.
+        public var leadInDuration: TimeInterval = MoveLeadIn.duration
         /// Backend startup budget — upstream's `STARTUP.TIMEOUT_NORMAL`.
         public var daemonStartTimeout: Duration = .seconds(90)
         /// Shutdown budget. Shorter than the start, and not by guesswork: the

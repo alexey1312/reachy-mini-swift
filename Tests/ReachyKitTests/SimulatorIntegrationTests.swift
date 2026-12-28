@@ -235,4 +235,31 @@ struct SimulatorIntegrationTests {
         }
         return 0
     }
+
+    /// The walk to the first frame against a real daemon: the play follows it, and a
+    /// Stop inside it plays nothing.
+    @MainActor
+    @Test("a move is walked to, and Stop works during the walk", .timeLimit(.minutes(1)))
+    func moveLeadIn() async throws {
+        let dances = "pollen-robotics/reachy-mini-dances-library"
+        let connection = try RobotConnection(address: address)
+        let session = RobotSession { _ in connection }
+        #expect(await session.connect(to: address))
+        try #require(session.isAwake, "wake the simulated robot first")
+
+        let play = Task { try await session.playMove(dataset: dances, move: "side_glance_flick") }
+        while session.currentMove == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await session.stopMove().isEmpty)
+        await #expect(throws: CancellationError.self) { try await play.value }
+
+        // Lands on the parking, which the play clears first.
+        try await session.playMove(dataset: dances, move: "side_glance_flick")
+        let playing = try #require(session.currentMove)
+        #expect(try await connection.runningMoveUUIDs() == [playing.uuid])
+        #expect(await session.stopMove().isEmpty)
+        session.disconnect()
+    }
 }

@@ -43,6 +43,14 @@ final class MoveRobotClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
     /// the dataset, and it starts the move whether or not anybody still waits.
     var playTimeout: PlayTimeout?
 
+    /// Whether this transport walks to the first frame with a `goto` of its own.
+    var walksToStart = false
+    /// The walk's own length, after which it leaves the list. `nil` never ends it.
+    var walkDuration: Duration? = .zero
+    var refusesWalk = false
+    /// How long the play's reply takes; the move runs from the start of it.
+    var playReplyDelay: Duration = .zero
+
     enum PlayTimeout {
         case afterStarting
         case beforeStarting
@@ -125,6 +133,32 @@ final class MoveRobotClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
         if timeout != nil {
             throw URLError(.timedOut)
         }
+        let delay = lock.withLock { playReplyDelay }
+        if delay != .zero {
+            try? await Task.sleep(for: delay)
+        }
+        return uuid
+    }
+
+    func gotoStart(dataset _: String, move: String, duration _: Double) async throws -> String? {
+        guard walksToStart else { return nil }
+        let uuid = "walk-\(move)"
+        lock.withLock {
+            events.append("walk:\(move)")
+            if !refusesWalk {
+                activeUUID = uuid
+            }
+        }
+        if let walkDuration {
+            Task {
+                try? await Task.sleep(for: walkDuration)
+                self.lock.withLock {
+                    if self.activeUUID == uuid {
+                        self.activeUUID = nil
+                    }
+                }
+            }
+        }
         return uuid
     }
 
@@ -171,7 +205,12 @@ final class MoveRobotClient: RobotAPIClient, MovePlaybackClient, @unchecked Send
         if let refusal {
             throw refusal
         }
-        lock.withLock { activeUUID = nil }
+        // By uuid, as the daemon does it: a stop names one task and ends no other.
+        lock.withLock {
+            if activeUUID == uuid {
+                activeUUID = nil
+            }
+        }
     }
 
     func stopSound() async throws {
