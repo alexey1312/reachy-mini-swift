@@ -246,6 +246,9 @@ the next pair.
   - **The wake-up animation is a move task, so it is cleared like any other.** `RobotPower.wake()` waits for it, but
     that wait is bounded and returns normally when the budget passes; someone who asked for a dance asked for the
     dance, not for the stretch in front of it.
+  - **The walk to the first frame is the app's own** (`MoveLeadIn`), so an intent spends one second more of its fifteen.
+    `StopMoveIntent` runs in a different call and ends the walk by its UUID;
+    `waitForLeadIn` then sees it gone too early and the play is not sent.
   - **Parking is skipped between two moves and performed after a stop**, which is the one flag `clearTheFloor` takes.
     A `goto` is a move task of its own, so parking between them would run beside the next play — the same
     rule `RobotSession.clearTheFloor` follows.

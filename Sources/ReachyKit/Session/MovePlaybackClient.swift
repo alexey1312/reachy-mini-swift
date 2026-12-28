@@ -40,6 +40,10 @@ public protocol MovePlaybackClient: Sendable {
     /// first play would otherwise block on a Hugging Face download the user is
     /// waiting through. A transport with nothing to warm does nothing.
     func preload(dataset: String) async throws
+    /// Starts a walk to the move's first frame, and answers with its uuid.
+    ///
+    /// `nil` where ``playMove(dataset:move:)`` does the walk itself. See ``MoveLeadIn``.
+    func gotoStart(dataset: String, move: String, duration: TimeInterval) async throws -> String?
     /// Throws ``ReachyKitError/moveBusy`` when the robot refuses it for another move.
     func playMove(dataset: String, move: String) async throws -> String
     func runningMoveUUIDs() async throws -> Set<String>

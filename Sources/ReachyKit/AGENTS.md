@@ -235,6 +235,21 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   The UUID is `nil` while the `goto` is in flight:
   `recentre` claims the phase before it sends the request,
   because a row tapped before the reply played beside the parking — over the relay, for the whole walk.
+- **A move starts with a walk to its first frame** (`MoveLeadIn.swift`).
+  `play_move` writes the first frame as the target at once, so without the walk the head snaps to it.
+  - Over the relay the walk is `initial_goto_duration` on `play_recorded_move`.
+    `io/protocol.py` has the field in 1.9.0, so no version gate exists.
+  - The HTTP play route has no such field.
+    There `gotoStart` sends a `goto` to the first frame, and the play waits for that task to leave the list.
+    The frames are a table, because no route answers with them: run `Scripts/move-start-poses.py` after a library change.
+    A move that the table does not hold gets the neutral pose.
+  - `/ws/sdk` takes the relay's command on the LAN and is not used.
+    A move started there is not on `/api/move/running`, so no Stop on the LAN could end it.
+  - The walk is `.playing` under the move's own name, so Stop is on screen.
+    `endStart` covers a Stop that arrives while the play is in flight:
+    it waits for the play to answer, then stops what started.
+  - A walk that leaves the list before its duration is over did not finish.
+    Somebody stopped it, and the play is not sent.
 - **Parking is followed by the same poll as a dance, never timed against `recentreDuration`.** A `goto` can be
   cancelled — `playMove` does exactly that — or fail, and the phase has to end when the task does. It is also skipped
   in three places on purpose: between two dances (it would run beside the second), after a stop the daemon rejected

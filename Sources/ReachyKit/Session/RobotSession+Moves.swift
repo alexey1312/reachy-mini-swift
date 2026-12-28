@@ -64,7 +64,7 @@ extension RobotSession {
         // wheel each start one, and two that both found the floor clear ran together.
         guard !isStartingMove else { throw ReachyKitError.moveBusy }
         isStartingMove = true
-        defer { isStartingMove = false }
+        defer { settleStart() }
         // Whatever the robot is doing has to be off the daemon's task list before
         // the new move is asked for. Before 1.14.0 the daemon does not refuse a play
         // over a running move — both run, and both write the head target — and from
@@ -72,15 +72,24 @@ extension RobotSession {
         // the play is never sent.
         try await clearTheFloor(client: client)
         let identity = MovePlayback.Identity(dataset: dataset, move: move)
+        let walk = try await leadIn(to: identity, client: client)
         let uuid: String
         do {
             uuid = try await client.playMove(dataset: dataset, move: move)
         } catch {
+            if let walk {
+                guard isLeadingIn(walk) else { throw CancellationError() }
+                moveActivity = nil
+            }
             // A timeout is not a refusal. The daemon answers a play only after it
             // has loaded the dataset, and it starts the move whether or not anybody
             // still waits for the reply — so the robot is asked first.
             guard Self.isTimeout(error), await adoptTimedOutPlay(identity, client: client) else { throw error }
             return
+        }
+        // Stopped while the reply was on its way: `endStart` stops this move.
+        if let walk, !isLeadingIn(walk) {
+            throw CancellationError()
         }
         follow(MovePlayback(uuid: uuid, identity: identity), client: client)
     }
@@ -99,7 +108,8 @@ extension RobotSession {
     public func refreshMoveActivity() async {
         // A parking with no uuid yet is `recentre`'s, awaiting its own reply.
         guard let client = movesClient, let activity = moveActivity, let uuid = activity.uuid,
-              !isStoppingMove,
+              // A walk that is over is `playMove`'s to follow, not the end of a move.
+              !isStoppingMove, uuid != leadInUUID,
               let running = try? await client.runningMoveUUIDs(),
               moveActivity?.uuid == uuid, !running.contains(uuid) else { return }
         await finish(activity, client: client)
@@ -183,8 +193,9 @@ extension RobotSession {
         moveActivity = .stopping(playback)
         movePollTask?.cancel()
         movePollTask = nil
+        let startFailures = await endStart(of: playback, client: client)
 
-        let result = await withTaskGroup(
+        var result = await withTaskGroup(
             of: (failure: String?, moveWasCancelled: Bool).self,
             returning: (failures: [String], moveWasCancelled: Bool).self
         ) { group in
@@ -229,6 +240,7 @@ extension RobotSession {
             return (failures, moveWasCancelled)
         }
 
+        result.failures += startFailures
         guard moveActivity?.uuid == playback.uuid else { return result.failures.sorted() }
         // A cancelled stop learned nothing, so it may conclude nothing: the dance is
         // most likely still running, and both a cleared phase and a parking `goto`

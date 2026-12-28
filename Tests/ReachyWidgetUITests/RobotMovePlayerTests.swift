@@ -18,6 +18,7 @@ struct RobotMovePlayerTests {
         configuration.moveCompletionTimeout = moveCompletion
         configuration.movePollInterval = .milliseconds(5)
         configuration.motorSettleDelay = .milliseconds(1)
+        configuration.leadInDuration = 0.2
         return configuration
     }
 
@@ -156,6 +157,45 @@ struct RobotMovePlayerTests {
         _ = try await player(client).play(dataset: dataset, move: move)
 
         #expect(client.calls.contains(.gotoNeutral) == false)
+    }
+
+    // MARK: - The walk to the first frame
+
+    @Test("the robot walks to the first frame, and the play waits for the walk to end")
+    func walksBeforePlaying() async throws {
+        let client = StubMovesClient()
+        client.walk = "walk-uuid"
+        client.running = ["old-uuid"]
+
+        _ = try await player(client).play(dataset: dataset, move: move)
+
+        let calls = client.calls
+        let stop = try #require(calls.firstIndex(of: .stopMove("old-uuid")))
+        let walk = try #require(calls.firstIndex(of: .gotoStart(dataset: dataset, move: move)))
+        let play = try #require(calls.firstIndex(of: .playMove(dataset: dataset, move: move)))
+        #expect(stop < walk)
+        #expect(walk < play)
+        #expect(client.running == ["move-uuid"])
+    }
+
+    @Test("a walk stopped by the Stop action is not followed by the play")
+    func stoppedWalkPlaysNothing() async throws {
+        let client = StubMovesClient()
+        client.walk = "walk-uuid"
+        var slow = configuration()
+        slow.leadInDuration = 30
+        let player = RobotMovePlayer(client: client, configuration: slow, assumeAwake: true)
+        let play = Task { try await player.play(dataset: dataset, move: move) }
+        // Three reads: the floor, and two that saw the walk.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while client.calls.count(where: { $0 == .runningMoves }) < 3, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(try await player.stop())
+
+        await #expect(throws: CancellationError.self) { try await play.value }
+        #expect(!client.calls.contains(.playMove(dataset: dataset, move: move)))
     }
 
     // MARK: - Stopping

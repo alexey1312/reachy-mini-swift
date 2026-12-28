@@ -73,15 +73,26 @@ public extension RobotConnection {
     /// after one. Every axis is named explicitly — an omitted field means "leave
     /// this one where it is", and the whole point is that nothing is left behind.
     func gotoNeutral(duration: TimeInterval) async throws -> String {
+        try await goto(.neutral, duration: duration)
+    }
+
+    /// The first frame of a move, as a `goto`: the play route takes no lead-in.
+    func gotoStart(dataset: String, move: String, duration: TimeInterval) async throws -> String? {
+        try await goto(.of(dataset: dataset, move: move), duration: duration)
+    }
+
+    private func goto(_ pose: MoveStartPose, duration: TimeInterval) async throws -> String {
         // `head_pose` is an `anyOf` of two pose shapes, which the generator renders
         // as a struct with one optional per branch rather than as an enum — filling
         // `value1` is how the flat XYZRPY form is chosen. `antennas` is a
         // `prefixItems` tuple, and the generator has no type for that either.
         try await client.gotoApiMoveGotoPost(
             body: .json(.init(
-                headPose: .init(value1: .init(x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0)),
-                antennas: OpenAPIRuntime.OpenAPIArrayContainer(unvalidatedValue: Self.zeroAntennas),
-                bodyYaw: 0,
+                headPose: .init(value1: .init(
+                    x: pose.x, y: pose.y, z: pose.z, roll: pose.roll, pitch: pose.pitch, yaw: pose.yaw
+                )),
+                antennas: OpenAPIRuntime.OpenAPIArrayContainer(unvalidatedValue: pose.antennas),
+                bodyYaw: pose.bodyYaw,
                 duration: duration
             ))
         ).ok.body.json.uuid
