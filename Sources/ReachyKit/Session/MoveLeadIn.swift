@@ -169,30 +169,40 @@ extension RobotSession {
             // The robot has one player, so the sound of another move has to stay.
             let running = try? await client.runningMoveUUIDs()
             let isAlone = running.map { $0.subtracting([uuid]).isEmpty } ?? hasStopped
-            let hasNewMove = canBeBack(on: robot) && (isStartingMove || moveActivity != nil)
-            if isAlone, !hasNewMove {
+            if isAlone, !hasNewMove(on: robot) {
                 try? await client.stopSound()
             }
-        } else if start?.timedOut == true {
+        } else if start?.isUnknown == true {
             // The robot starts this move all the same, and nobody knows its uuid.
             // The question comes after the list: what the list names is older than a
             // command from a connection that begins later.
+            while phase == .connecting(.handshaking), !Task.isCancelled {
+                try? await Task.sleep(for: configuration.movePollInterval)
+            }
             guard let running = try? await client.runningMoveUUIDs(), !running.isEmpty,
                   !canBeBack(on: robot) else { return }
             for uuid in running {
                 try? await client.stopMove(uuid: uuid)
             }
-            try? await client.stopSound()
+            if !hasNewMove(on: robot) {
+                try? await client.stopSound()
+            }
         }
     }
 
+    /// Whether the music on `robot` can be that of a move which came after the Stop.
+    private func hasNewMove(on robot: RobotIdentity?) -> Bool {
+        canBeBack(on: robot) && (isStartingMove || moveActivity != nil)
+    }
+
     /// Whether the session can be on `robot` again. Only two different hardware ids say no:
-    /// a robot can answer without its id, and a connection under way has no identity yet.
+    /// a robot can answer without its id, and a handshake has no identity yet.
     private func canBeBack(on robot: RobotIdentity?) -> Bool {
         switch phase {
-        case .idle: return false
-        case .connecting: return true
-        case let .connected(identity), let .unreachable(identity):
+        case .idle, .connecting(.failed): return false
+        case .connecting(.handshaking): return true
+        case let .connected(identity), let .unreachable(identity), let .connecting(.checkingBackend(identity)),
+             let .connecting(.needsDaemonUpdate(identity, _)), let .connecting(.backendUnavailable(identity, _)):
             guard let new = identity.hardwareID, let old = robot?.hardwareID else { return true }
             return new == old
         }
@@ -207,8 +217,8 @@ extension RobotSession {
 final class MoveStart {
     /// The move, once the robot has answered the play.
     private(set) var uuid: String?
-    /// Nobody waited for the robot's answer, and the move can start all the same.
-    private(set) var timedOut = false
+    /// The answer did not arrive, and the move can start all the same.
+    private(set) var isUnknown = false
     private var isOver = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
@@ -219,7 +229,8 @@ final class MoveStart {
             uuid = answer
             return answer
         } catch {
-            timedOut = RobotSession.isTimeout(error)
+            isUnknown = RobotSession.isTimeout(error) || RobotSession.isLinkLoss(error)
+                || RobotSession.isCancellation(error)
             throw error
         }
     }

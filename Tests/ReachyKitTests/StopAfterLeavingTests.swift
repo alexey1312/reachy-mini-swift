@@ -28,13 +28,16 @@ extension AnotherRobotWalkTests {
         await run.finish()
     }
 
-    @Test("a stopped dance whose play timed out is stopped on the robot that the person left")
-    func stopThenTimeOut() async throws {
+    @Test(
+        "a stopped dance whose play got no answer is stopped on the robot that the person left",
+        arguments: [URLError.Code.timedOut, .networkConnectionLost, .cancelled]
+    )
+    func stopThenTimeOut(code: URLError.Code) async throws {
         let run = try await stopBeforeThePlayAnswers()
         await run.apply("change to the office robot")
 
         run.kitchen.holdNextList()
-        run.kitchen.timeOutPlay()
+        run.kitchen.timeOutPlay(code)
         await run.settle()
         run.kitchen.startLateDance()
         #expect(run.kitchen.state.motions == [.dance])
@@ -42,6 +45,24 @@ extension AnotherRobotWalkTests {
 
         #expect(run.kitchen.state.motions.isEmpty)
         #expect(run.office.state.commands.isEmpty)
+        await run.finish()
+    }
+
+    /// 127.0.0.9 answers nobody, so the gate stays on the failure.
+    @Test("a connection that failed does not keep a stopped dance alive")
+    func nextRobotIsAway() async throws {
+        let run = try await stopBeforeThePlayAnswers()
+        run.session.disconnect()
+        #expect(await !run.session.connect(to: .init(host: "127.0.0.9")))
+        #expect(run.session.phase != .idle)
+
+        run.kitchen.holdNextList()
+        run.kitchen.timeOutPlay()
+        await run.settle()
+        run.kitchen.startLateDance()
+        await run.apply("kitchen takes: list")
+
+        #expect(run.kitchen.state.motions.isEmpty)
         await run.finish()
     }
 

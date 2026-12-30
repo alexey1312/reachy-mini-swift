@@ -43,7 +43,10 @@ struct AnotherRobotWalkTests {
             let defaults = try #require(UserDefaults(suiteName: "AnotherRobotWalk"))
             session = RobotSession(
                 configuration: configuration, playbacks: MovePlaybackStore(defaults: defaults)
-            ) { try #require(clients[$0.host]) }
+            ) { address in
+                guard let client = clients[address.host] else { throw URLError(.cannotConnectToHost) }
+                return client
+            }
             session.knownRobots = KnownRobotStore(defaults: defaults)
             #expect(await session.connect(to: .init(host: "127.0.0.1")))
             await settle()

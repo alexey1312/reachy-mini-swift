@@ -231,7 +231,7 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   a disconnect frees the controls at once, but the first robot still answers the play and starts the dance.
   That Stop ends its own move by its uuid and no other,
   because the person can be back with a sleep or a new dance, and another phone can have one there.
-  Only a play that timed out has no uuid. Then the Stop ends what the robot runs,
+  Only a play whose answer did not arrive has no uuid. Then the Stop ends what the robot runs,
   but not when the person can be back on that robot.
 - **A power change waits for a play or a Stop of this session that is still on its way** (`releaseMove`).
   Neither has a uuid to stop yet, so a sweep sent at once found nothing,

@@ -179,13 +179,13 @@ final class WalkDaemon: @unchecked Sendable {
     }
 
     /// The client gives up on the play, and the daemon does not.
-    func timeOutPlay() {
+    func timeOutPlay(_ code: URLError.Code = .timedOut) {
         let answer: Answer? = lock.withLock {
             guard let index = waiting.firstIndex(where: { $0.request == .play }) else { return nil }
             current.lateDances += 1
             return waiting.remove(at: index).answer
         }
-        answer?(.failure(URLError(.timedOut)))
+        answer?(.failure(URLError(code)))
     }
 
     func startLateDance() {
