@@ -62,21 +62,35 @@ extension RobotSession {
         guard let client = movesClient else { throw ReachyKitError.movesUnavailable }
         // One play at a time across every screen: the Moves list and the emotion
         // wheel each start one, and two that both found the floor clear ran together.
-        guard !isStartingMove else { throw ReachyKitError.moveBusy }
+        // A power change owns the robot from its first moment, and a play sent under it
+        // starts on a robot whose motors are about to go off.
+        guard !isStartingMove, powerTransition == nil else { throw ReachyKitError.moveBusy }
+        let attemptID = connectionAttemptID
+        let start = MoveStart()
+        moveStart = start
         isStartingMove = true
-        defer { settleStart() }
+        // A disconnect has settled this start already, and the next one is not ours.
+        defer {
+            if connectionAttemptID == attemptID {
+                settleStart()
+            }
+            start.end()
+        }
         // Whatever the robot is doing has to be off the daemon's task list before
         // the new move is asked for. Before 1.14.0 the daemon does not refuse a play
         // over a running move — both run, and both write the head target — and from
         // 1.14.0 it does. So a floor that will not clear throws here either way and
         // the play is never sent.
         try await clearTheFloor(client: client)
+        try checkStart(attemptID)
         let identity = MovePlayback.Identity(dataset: dataset, move: move)
         let walk = try await leadIn(to: identity, client: client)
+        try checkStart(attemptID)
         let uuid: String
         do {
-            uuid = try await client.playMove(dataset: dataset, move: move)
+            uuid = try await start.record { try await client.playMove(dataset: dataset, move: move) }
         } catch {
+            guard connectionAttemptID == attemptID else { throw CancellationError() }
             if let walk {
                 guard isLeadingIn(walk) else { throw CancellationError() }
                 moveActivity = nil
@@ -87,6 +101,7 @@ extension RobotSession {
             guard Self.isTimeout(error), await adoptTimedOutPlay(identity, client: client) else { throw error }
             return
         }
+        guard connectionAttemptID == attemptID else { throw CancellationError() }
         // Stopped while the reply was on its way: `endStart` stops this move.
         if let walk, !isLeadingIn(walk) {
             throw CancellationError()
@@ -128,8 +143,18 @@ extension RobotSession {
     /// Asked even when this session remembers no move, because the daemon may run
     /// one it never heard of. Best effort: a move that will not stop is no reason
     /// to leave the robot awake.
+    ///
+    /// **A play or a Stop of this session that is still on its way is waited for first.**
+    /// Neither has a uuid to stop yet, so a sweep sent now finds nothing:
+    /// the dance then starts under the sleep, and the end of a Stop stops the sleep.
+    /// A sleep holds `powerTransition`, so no new play can join it.
     func releaseMove() async {
         guard let client = movesClient else { return }
+        let attemptID = connectionAttemptID
+        while isStoppingMove || (isStartingMove && !isLeadingIn) {
+            await withCheckedContinuation { moveWaiters.append($0) }
+        }
+        guard connectionAttemptID == attemptID else { return }
         try? await clearTheFloor(client: client)
     }
 
@@ -161,6 +186,7 @@ extension RobotSession {
             if let uuid {
                 try? await client.stopMove(uuid: uuid)
             }
+            guard moveActivity == .recentring(uuid: uuid) else { break }
             movePollTask?.cancel()
             movePollTask = nil
             moveActivity = nil
@@ -191,11 +217,43 @@ extension RobotSession {
     private func stopMove(parking: Bool) async -> [String] {
         guard let client = movesClient, let playback = currentMove, !isStoppingMove else { return [] }
         moveActivity = .stopping(playback)
+        defer { resumeMoveWaiters() }
         movePollTask?.cancel()
         movePollTask = nil
+        let attemptID = connectionAttemptID
         let startFailures = await endStart(of: playback, client: client)
+        guard connectionAttemptID == attemptID else { return startFailures }
+        var result = await stopBothTasks(of: playback, client: client)
+        result.failures += startFailures
+        guard moveActivity?.uuid == playback.uuid else { return result.failures.sorted() }
+        // A cancelled stop learned nothing, so it may conclude nothing: the dance is
+        // most likely still running, and both a cleared phase and a parking `goto`
+        // would be claims about a robot nobody asked. It is the one path back to
+        // `.playing`, and the monitor has to be restarted with it — this method
+        // cancelled `movePollTask` on its way in, so a phase restored without one is
+        // a Stop button that nothing will ever take off the screen.
+        if result.moveWasCancelled {
+            moveActivity = .playing(playback)
+            startMonitoring(.playing(playback), client: client)
+            return result.failures.sorted()
+        }
+        moveActivity = nil
+        playbacks.clear()
+        // A move that refused to stop is still running, and the daemon would run
+        // the parking beside it — two motions fighting over the head, under a
+        // phase on screen that claims the robot left the dance.
+        let stopped = !result.failures.contains { $0.hasPrefix("Move:") }
+        // A power change that began during the Stop parks the robot itself.
+        guard parking, stopped, isAwake, powerTransition == nil else { return result.failures.sorted() }
+        let parkingErrors = await recentre(client: client)
+        return (result.failures + parkingErrors).sorted()
+    }
 
-        var result = await withTaskGroup(
+    /// The motion and the sound at the same time, and what refused.
+    private func stopBothTasks(
+        of playback: MovePlayback, client: any MovePlaybackClient
+    ) async -> (failures: [String], moveWasCancelled: Bool) {
+        await withTaskGroup(
             of: (failure: String?, moveWasCancelled: Bool).self,
             returning: (failures: [String], moveWasCancelled: Bool).self
         ) { group in
@@ -239,29 +297,6 @@ extension RobotSession {
             }
             return (failures, moveWasCancelled)
         }
-
-        result.failures += startFailures
-        guard moveActivity?.uuid == playback.uuid else { return result.failures.sorted() }
-        // A cancelled stop learned nothing, so it may conclude nothing: the dance is
-        // most likely still running, and both a cleared phase and a parking `goto`
-        // would be claims about a robot nobody asked. It is the one path back to
-        // `.playing`, and the monitor has to be restarted with it — this method
-        // cancelled `movePollTask` on its way in, so a phase restored without one is
-        // a Stop button that nothing will ever take off the screen.
-        if result.moveWasCancelled {
-            moveActivity = .playing(playback)
-            startMonitoring(.playing(playback), client: client)
-            return result.failures.sorted()
-        }
-        moveActivity = nil
-        playbacks.clear()
-        // A move that refused to stop is still running, and the daemon would run
-        // the parking beside it — two motions fighting over the head, under a
-        // phase on screen that claims the robot left the dance.
-        let stopped = !result.failures.contains { $0.hasPrefix("Move:") }
-        guard parking, stopped, isAwake else { return result.failures.sorted() }
-        let parkingErrors = await recentre(client: client)
-        return (result.failures + parkingErrors).sorted()
     }
 
     /// Walks the robot back to its zero pose and follows that task to its end.
@@ -283,16 +318,18 @@ extension RobotSession {
     /// holds the slot owns the robot, the same reading `returnToBase` gives it.
     func recentre(client: any MovePlaybackClient) async -> [String] {
         let pending = MoveActivity.recentring(uuid: nil)
+        let attemptID = connectionAttemptID
         moveActivity = pending
         do {
             let uuid = try await client.gotoNeutral(duration: configuration.recentreDuration)
             // Anything that claimed the robot while the request was in flight owns
             // it now; adopting the parking task over that would hide a real move.
-            guard moveActivity == pending else { return [] }
+            guard connectionAttemptID == attemptID, moveActivity == pending else { return [] }
             moveActivity = .recentring(uuid: uuid)
             startMonitoring(.recentring(uuid: uuid), client: client)
             return []
         } catch {
+            guard connectionAttemptID == attemptID else { return [] }
             if moveActivity == pending {
                 moveActivity = nil
             }
@@ -348,7 +385,7 @@ extension RobotSession {
             moveActivity = nil
             playbacks.clear()
             movePollTask = nil
-            guard isAwake else { return }
+            guard isAwake, powerTransition == nil else { return }
             _ = await recentre(client: client)
         case .recentring:
             guard moveActivity?.uuid == activity.uuid else { return }
@@ -357,32 +394,6 @@ extension RobotSession {
         case .stopping:
             // `stopMove` owns this one and is awaiting the daemon's reply.
             break
-        }
-    }
-}
-
-/// What the daemon's move slot holds, for the screens that draw it.
-public extension RobotSession {
-    var currentMove: MovePlayback? {
-        moveActivity?.playback
-    }
-
-    var isStoppingMove: Bool {
-        if case .stopping = moveActivity {
-            true
-        } else {
-            false
-        }
-    }
-
-    /// The robot is walking back to its zero pose. Nothing to stop, and the
-    /// library is briefly unavailable — the daemon would run a play issued now
-    /// beside the parking, and the two would fight over the head.
-    var isRecentring: Bool {
-        if case .recentring = moveActivity {
-            true
-        } else {
-            false
         }
     }
 }

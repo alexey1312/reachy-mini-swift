@@ -48,6 +48,8 @@ final class RobotFilesModel {
     /// default is named in the field's footer rather than prefilled here.
     var password = ""
     var confirming: Confirmation?
+    /// Asked by the screen before `add(from:)` writes over a file.
+    var replacement: Replacement?
 
     init(
         files: any RobotFileSystem,
@@ -245,6 +247,34 @@ final class RobotFilesModel {
         }
     }
 
+    /// Adds a picked file to the folder on screen, and asks first when its name is taken.
+    ///
+    /// The folder is read again for this, because the rows can be old: an app on the
+    /// robot writes files too. A folder that cannot be read gets no upload.
+    func add(from url: URL) async {
+        let name = url.lastPathComponent
+        let folder = path
+        transferring = name
+        let existing: RemoteFile?
+        do {
+            existing = try await files.list(folder).first { $0.name == name }
+        } catch {
+            transferring = nil
+            report(error)
+            return
+        }
+        transferring = nil
+        guard let existing else {
+            await upload(from: url, to: RemoteFile.joining(folder, name))
+            return
+        }
+        guard !existing.isDirectory else {
+            lastError = String(localized: .reachy("A folder with this name is already here. Rename the file first."))
+            return
+        }
+        replacement = Replacement(source: url, file: existing)
+    }
+
     /// Reads a file the user picked on the device and writes it to the robot.
     ///
     /// `PickedFile.read` is where the detached task, the security scope and the
@@ -308,11 +338,6 @@ final class RobotFilesModel {
         } catch {
             report(error)
         }
-    }
-
-    /// The destination an upload into the current directory would take.
-    func destination(forFileNamed name: String) -> String {
-        RemoteFile.joining(path, name)
     }
 
     // MARK: - Errors

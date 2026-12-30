@@ -123,10 +123,25 @@ public struct RobotPower: Sendable {
 
     /// The animation must finish *before* power is cut, otherwise the head drops
     /// wherever it happens to be.
+    ///
+    /// **Any other move is stopped while the animation runs.** The caller cleared the
+    /// robot, but a play that timed out is not refused: the daemon starts it once its
+    /// dataset is loaded. Before 1.14.0 it then runs beside the animation, and the
+    /// motors go off under it.
     public func sleep() async throws {
         let uuid = try await client.gotoSleep()
-        await waitForMoveToFinish(uuid)
+        await waitForMoveToFinish(uuid, stoppingOthers: true)
         try await client.setMotorMode(.disabled)
+    }
+
+    /// Best effort, as the sweep before the sleep is: a robot that will not stop a move
+    /// is still put to sleep.
+    private func stop(_ others: Set<String>, client: any MovePlaybackClient) async {
+        guard !others.isEmpty else { return }
+        for uuid in others {
+            try? await client.stopMove(uuid: uuid)
+        }
+        try? await client.stopSound()
     }
 
     /// Polls the daemon's own running-move list until the id is gone.
@@ -137,7 +152,7 @@ public struct RobotPower: Sendable {
     /// A transport that cannot list moves cannot wait for one either and returns at
     /// once, the same as `RobotSession.waitForMoveToFinish`. Left inside the loop it
     /// spent the whole budget sleeping, which delays the very parking this protects.
-    private func waitForMoveToFinish(_ uuid: String) async {
+    private func waitForMoveToFinish(_ uuid: String, stoppingOthers: Bool = false) async {
         guard let moves = client as? any MovePlaybackClient else { return }
         let deadline = ContinuousClock.now + configuration.moveCompletionTimeout
         while ContinuousClock.now < deadline {
@@ -149,6 +164,9 @@ public struct RobotPower: Sendable {
             else {
                 try? await Task.sleep(for: configuration.movePollInterval)
                 continue
+            }
+            if stoppingOthers {
+                await stop(running.subtracting([uuid]), client: moves)
             }
             if !running.contains(uuid) {
                 return

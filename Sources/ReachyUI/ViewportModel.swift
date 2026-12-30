@@ -335,6 +335,9 @@ final class ViewportModel {
     private func stopCamera() {
         if ownsCamera {
             cameraSession?.stop()
+        } else {
+            // The relay's camera goes on, but its microphone button leaves the screen.
+            cameraSession?.setMicEnabled(false)
         }
         cameraSession = nil
         ownsCamera = false

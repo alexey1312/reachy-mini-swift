@@ -24,7 +24,8 @@ public protocol RobotFileSystem: Sendable {
     /// and the caller is handed an empty buffer instead of the file. This one reads
     /// forward until a short answer, which is the only end-of-file SFTP gives.
     func readPseudoFile(_ path: String) async throws -> String
-    /// Creates or truncates. This is also how an edit lands: the file goes to the
+    /// Creates a file or replaces it, and a failure leaves the old one. This is also how an edit lands: the file goes
+    /// to the
     /// device, an editor there changes it, and it comes back over the same path.
     func write(_ data: Data, to path: String) async throws
     func makeDirectory(at path: String) async throws

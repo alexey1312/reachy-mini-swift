@@ -25,6 +25,12 @@ extension RobotFilesModel {
         case failed(String)
     }
 
+    /// A picked file whose name is taken in the folder, until the user answers.
+    struct Replacement: Equatable {
+        let source: URL
+        let file: RemoteFile
+    }
+
     /// A destructive action waiting for a confirmation dialog.
     enum Confirmation: Equatable, Identifiable {
         case delete(RemoteFile)
@@ -67,3 +73,10 @@ extension RobotFilesModel {
         func clear(robot _: String) throws {}
     }
 #endif
+
+extension RobotFilesModel {
+    func confirmReplacement(_ replacement: Replacement) async {
+        self.replacement = nil
+        await upload(from: replacement.source, to: replacement.file.path)
+    }
+}

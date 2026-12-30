@@ -327,11 +327,37 @@ private struct FileTransferModifier: ViewModifier {
                 }
                 // The destination is the replaced file's own path, or the picked
                 // name inside the current directory.
-                let destination = replacing?.path ?? model.destination(forFileNamed: url.lastPathComponent)
+                let destination = replacing?.path
                 replacing = nil
                 // The model reads the file off the main actor and reports a refusal
                 // through the same slot every other failure uses.
-                Task { await model.upload(from: url, to: destination) }
+                Task {
+                    if let destination {
+                        await model.upload(from: url, to: destination)
+                    } else {
+                        await model.add(from: url)
+                    }
+                }
+            }
+            .confirmationDialog(
+                .reachy("Replace the file on the robot?"),
+                isPresented: Binding(get: { model.replacement != nil }, set: {
+                    if !$0 {
+                        model.replacement = nil
+                    }
+                }),
+                titleVisibility: .visible,
+                presenting: model.replacement
+            ) { replacement in
+                Button(.reachy("Replace file"), role: .destructive) {
+                    Task { await model.confirmReplacement(replacement) }
+                }
+                Button(.reachy("Cancel"), role: .cancel) { model.replacement = nil }
+            } message: { _ in
+                Text(.reachy(
+                    // swiftlint:disable:next line_length
+                    "A file with this name is already in this folder. The upload replaces the robot's copy. Download it first if you might need it."
+                ))
             }
             .contentLoading(
                 isPresented: model.transferring != nil,

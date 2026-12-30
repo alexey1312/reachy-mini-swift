@@ -154,10 +154,53 @@ struct RobotFilesModelTests {
         #expect(String(data: written, encoding: .utf8) == #"{"profile": "default"}"#)
     }
 
-    @Test("an upload with no explicit target goes into the folder being shown")
-    func uploadDestination() {
-        let model = model(PreviewFileSystem(tree: [:]), path: "/home/pollen")
-        #expect(model.destination(forFileNamed: "profile.md") == "/home/pollen/profile.md")
+    private func picked(_ name: String, _ text: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: name)
+        try Data(text.utf8).write(to: url)
+        return url
+    }
+
+    @Test("a picked file with a new name goes straight to the folder")
+    func addsANewFile() async throws {
+        let files = PreviewFileSystem.brokenPersonality()
+        let model = model(files, path: PreviewFileSystem.appPackage)
+        await model.start()
+
+        try await model.add(from: picked("notes.txt", "new"))
+
+        #expect(model.replacement == nil)
+        #expect(files.calls.contains("write(\(PreviewFileSystem.appPackage)/notes.txt)"))
+    }
+
+    @Test("a picked file whose name is taken waits for an answer")
+    func asksBeforeItReplaces() async throws {
+        let files = PreviewFileSystem.brokenPersonality()
+        let model = model(files, path: PreviewFileSystem.appPackage)
+        await model.start()
+
+        try await model.add(from: picked("main.py", "new"))
+
+        let write = "write(\(PreviewFileSystem.appPackage)/main.py)"
+        #expect(files.calls.contains(write) == false)
+        let replacement = try #require(model.replacement)
+        await model.confirmReplacement(replacement)
+        #expect(files.calls.contains(write))
+        #expect(model.replacement == nil)
+    }
+
+    @Test("a folder with the name of the picked file is never written over")
+    func refusesAFolder() async throws {
+        let files = PreviewFileSystem.brokenPersonality()
+        let model = model(files, path: PreviewFileSystem.appPackage)
+        await model.start()
+
+        try await model.add(from: picked("user_personalities", "new"))
+
+        #expect(model.replacement == nil)
+        #expect(model.lastError != nil)
+        #expect(files.calls.contains { $0.hasPrefix("write") } == false)
     }
 
     @Test("refuses to create a folder with a blank name")

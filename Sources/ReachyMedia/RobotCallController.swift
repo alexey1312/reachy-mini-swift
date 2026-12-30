@@ -11,7 +11,6 @@ import Observation
     @preconcurrency import AVFAudio
     @preconcurrency import LiveCommunicationKit
     import OSLog
-    import UIKit
 #endif
 
 /// Frames the two-way WebRTC session as a system call (issue #78): Recents,
@@ -78,7 +77,9 @@ public final class RobotCallController {
         currentRobotID = id
         currentRobotName = name
         #if os(iOS)
-            if let activeCall, activeCall.robotID != id {
+            // A start on its way counts too: its answer would place a call to this
+            // robot over the last one's camera.
+            if let called = activeCall ?? pendingRobot, called.robotID != id {
                 run(lifecycle.handle(.sessionBecameIneligible(.remoteEnded)))
             }
             // Warm the manager the moment a real robot connects, not at the
@@ -153,8 +154,8 @@ public final class RobotCallController {
         /// `fulfillPendingAction` / `failPendingAction` effects.
         @ObservationIgnored private var pendingSystemAction: ConversationAction?
         @ObservationIgnored private var conversationUUID: UUID?
-        /// Who the in-flight start is calling; promoted to `activeCall` when the
-        /// system hands the start back to perform.
+        /// Who the in-flight start is calling, from the tap on; promoted to
+        /// `activeCall` when the system hands the start back to perform.
         @ObservationIgnored private var pendingRobot: ActiveCall?
 
         // MARK: - Reducer effects
@@ -177,8 +178,10 @@ public final class RobotCallController {
 
         private func perform(_ effect: CallLifecycle.Effect) {
             switch effect {
-            case .requestMicPermissionThenStart:
-                requestMicPermissionThenStart()
+            case .requestMicPermission:
+                requestMicPermission()
+            case .requestStart:
+                requestStart()
             case let .performMuteAction(isMuted):
                 performMuteAction(isMuted: isMuted)
             case .performEndAction:
@@ -216,46 +219,57 @@ public final class RobotCallController {
             }
         }
 
-        private func requestMicPermissionThenStart() {
+        private func requestMicPermission() {
+            let attempt = lifecycle.attempt
+            pendingRobot = currentRobotID.map { ActiveCall(robotID: $0, robotName: currentRobotName) }
             Task { @MainActor in
                 let permission = await MicrophonePermission.request()
                 guard permission == .granted else {
                     Self.log.notice("Start abandoned: microphone permission refused")
                     // Surfaces the existing blocked-button state on the viewport.
                     session?.refreshMicPermission()
-                    run(lifecycle.handle(.micPermissionDenied))
+                    run(lifecycle.handle(.micPermissionDenied(attempt: attempt)))
                     return
                 }
-                await performStart()
+                run(lifecycle.handle(.micPermissionGranted(attempt: attempt)))
             }
         }
 
-        private func performStart() async {
-            guard let robotID = currentRobotID else {
+        private func requestStart() {
+            let attempt = lifecycle.attempt
+            guard let robot = pendingRobot else {
                 Self.log.error("Start failed: no connected robot identity to call")
-                run(lifecycle.handle(.startFailed))
+                run(lifecycle.handle(.startFailed(attempt: attempt)))
                 return
             }
             let uuid = UUID()
             conversationUUID = uuid
-            pendingRobot = ActiveCall(robotID: robotID, robotName: currentRobotName)
             // The name, because the call history renders `Handle.value` verbatim
             // and nothing else — `AGENTS.md` has what else was tried.
-            let handle = Handle(type: .generic, value: currentRobotName ?? robotID, displayName: currentRobotName)
+            let handle = Handle(
+                type: .generic, value: robot.robotName ?? robot.robotID, displayName: robot.robotName
+            )
             let action = StartConversationAction(conversationUUID: uuid, handles: [handle], isVideo: true)
             // `.notice`, not `.debug`: the log store drops debug by default, so
             // the one line saying a start was attempted was unreadable in the
             // field report this logging exists for.
             Self.log.notice("Performing StartConversationAction \(uuid, privacy: .public)")
-            do {
-                try await ensureManager().perform([action])
-            } catch {
-                Self.log.error("""
-                The system refused the start: \(String(describing: error), privacy: .public) — \
-                falling back to the bare microphone
-                """)
-                run(lifecycle.handle(.startFailed))
+            Task { @MainActor in
+                do {
+                    try await ensureManager().perform([action])
+                } catch {
+                    Self.log.error("""
+                    The system refused the start: \(String(describing: error), privacy: .public) — \
+                    falling back to the bare microphone
+                    """)
+                    run(lifecycle.handle(.startFailed(attempt: attempt)))
+                }
             }
+        }
+
+        /// The start that a system action belongs to.
+        private func attempt(of action: ConversationAction) -> Int {
+            action.conversationUUID == conversationUUID ? lifecycle.attempt : CallLifecycle.unknownAttempt
         }
 
         private func performMuteAction(isMuted: Bool) {
@@ -279,6 +293,7 @@ public final class RobotCallController {
         /// leave somebody tapping a dead control.
         private func performEndAction() {
             guard let uuid = conversationUUID else { return }
+            let attempt = lifecycle.attempt
             let action = EndConversationAction(conversationUUID: uuid)
             Self.log.notice("Requesting end on \(uuid, privacy: .public)")
             Task { @MainActor in
@@ -287,7 +302,7 @@ public final class RobotCallController {
                 } catch {
                     let reason = String(describing: error)
                     Self.log.error("The system refused the end: \(reason, privacy: .public); closing locally")
-                    run(lifecycle.handle(.sessionBecameIneligible(.remoteEnded)))
+                    run(lifecycle.handle(.endRefused(attempt: attempt)))
                 }
             }
         }
@@ -305,20 +320,21 @@ public final class RobotCallController {
 
         func handle(action: ConversationAction) {
             pendingSystemAction = action
+            let attempt = attempt(of: action)
             let effects: [CallLifecycle.Effect] = switch action {
             case is StartConversationAction:
-                lifecycle.handle(.performedStart)
+                lifecycle.handle(.performedStart(attempt: attempt))
             case let mute as MuteConversationAction:
-                lifecycle.handle(.performedMute(isMuted: mute.isMuted))
+                lifecycle.handle(.performedMute(isMuted: mute.isMuted, attempt: attempt))
             case is EndConversationAction:
-                lifecycle.handle(.performedEnd)
+                lifecycle.handle(.performedEnd(attempt: attempt))
             default:
                 refuseUnexpected(action)
             }
             run(effects)
             // The success path wrote nothing at all, so a call that started and
             // died seconds later left no trace anywhere.
-            let performed = Self.describe(action)
+            let performed = action.logName
             let state = String(describing: lifecycle.state)
             Self.log.notice("Performed \(performed, privacy: .public); the call is now \(state, privacy: .public)")
             if lifecycle.state == .active, activeCall == nil {
@@ -339,19 +355,10 @@ public final class RobotCallController {
             return [.failPendingAction]
         }
 
-        /// A mute arrives twice per tap; without `isMuted` a duplicate delivery
-        /// and an echo of the app's own request read identically in the log.
-        private static func describe(_ action: ConversationAction) -> String {
-            guard let mute = action as? MuteConversationAction else {
-                return String(describing: type(of: action))
-            }
-            return "MuteConversationAction(isMuted: \(mute.isMuted))"
-        }
-
         func handleTimeout(of action: ConversationAction) {
-            Self.log.error("Action timed out: \(Self.describe(action), privacy: .public)")
+            Self.log.error("Action timed out: \(action.logName, privacy: .public)")
             if action is StartConversationAction {
-                run(lifecycle.handle(.startFailed))
+                run(lifecycle.handle(.startFailed(attempt: attempt(of: action))))
             }
             action.fail()
         }
@@ -378,18 +385,7 @@ public final class RobotCallController {
             if let manager {
                 return manager
             }
-            let configuration = ConversationManager.Configuration(
-                // Outgoing only: `reportNewIncomingConversation` is never called,
-                // so nothing ever rings.
-                ringtoneName: nil,
-                iconTemplateImageData: UIImage(systemName: "video.fill")?.pngData(),
-                maximumConversationGroups: 1,
-                maximumConversationsPerConversationGroup: 1,
-                includesConversationInRecents: true,
-                supportsVideo: true,
-                supportedHandleTypes: [.generic]
-            )
-            let manager = ConversationManager(configuration: configuration)
+            let manager = ConversationManager(configuration: .reachyCalls)
             let adapter = ConversationDelegateAdapter(owner: self)
             manager.delegate = adapter
             delegateAdapter = adapter

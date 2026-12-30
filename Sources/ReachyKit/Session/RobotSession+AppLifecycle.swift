@@ -92,7 +92,10 @@ extension RobotSession {
     /// Start tap is not a wait, it is a hang.
     func claimRobotForApp() async throws -> Bool {
         guard let client else { throw ReachyKitError.notConnected }
+        let attemptID = connectionAttemptID
         await releaseMove()
+        // The person let go of this robot meanwhile, and the next one was not asked for.
+        guard connectionAttemptID == attemptID else { throw ReachyKitError.notConnected }
         // A snapshot may be believed when it says "awake" and never when it says
         // "asleep": `isAwake` is false for a parked robot *and* for a torn-down
         // backend, and those two take opposite sequences. The same asymmetry
@@ -104,7 +107,7 @@ extension RobotSession {
         // Claimed before the first suspension point, the same latch `wake()`
         // describes.
         powerTransition = .wakingUp
-        defer { powerTransition = nil }
+        defer { endPowerTransition(of: attemptID) }
         try await runWake(client: client, startingBackend: false)
         return true
     }

@@ -68,19 +68,33 @@ struct RootCallLifecycle: ViewModifier {
         RootViewportTarget.source(session: session, remoteLink: remoteLink)
     }
 
+    private var cameraHasFailed: Bool {
+        Self.hasFailed(viewport.cameraSession?.phase)
+    }
+
     /// `.stalled` too: the session has spent its two attempts. On the LAN it still
     /// probes, but as much as a minute apart, and a call cannot sit silent that long.
     /// `.mediaDidNotStart` has no microphone on the robot's side to talk to at all.
-    private var cameraHasFailed: Bool {
-        switch viewport.cameraSession?.phase {
+    static func hasFailed(_ camera: CameraSession.Phase?) -> Bool {
+        switch camera {
         case .failed, .stalled, .mediaDidNotStart: true
         default: false
         }
     }
 
     private var callMustEnd: Bool {
-        guard call.hasActiveCall else { return false }
-        return viewportTarget == nil || !session.isAwake || cameraHasFailed
+        // From the tap on, and not only once the call is up: a start that the system
+        // refuses later opens the bare microphone, on a robot that sleeps by then.
+        guard call.keepsSessionAlive else { return false }
+        return Self.mustEnd(
+            hasTarget: viewportTarget != nil, isAwake: session.isAwake, camera: viewport.cameraSession?.phase
+        )
+    }
+
+    /// No camera ends the call too. The 3D model takes the camera off the viewport, and
+    /// the microphone goes off with it: a call left up is silent, and has no button here.
+    static func mustEnd(hasTarget: Bool, isAwake: Bool, camera: CameraSession.Phase?) -> Bool {
+        !hasTarget || !isAwake || camera == nil || hasFailed(camera)
     }
 
     /// Everything a pending request waits on, in one `Equatable` value — the

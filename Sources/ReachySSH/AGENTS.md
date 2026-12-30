@@ -30,8 +30,28 @@ the fork is not ours to change, so that is the way back when upstream fixes it.
     `/proc` and `/sys` answers all three as **file reads**, which is what this layer already does. What that
     cannot reach stays unreachable rather than becoming a reason to add `exec`: **free disk space**, which needs
     the `statvfs@openssh.com` extension, and Citadel's `SFTPMessage` has no outbound `extended` case at all.
-- **No text editor.** Editing is download → change on the device → upload over the same path, so `write` truncates
-  and creates. That is why the upload flow has to offer "replace this file" and not only "add a file here".
+- **No text editor.** Editing is download → change on the device → upload over the same path.
+  That is why the upload flow has to offer "replace this file" and not only "add a file here".
+  - **`write` never truncates the file on the robot.**
+    It sends the bytes to a temporary name in the same folder and then moves the copy into place,
+    so an upload that breaks off leaves the old file whole.
+    OpenSSH refuses a plain rename over a file that exists,
+    and `posix-rename@openssh.com` needs the outbound `extended` message that Citadel does not have.
+    So the old file moves aside first and is removed last.
+    A link that drops during the upload leaves an `.upload` file beside the old one,
+    and one that drops between the two renames leaves both files under temporary names, `.old` and `.upload`.
+  - The copy takes the mode of the old file, and the target of a link stays the target.
+  - **The old file is opened for writing first, and that open changes nothing.**
+    A rename needs the folder's permission and never the file's,
+    so without the question an upload replaced a read-only file that the robot used to protect.
+    Only a refused permission ends the upload:
+    Linux also refuses to open a program that runs, and the rename replaces that one safely.
+  - The temporary name is cut by bytes, because Linux takes 255 bytes and one letter can be several.
+    The owner becomes the user who signed in.
+  - A folder that takes no new file leaves one way in, and `write` then writes over the file itself.
+  - `SSHFileSystemWriteTests` holds this against the `sftp-server` of macOS, which is OpenSSH's.
+- **Citadel fails a request with a bare `SFTPMessage.Status`**, not with `SFTPError.errorStatus`.
+  `map` reads both; when it read only the second, "no such file" and "permission denied" had no words of their own.
 - **No recursion.** `remove` picks `remove` or `rmdir` from the entry's kind, and `rmdir` refuses a non-empty
   directory. The server's refusal _is_ the guard; do not add a recursive delete.
 - **No relay support.** SSH needs a TCP route to port 22, and the Hugging Face relay carries WebRTC (ADR 0003).
