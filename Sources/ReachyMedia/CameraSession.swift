@@ -96,6 +96,13 @@ public final class CameraSession {
     private(set) var peerConnection: RTCPeerConnection?
     private var delegateAdapter: PeerConnectionDelegateAdapter?
     private var micTrack: RTCAudioTrack?
+    /// Counts the calls of `setMicEnabled(_:)`.
+    @ObservationIgnored private var micRequest = 0
+    /// A `var` for the tests, which hold the answer back.
+    @ObservationIgnored var requestMicPermission: @MainActor () async -> PermissionState = {
+        await MicrophonePermission.request()
+    }
+
     /// Held so ``micVolume`` can move after the track is attached. The peer owns the
     /// track; nothing else keeps the source alive.
     private var micSource: RTCAudioSource?
@@ -196,15 +203,20 @@ public final class CameraSession {
         phase = .connecting
     }
 
+    /// **The last call decides, not the last answer.** The permission answers later, and
+    /// a mute or the end of a call in between must hold: the microphone used to open
+    /// after it, with nobody asking.
     public func setMicEnabled(_ enabled: Bool) {
+        micRequest += 1
+        let request = micRequest
         guard enabled else {
             isMicEnabled = false
             micTrack?.isEnabled = false
             return
         }
         Task {
-            micPermission = await MicrophonePermission.request()
-            guard micPermission == .granted else { return }
+            micPermission = await requestMicPermission()
+            guard micPermission == .granted, request == micRequest else { return }
             isMicEnabled = true
             micTrack?.isEnabled = true
         }

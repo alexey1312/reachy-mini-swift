@@ -176,6 +176,8 @@ public final class RobotSession {
     /// start it belongs to (`MoveLeadIn`).
     @ObservationIgnored var leadInUUID: String?
     @ObservationIgnored var startWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Who waits for the start or the Stop under way (`releaseMove`).
+    @ObservationIgnored var moveWaiters: [CheckedContinuation<Void, Never>] = []
 
     /// The app holding the robot, as the daemon last reported it — raw, including
     /// the states the widget snapshot filters out. A dock has to be able to say
@@ -305,6 +307,8 @@ public final class RobotSession {
         firstRun = FirstRunState()
         moveActivity = nil
         powerTransition = nil
+        // A start on the last robot must not hold the controls of the next one.
+        settleStart()
         // Assigned rather than passed through `recordRunning`, which is what keeps
         // a disconnect from reading as an app letting go: nothing is parked here.
         runningApp = nil

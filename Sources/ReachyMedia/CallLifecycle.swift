@@ -29,6 +29,17 @@ struct CallLifecycle: Equatable, Sendable {
 
     private(set) var state: State = .idle
 
+    /// The number of the current start, or of the last one. It counts from 1.
+    ///
+    /// **Each answer names the start that it belongs to.** The permission prompt, the
+    /// system's start and the system's end all answer later, and a reset or a changed
+    /// robot can end the start before the answer comes. Without the number, the answer
+    /// to an old start opened the microphone or closed the call of the next one.
+    private(set) var attempt = 0
+
+    /// For an answer about a conversation that this app does not hold.
+    static let unknownAttempt = 0
+
     /// Why a call ended without the user asking, in the vocabulary the system
     /// call UI understands.
     enum EndCause: Equatable, Sendable {
@@ -44,19 +55,23 @@ struct CallLifecycle: Equatable, Sendable {
         case unmuteTapped
         /// The mic button asked for silence.
         case muteTapped
+        /// The permission ask came back granted.
+        case micPermissionGranted(attempt: Int)
         /// The permission ask came back refused.
-        case micPermissionDenied
+        case micPermissionDenied(attempt: Int)
         /// `ConversationManager.perform` threw before the system took the start.
-        case startFailed
+        case startFailed(attempt: Int)
         /// The system delivered the `StartConversationAction` for us to do.
-        case performedStart
+        case performedStart(attempt: Int)
         /// The system delivered a `MuteConversationAction` (its own UI and the
         /// in-app button arrive identically — one funnel).
-        case performedMute(isMuted: Bool)
+        case performedMute(isMuted: Bool, attempt: Int)
         /// The red button beside the microphone, inside the app.
         case endTapped
         /// The system delivered an `EndConversationAction`.
-        case performedEnd
+        case performedEnd(attempt: Int)
+        /// The system did not take the app's own `EndConversationAction`.
+        case endRefused(attempt: Int)
         /// The session under the call went away: robot asleep, stream failed,
         /// or no viewport target left.
         case sessionBecameIneligible(EndCause)
@@ -72,9 +87,11 @@ struct CallLifecycle: Equatable, Sendable {
         /// Hand audio-session ownership to the call (`MediaAudioSession`),
         /// before the start is fulfilled — the CallKit contract's ordering.
         case takeAudioOwnership
-        /// Ask for the microphone permission; granted continues into the
-        /// system start, refused comes back as `.micPermissionDenied`.
-        case requestMicPermissionThenStart
+        /// Ask for the microphone permission. The answer comes back as
+        /// `.micPermissionGranted` or `.micPermissionDenied`.
+        case requestMicPermission
+        /// Ask the system for the call (`StartConversationAction`).
+        case requestStart
         /// Route an in-call mute change through the system so its UI stays in
         /// step (`MuteConversationAction`); the change lands via
         /// `performedMute`.
@@ -105,21 +122,35 @@ struct CallLifecycle: Equatable, Sendable {
         switch event {
         case .unmuteTapped: unmuteTapped()
         case .muteTapped: muteTapped()
-        case .micPermissionDenied: startAbandoned()
-        case .startFailed: startFailed()
-        case .performedStart: performedStart()
-        case let .performedMute(isMuted): performedMute(isMuted: isMuted)
         case .endTapped: endTapped()
-        case .performedEnd: performedEnd()
         case let .sessionBecameIneligible(cause): becameIneligible(cause)
         case .managerReset: managerReset()
+        default: handleAnswer(event)
         }
+    }
+
+    /// The events that answer something the app or the system asked for earlier.
+    private mutating func handleAnswer(_ event: Event) -> [Effect] {
+        switch event {
+        case let .micPermissionGranted(attempt): isStarting(attempt) ? [.requestStart] : []
+        case let .micPermissionDenied(attempt): startAbandoned(attempt)
+        case let .startFailed(attempt): startFailed(attempt)
+        case let .performedStart(attempt): performedStart(attempt)
+        case let .performedMute(isMuted, attempt): performedMute(isMuted: isMuted, attempt)
+        case let .performedEnd(attempt): performedEnd(attempt)
+        case let .endRefused(attempt): attempt == self.attempt ? becameIneligible(.remoteEnded) : []
+        default: []
+        }
+    }
+
+    private func isStarting(_ attempt: Int) -> Bool {
+        state == .starting && attempt == self.attempt
     }
 
     /// The permission was refused: the start never happened, nothing was
     /// reported, and the mic must stay shut — there is nothing to undo.
-    private mutating func startAbandoned() -> [Effect] {
-        guard state == .starting else { return [] }
+    private mutating func startAbandoned(_ attempt: Int) -> [Effect] {
+        guard isStarting(attempt) else { return [] }
         state = .idle
         return []
     }
@@ -132,14 +163,14 @@ struct CallLifecycle: Equatable, Sendable {
     /// case exists to end (shipped once — the whole chain swallowed failures
     /// and the tap read as dead). The controller logs the reason; a later
     /// unmute simply tries the framing again.
-    private mutating func startFailed() -> [Effect] {
-        guard state == .starting else { return [] }
+    private mutating func startFailed(_ attempt: Int) -> [Effect] {
+        guard isStarting(attempt) else { return [] }
         state = .idle
         return [.applyMic(true)]
     }
 
-    private mutating func performedStart() -> [Effect] {
-        guard state == .starting else { return [.failPendingAction] }
+    private mutating func performedStart(_ attempt: Int) -> [Effect] {
+        guard isStarting(attempt) else { return [.failPendingAction] }
         state = .active
         return [
             .takeAudioOwnership, .fulfillPendingAction, .applyMic(true),
@@ -147,8 +178,8 @@ struct CallLifecycle: Equatable, Sendable {
         ]
     }
 
-    private mutating func performedMute(isMuted: Bool) -> [Effect] {
-        guard state == .active else { return [.failPendingAction] }
+    private mutating func performedMute(isMuted: Bool, _ attempt: Int) -> [Effect] {
+        guard state == .active, attempt == self.attempt else { return [.failPendingAction] }
         return [.applyMic(!isMuted), .fulfillPendingAction]
     }
 
@@ -166,9 +197,10 @@ struct CallLifecycle: Equatable, Sendable {
     }
 
     /// `.starting` accepted too: the system can end a call it is still
-    /// validating.
-    private mutating func performedEnd() -> [Effect] {
-        guard state != .idle else { return [.failPendingAction] }
+    /// validating. An end for a conversation that this app does not hold is
+    /// fulfilled, so that the system can close it, and touches nothing here.
+    private mutating func performedEnd(_ attempt: Int) -> [Effect] {
+        guard state != .idle, attempt == self.attempt else { return [.fulfillPendingAction] }
         state = .idle
         return [.applyMic(false), .fulfillPendingAction]
     }
@@ -191,7 +223,8 @@ struct CallLifecycle: Equatable, Sendable {
         switch state {
         case .idle:
             state = .starting
-            return [.requestMicPermissionThenStart]
+            attempt += 1
+            return [.requestMicPermission]
         case .starting:
             // Double tap while the round trip runs: one start is enough.
             return []
@@ -205,14 +238,15 @@ struct CallLifecycle: Equatable, Sendable {
         case .idle:
             // Defensive: a live mic with no call should not exist on iOS, but a
             // mute request must always be able to mute.
-            [.applyMic(false)]
+            return [.applyMic(false)]
         case .starting:
-            // The start is already with the system; landing active-and-unmuted
-            // and letting the next tap mute is simpler than a cancel path for a
-            // window measured in milliseconds.
-            []
+            // A bare microphone can be live here: the last start was refused, and this
+            // one asks again. The mute gives the start up, and its answers are then
+            // answers to an old attempt.
+            state = .idle
+            return [.applyMic(false)]
         case .active:
-            [.performMuteAction(isMuted: true)]
+            return [.performMuteAction(isMuted: true)]
         }
     }
 }

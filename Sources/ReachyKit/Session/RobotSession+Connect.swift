@@ -193,7 +193,7 @@ public extension RobotSession {
         let attemptID = connectionAttemptID
         robotError = nil
         powerTransition = .startingBackend
-        defer { powerTransition = nil }
+        defer { endPowerTransition(of: attemptID) }
 
         guard await runBackendStart(wakeUp: false, client: client) else { return }
         // `runBackendStart` only returns true once `waitForDaemonRunning` has seen

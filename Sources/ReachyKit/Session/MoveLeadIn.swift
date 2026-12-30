@@ -76,12 +76,14 @@ extension RobotSession {
         client: any MovePlaybackClient
     ) async throws -> String? {
         let start = ContinuousClock.now
+        let attemptID = connectionAttemptID
         let duration = configuration.leadInDuration
         guard let uuid = try await client.gotoStart(
             dataset: identity.dataset, move: identity.move, duration: duration
         ) else { return nil }
         // The connection may have ended while the reply was on its way.
-        guard self.client != nil else { throw CancellationError() }
+        // Compared by attempt: a new connection has a client too, for another robot.
+        guard connectionAttemptID == attemptID else { throw CancellationError() }
         leadInUUID = uuid
         moveActivity = .playing(MovePlayback(uuid: uuid, identity: identity))
         try await client.waitForLeadIn(uuid, since: start, duration: duration)
@@ -98,7 +100,17 @@ extension RobotSession {
         }
     }
 
-    /// The end of `playMove`, however it ended.
+    /// Whether the walk to a first frame is on screen, so that a Stop can end the start.
+    var isLeadingIn: Bool {
+        leadInUUID.map(isLeadingIn) ?? false
+    }
+
+    /// Ends a start whose robot changed, or whose robot a power change took meanwhile.
+    func checkStart(_ attemptID: UUID) throws {
+        guard connectionAttemptID == attemptID, powerTransition == nil else { throw CancellationError() }
+    }
+
+    /// The end of `playMove`, however it ended, and of the connection under it.
     func settleStart() {
         // A play that failed leaves the walk's phase behind; a play that worked has
         // replaced it, and a Stop owns its own.
@@ -109,6 +121,16 @@ extension RobotSession {
         isStartingMove = false
         let waiters = startWaiters
         startWaiters = []
+        for waiter in waiters {
+            waiter.resume()
+        }
+        resumeMoveWaiters()
+    }
+
+    /// Lets `releaseMove` look again after a start or a Stop ended.
+    func resumeMoveWaiters() {
+        let waiters = moveWaiters
+        moveWaiters = []
         for waiter in waiters {
             waiter.resume()
         }

@@ -196,15 +196,6 @@
             return text
         }
 
-        public func write(_ data: Data, to path: String) async throws {
-            let sftp = try session()
-            try await perform {
-                try await sftp.withFile(filePath: path, flags: [.write, .create, .truncate]) { file in
-                    try await file.write(ByteBuffer(bytes: data), at: 0)
-                }
-            }
-        }
-
         public func makeDirectory(at path: String) async throws {
             let sftp = try session()
             try await perform { try await sftp.createDirectory(atPath: path) }
@@ -230,7 +221,7 @@
 
         // MARK: - Plumbing
 
-        private func session() throws -> SFTPClient {
+        func session() throws -> SFTPClient {
             guard let sftp else { throw ReachySSHError.notConnected }
             return sftp
         }
@@ -238,7 +229,7 @@
         /// Runs one SFTP call and translates whatever it threw. Cancellation is
         /// rethrown untouched: an abandoned listing is not a failure, and the screen
         /// filters it out rather than painting it.
-        private func perform<T>(_ body: () async throws -> T) async throws -> T {
+        func perform<T>(_ body: () async throws -> T) async throws -> T {
             do {
                 return try await body()
             } catch is CancellationError {
@@ -265,6 +256,18 @@
             return map(error)
         }
 
+        private static func map(_ status: SFTPMessage.Status) -> ReachySSHError {
+            switch status.errorCode {
+            case .noSuchFile: .pathNotFound(status.message)
+            case .permissionDenied: .notPermitted(status.message)
+            // The spec has no "not empty" code; OpenSSH answers a plain failure and
+            // says so only in the message, so that is what has to be read.
+            case .failure where status.message.lowercased().contains("not empty"):
+                .directoryNotEmpty(status.message)
+            default: .transport(status.message)
+            }
+        }
+
         private static func map(_ error: any Error) -> any Error {
             switch error {
             case let error as ReachySSHError:
@@ -273,15 +276,11 @@
                 guard case let .errorStatus(status) = error else {
                     return ReachySSHError.transport(String(describing: error))
                 }
-                switch status.errorCode {
-                case .noSuchFile: return ReachySSHError.pathNotFound(status.message)
-                case .permissionDenied: return ReachySSHError.notPermitted(status.message)
-                // The spec has no "not empty" code; OpenSSH answers a plain failure and
-                // says so only in the message, so that is what has to be read.
-                case .failure where status.message.lowercased().contains("not empty"):
-                    return ReachySSHError.directoryNotEmpty(status.message)
-                default: return ReachySSHError.transport(status.message)
-                }
+                return map(status)
+            // Citadel fails the request with the bare status, and wraps it only where a
+            // call reads the status itself.
+            case let status as SFTPMessage.Status:
+                return map(status)
             case CitadelError.unauthorized, SSHClientError.allAuthenticationOptionsFailed:
                 return ReachySSHError.authenticationFailed
             default:

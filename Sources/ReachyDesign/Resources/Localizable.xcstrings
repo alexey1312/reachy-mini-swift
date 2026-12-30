@@ -32074,6 +32074,122 @@
           }
         }
       }
+    },
+    "A folder with this name is already here. Rename the file first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier gibt es bereits einen Ordner mit diesem Namen. Benenne zuerst die Datei um."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay una carpeta con este nombre. Cambia primero el nombre del archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dossier porte déjà ce nom ici. Renommez d'abord le fichier."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь уже есть папка с таким именем. Сначала переименуйте файл."
+          }
+        }
+      }
+    },
+    "Replace file": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le fichier"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить файл"
+          }
+        }
+      }
+    },
+    "Replace the file on the robot?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei auf dem Roboter ersetzen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Reemplazar el archivo en el robot?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le fichier sur le robot ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить файл на роботе?"
+          }
+        }
+      }
+    },
+    "A file with this name is already in this folder. The upload replaces the robot's copy. Download it first if you might need it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Ordner gibt es bereits eine Datei mit diesem Namen. Der Upload ersetzt die Kopie des Roboters. Lade sie vorher herunter, falls du sie noch brauchst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay un archivo con este nombre en esta carpeta. La subida reemplaza la copia del robot. Descárgala antes si crees que puedes necesitarla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fichier porte déjà ce nom dans ce dossier. L'envoi remplace la copie du robot. Téléchargez-la d'abord si vous risquez d'en avoir besoin."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой папке уже есть файл с таким именем. Загрузка заменит копию на роботе. Сначала скачайте её, если она может понадобиться."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

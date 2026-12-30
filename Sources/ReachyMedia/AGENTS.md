@@ -51,6 +51,18 @@ integration is three types with one direction of trust:
   meal; this shipped the other way once, and a refused start read as a dead button.
   `CallLifecycleTests` is the whole table; change the reducer and the test in the same commit or
   not at all.
+- **Each answer names the start it belongs to** (`CallLifecycle.attempt`).
+  The permission prompt, the system's start and its end all answer later,
+  and a manager reset or a changed robot can end the start before that.
+  An answer to an old start used to open the microphone or close the call of the next one.
+  The controller knows a conversation by its uuid, and one that it does not hold is `unknownAttempt`:
+  its start is refused, and its end is fulfilled so that the system can close it.
+  A mute during a start gives the start up.
+- **The last call of `setMicEnabled(_:)` decides, not the last permission answer**,
+  so a mute that came first holds.
+- `CallMicrophoneWalkTests` walks the reducer through each order of taps, answers and robot changes.
+  Its `World` is written by hand from the controller, the session and the viewport:
+  when one of those changes, change `World` too, or the walk tests code that is gone.
 - `RobotCallController` is the thin adapter over `ConversationManager`, **untested by design** the
   way `WebRTCDataChannel` is: the framework only stands up on a device. Its `ConversationManager`
   is created when the first robot connects (`robotChanged` with a non-nil id) — early per Apple's
@@ -115,6 +127,9 @@ integration is three types with one direction of trust:
   (a stalled attempt's one retry, a failed peer, a LAN lull) and the mic track comes back with `attachMicTrack`'s
   `track.isEnabled = isMicEnabled`, so a call rides a renegotiation out. `RootCallLifecycle` in
   ReachyUI owns that predicate.
+  It asks from the tap on (`keepsSessionAlive`), and a viewport with no camera ends the call too:
+  the 3D model takes the camera away, so the call would be silent with no button on the screen.
+  Over the relay `ViewportModel.stopCamera()` also mutes the camera that it lets go of.
   `.stalled` ends a call the way `.failed` does:
   the session has spent its two attempts, and a probe up to a minute later is nothing a call can wait for.
   **Known remainder: `.failed` is not only a stream that died.** `CameraSession.accept()` sets it

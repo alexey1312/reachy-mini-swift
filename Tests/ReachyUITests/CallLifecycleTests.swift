@@ -12,7 +12,7 @@ struct CallLifecycleTests {
     func unmuteStartsACall() {
         var lifecycle = CallLifecycle()
 
-        #expect(lifecycle.handle(.unmuteTapped) == [.requestMicPermissionThenStart])
+        #expect(lifecycle.handle(.unmuteTapped) == [.requestMicPermission])
         #expect(lifecycle.state == .starting)
     }
 
@@ -30,7 +30,7 @@ struct CallLifecycleTests {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
 
-        let effects = lifecycle.handle(.performedStart)
+        let effects = lifecycle.handle(.performedStart(attempt: 1))
 
         #expect(effects == [
             .takeAudioOwnership, .fulfillPendingAction, .applyMic(true),
@@ -43,7 +43,7 @@ struct CallLifecycleTests {
     func unexpectedStartIsRefused() {
         var lifecycle = CallLifecycle()
 
-        #expect(lifecycle.handle(.performedStart) == [.failPendingAction])
+        #expect(lifecycle.handle(.performedStart(attempt: 1)) == [.failPendingAction])
         #expect(lifecycle.state == .idle)
     }
 
@@ -52,7 +52,7 @@ struct CallLifecycleTests {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
 
-        #expect(lifecycle.handle(.micPermissionDenied) == [])
+        #expect(lifecycle.handle(.micPermissionDenied(attempt: 1)) == [])
         #expect(lifecycle.state == .idle)
     }
 
@@ -65,7 +65,7 @@ struct CallLifecycleTests {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
 
-        #expect(lifecycle.handle(.startFailed) == [.applyMic(true)])
+        #expect(lifecycle.handle(.startFailed(attempt: 1)) == [.applyMic(true)])
         #expect(lifecycle.state == .idle)
     }
 
@@ -73,7 +73,7 @@ struct CallLifecycleTests {
     func fallbackMicStillMutes() {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
-        _ = lifecycle.handle(.startFailed)
+        _ = lifecycle.handle(.startFailed(attempt: 1))
 
         #expect(lifecycle.handle(.muteTapped) == [.applyMic(false)])
         #expect(lifecycle.state == .idle)
@@ -93,16 +93,22 @@ struct CallLifecycleTests {
     func performedMuteAppliesToTheTrack() {
         var lifecycle = CallLifecycle.active()
 
-        #expect(lifecycle.handle(.performedMute(isMuted: true)) == [.applyMic(false), .fulfillPendingAction])
+        #expect(lifecycle.handle(.performedMute(isMuted: true, attempt: 1)) == [
+            .applyMic(false),
+            .fulfillPendingAction,
+        ])
         #expect(lifecycle.state == .active)
-        #expect(lifecycle.handle(.performedMute(isMuted: false)) == [.applyMic(true), .fulfillPendingAction])
+        #expect(lifecycle.handle(.performedMute(isMuted: false, attempt: 1)) == [
+            .applyMic(true),
+            .fulfillPendingAction,
+        ])
     }
 
     @Test("a mute action with no call is refused")
     func unexpectedMuteIsRefused() {
         var lifecycle = CallLifecycle()
 
-        #expect(lifecycle.handle(.performedMute(isMuted: true)) == [.failPendingAction])
+        #expect(lifecycle.handle(.performedMute(isMuted: true, attempt: 1)) == [.failPendingAction])
     }
 
     /// The app's own End asks the system rather than ending here, so the Lock
@@ -141,7 +147,7 @@ struct CallLifecycleTests {
     func performedEndMutesWithoutReporting() {
         var lifecycle = CallLifecycle.active()
 
-        #expect(lifecycle.handle(.performedEnd) == [.applyMic(false), .fulfillPendingAction])
+        #expect(lifecycle.handle(.performedEnd(attempt: 1)) == [.applyMic(false), .fulfillPendingAction])
         #expect(lifecycle.state == .idle)
     }
 
@@ -150,7 +156,7 @@ struct CallLifecycleTests {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
 
-        #expect(lifecycle.handle(.performedEnd) == [.applyMic(false), .fulfillPendingAction])
+        #expect(lifecycle.handle(.performedEnd(attempt: 1)) == [.applyMic(false), .fulfillPendingAction])
         #expect(lifecycle.state == .idle)
     }
 
@@ -198,12 +204,66 @@ struct CallLifecycleTests {
         #expect(lifecycle.state == .idle)
     }
 
+    @Test("a granted permission asks the system for the call")
+    func permissionGrantedAsksForTheCall() {
+        var lifecycle = CallLifecycle()
+        _ = lifecycle.handle(.unmuteTapped)
+
+        #expect(lifecycle.handle(.micPermissionGranted(attempt: 1)) == [.requestStart])
+        #expect(lifecycle.state == .starting)
+    }
+
+    /// The traces of `CallMicrophoneWalkTests`: a reset ends the first start, a second
+    /// tap begins another, and only then the first one's answers come.
+    @Test(
+        "an answer to an old start does nothing to the new one",
+        arguments: [
+            (CallLifecycle.Event.micPermissionGranted(attempt: 1), [CallLifecycle.Effect]()),
+            (.micPermissionDenied(attempt: 1), []),
+            (.startFailed(attempt: 1), []),
+            (.performedStart(attempt: 1), [.failPendingAction]),
+            (.performedEnd(attempt: 1), [.fulfillPendingAction]),
+            (.endRefused(attempt: 1), []),
+        ]
+    )
+    func oldAnswersAreIgnored(event: CallLifecycle.Event, effects: [CallLifecycle.Effect]) {
+        var lifecycle = CallLifecycle()
+        _ = lifecycle.handle(.unmuteTapped)
+        _ = lifecycle.handle(.managerReset)
+        _ = lifecycle.handle(.unmuteTapped)
+
+        #expect(lifecycle.handle(event) == effects)
+        #expect(lifecycle.state == .starting)
+    }
+
+    @Test("a mute during a start gives the start up")
+    func muteCancelsTheStart() {
+        var lifecycle = CallLifecycle()
+        _ = lifecycle.handle(.unmuteTapped)
+
+        #expect(lifecycle.handle(.muteTapped) == [.applyMic(false)])
+        #expect(lifecycle.state == .idle)
+        #expect(lifecycle.handle(.performedStart(attempt: 1)) == [.failPendingAction])
+        #expect(lifecycle.handle(.startFailed(attempt: 1)) == [])
+    }
+
+    @Test("an end of another conversation leaves this call up")
+    func foreignEndLeavesTheCall() {
+        var lifecycle = CallLifecycle.active()
+
+        let effects = lifecycle.handle(.performedEnd(attempt: CallLifecycle.unknownAttempt))
+
+        #expect(effects == [.fulfillPendingAction])
+        #expect(lifecycle.state == .active)
+    }
+
     /// The invariant stated in the type's header, checked as one sweep: there
     /// is no way out of `.active` whose effects leave the microphone open.
     @Test(
         "every path out of an active call closes the microphone",
         arguments: [
-            CallLifecycle.Event.performedEnd,
+            CallLifecycle.Event.performedEnd(attempt: 1),
+            .endRefused(attempt: 1),
             .sessionBecameIneligible(.failed),
             .sessionBecameIneligible(.remoteEnded),
             .managerReset,
@@ -225,7 +285,7 @@ private extension CallLifecycle {
     static func active() -> CallLifecycle {
         var lifecycle = CallLifecycle()
         _ = lifecycle.handle(.unmuteTapped)
-        _ = lifecycle.handle(.performedStart)
+        _ = lifecycle.handle(.performedStart(attempt: 1))
         return lifecycle
     }
 }

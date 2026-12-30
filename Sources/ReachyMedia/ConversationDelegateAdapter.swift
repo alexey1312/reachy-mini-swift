@@ -3,6 +3,7 @@ import Foundation
 #if os(iOS)
     @preconcurrency import AVFAudio
     @preconcurrency import LiveCommunicationKit
+    import UIKit
 #endif
 
 #if os(iOS)
@@ -50,6 +51,34 @@ import Foundation
             _ conversationManager: ConversationManager, timedOutPerforming action: ConversationAction
         ) {
             Task { @MainActor [owner] in owner?.handleTimeout(of: action) }
+        }
+    }
+
+    extension ConversationAction {
+        /// A mute arrives twice per tap; without `isMuted` a duplicate delivery
+        /// and an echo of the app's own request read identically in the log.
+        var logName: String {
+            guard let mute = self as? MuteConversationAction else {
+                return String(describing: type(of: self))
+            }
+            return "MuteConversationAction(isMuted: \(mute.isMuted))"
+        }
+    }
+
+    @MainActor
+    extension ConversationManager.Configuration {
+        static var reachyCalls: Self {
+            Self(
+                // Outgoing only: `reportNewIncomingConversation` is never called,
+                // so nothing ever rings.
+                ringtoneName: nil,
+                iconTemplateImageData: UIImage(systemName: "video.fill")?.pngData(),
+                maximumConversationGroups: 1,
+                maximumConversationsPerConversationGroup: 1,
+                includesConversationInRecents: true,
+                supportsVideo: true,
+                supportedHandleTypes: [.generic]
+            )
         }
     }
 #endif

@@ -28,15 +28,14 @@ public extension RobotSession {
         // Claimed before the first suspension point: `@MainActor` re-enters on
         // every `await`, so a later latch would let a double tap through.
         powerTransition = .wakingUp
+        let attemptID = connectionAttemptID
+        defer { endPowerTransition(of: attemptID) }
         appLifecycle.releaseWakeOwnership()
         do {
             try await runWake(client: client, startingBackend: true)
         } catch {
-            report(error)
-            powerTransition = nil
-            return
+            report(error, of: attemptID)
         }
-        powerTransition = nil
     }
 
     /// Mirror image of wake: the animation must finish *before* power is cut,
@@ -63,6 +62,11 @@ public extension RobotSession {
     ///
     /// **From 1.14.0 no such sleep is on its way.** The stop leaves the robot awake
     /// in the zero pose, so the animation below follows at once.
+    ///
+    /// **Each step before the animation can outlive the connection.** A person can
+    /// change robots while the move or the app lets go, and what follows would then
+    /// stop an app on a robot nobody asked to sleep. So the attempt is compared after
+    /// each wait. An animation that was sent is seen through on the robot it was sent to.
     func sleep() async {
         guard let client, powerTransition == nil else { return }
         robotError = nil
@@ -70,18 +74,21 @@ public extension RobotSession {
         // app is a suspension point too, and a second tap during it would otherwise
         // start a second sleep.
         powerTransition = .goingToSleep
-        defer { powerTransition = nil }
-        appLifecycle.releaseWakeOwnership()
         let attemptID = connectionAttemptID
+        defer { endPowerTransition(of: attemptID) }
+        appLifecycle.releaseWakeOwnership()
         do {
             try assertSupportedDaemon()
             await releaseMove()
-            if await releaseRunningApp(), daemonParksAfterRequestedStop {
+            guard connectionAttemptID == attemptID else { return }
+            let appLetGo = await releaseRunningApp()
+            guard connectionAttemptID == attemptID else { return }
+            if appLetGo, daemonParksAfterRequestedStop {
                 guard await watchIdleReset(client: client, attemptID: attemptID) == .timedOut else { return }
             }
             try await RobotPower(client: client, configuration: configuration).sleep()
         } catch {
-            report(error)
+            report(error, of: attemptID)
         }
     }
 
@@ -126,18 +133,22 @@ public extension RobotSession {
         robotError = nil
         // Claimed before the first suspension point, like `wake()`.
         powerTransition = .stoppingBackend
-        defer { powerTransition = nil }
+        let attemptID = connectionAttemptID
+        defer { endPowerTransition(of: attemptID) }
         appLifecycle.releaseWakeOwnership()
         do {
             try assertSupportedDaemon()
             await releaseMove()
+            // As in `sleep()`: another robot may be connected by now.
+            guard connectionAttemptID == attemptID else { return }
             await releaseRunningApp()
+            guard connectionAttemptID == attemptID else { return }
             try await client.stopDaemon(gotoSleep: true)
         } catch {
-            report(error)
+            report(error, of: attemptID)
             return
         }
-        if await !waitForDaemonStopped(client: client) {
+        if await !waitForDaemonStopped(client: client), connectionAttemptID == attemptID {
             robotError = "Robot backend did not stop within \(configuration.daemonStopTimeout)."
         }
     }
@@ -164,6 +175,23 @@ public extension RobotSession {
 }
 
 extension RobotSession {
+    /// Ends the power change that `attemptID` began, and never one of a later connection.
+    ///
+    /// A disconnect clears `powerTransition` itself, so a change that outlives its
+    /// connection has nothing left to clear. The next robot can have a change of its own.
+    func endPowerTransition(of attemptID: UUID) {
+        if connectionAttemptID == attemptID {
+            powerTransition = nil
+        }
+    }
+
+    /// Reports a failure on the robot that it belongs to.
+    private func report(_ error: any Error, of attemptID: UUID) {
+        if connectionAttemptID == attemptID {
+            report(error)
+        }
+    }
+
     /// The wake protocol itself, thrown to the caller instead of reported onto
     /// `robotError`.
     ///
@@ -182,7 +210,9 @@ extension RobotSession {
     /// offers that as a decision of its own.
     func runWake(client: any RobotAPIClient, startingBackend: Bool) async throws {
         try assertSupportedDaemon()
+        let attemptID = connectionAttemptID
         let status = try await client.daemonStatus()
+        guard connectionAttemptID == attemptID else { throw CancellationError() }
         lastStatus = status
         guard status.state == .running else {
             guard startingBackend else { throw ReachyKitError.backendNotRunning }
@@ -199,7 +229,7 @@ extension RobotSession {
         // report a sleeping robot for seconds after it stood up.
         // A failed re-read is not a failed wake: the robot is awake either way and
         // the poll corrects this within one interval.
-        if let settled = try? await client.daemonStatus() {
+        if let settled = try? await client.daemonStatus(), connectionAttemptID == attemptID {
             lastStatus = settled
         }
     }
@@ -231,12 +261,14 @@ extension RobotSession {
     @discardableResult
     func releaseRunningApp() async -> Bool {
         guard runningApp?.isBusy == true else { return false }
+        let attemptID = connectionAttemptID
         do {
             try await stopCurrentApp()
         } catch {
-            report(error)
+            report(error, of: attemptID)
             return false
         }
+        guard connectionAttemptID == attemptID else { return false }
         return await waitForRunningAppToStop()
     }
 
@@ -255,9 +287,11 @@ extension RobotSession {
     /// Answers whether the slot was seen clear.
     func waitForRunningAppToStop() async -> Bool {
         let deadline = ContinuousClock.now + configuration.appStopTimeout
+        let attemptID = connectionAttemptID
         while runningApp?.isBusy == true, !Task.isCancelled {
             guard ContinuousClock.now < deadline else { return false }
             try? await Task.sleep(for: configuration.appStopPollInterval)
+            guard connectionAttemptID == attemptID else { return false }
             try? await refreshCurrentApp()
         }
         return runningApp?.isBusy != true
@@ -288,13 +322,15 @@ extension RobotSession {
     /// because `wake()` has already claimed it before its first suspension point.
     func runBackendStart(wakeUp: Bool, client: any RobotAPIClient) async -> Bool {
         powerTransition = .startingBackend
+        let attemptID = connectionAttemptID
         do {
             try await client.startDaemon(wakeUp: wakeUp)
         } catch {
-            report(error)
+            report(error, of: attemptID)
             return false
         }
         guard await waitForDaemonRunning(client: client) else {
+            guard connectionAttemptID == attemptID else { return false }
             robotError = "Robot backend did not start within \(configuration.daemonStartTimeout)."
             return false
         }
@@ -308,9 +344,12 @@ extension RobotSession {
     /// down regardless. Reporting it as a timeout would name the wrong cause.
     func waitForDaemonStopped(client: any RobotAPIClient) async -> Bool {
         let deadline = ContinuousClock.now + configuration.daemonStopTimeout
+        let attemptID = connectionAttemptID
         while ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: configuration.pollInterval)
-            guard let status = try? await client.daemonStatus() else { continue }
+            let reading = try? await client.daemonStatus()
+            guard connectionAttemptID == attemptID else { return false }
+            guard let status = reading else { continue }
             lastStatus = status
             switch status.state {
             case .stopped, .error: return true
@@ -323,9 +362,12 @@ extension RobotSession {
     /// Waits out the background start job, refreshing `lastStatus` as it goes.
     func waitForDaemonRunning(client: any RobotAPIClient) async -> Bool {
         let deadline = ContinuousClock.now + configuration.daemonStartTimeout
+        let attemptID = connectionAttemptID
         while ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: configuration.pollInterval)
-            guard let status = try? await client.daemonStatus() else { continue }
+            let reading = try? await client.daemonStatus()
+            guard connectionAttemptID == attemptID else { return false }
+            guard let status = reading else { continue }
             lastStatus = status
             switch status.state {
             case .running: return true

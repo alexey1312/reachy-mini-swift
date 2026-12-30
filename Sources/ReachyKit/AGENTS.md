@@ -220,6 +220,23 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     and after a timeout `playMove` reads the running list once and adopts what it finds —
     named after the play when it is the only task, since the floor was cleared just before.
     Over the relay the handle outlives the timeout, so `runningMoveUUIDs` can confirm it.
+- **A command belongs to the connection it began on, and each wait asks again.**
+  `sleep()`, `wake()`, `powerOff()`, `playMove` and the parking after a move compare `connectionAttemptID`
+  after an await, before they send, report or clear anything.
+  Without that, a person who changed robots while the first one let go of its move
+  stopped the app on the second robot, saw the first one's dance on it,
+  and lost its spinner to the first one's `defer`.
+  `endPowerTransition(of:)` is the only way for such a function to clear `powerTransition`.
+- **A power change waits for a play or a Stop of this session that is still on its way** (`releaseMove`).
+  Neither has a uuid to stop yet, so a sweep sent at once found nothing,
+  the dance began under the sleep, and the motors went off in the middle of it.
+  A play is refused while `powerTransition != nil`.
+  A play that timed out is not refused by the daemon: it starts once its dataset is loaded.
+  So `RobotPower.sleep()` stops each other move while its own animation runs.
+- **`DanceAndSleepWalkTests` and `AnotherRobotWalkTests` hold both rules in every order of events.**
+  They walk the real session against `WalkDaemon`, a fake that does nothing until the walk says so.
+  A change to `playMove`, `stopMove`, `sleep()` or the reset of a connection runs them.
+  Wake-up and power off are not in the walks and have one usual test each.
 - **`GET /api/move/running` answers UUIDs and nothing else, and it does not know what a dance is.** No dataset, no
   name — and `wake_up`, `goto_sleep` and `goto` are `create_move_task` calls too, so they appear in it exactly like a
   recorded move. Two consequences, both load-bearing: a move adopted on connect gets `MovePlayback.identity == nil`

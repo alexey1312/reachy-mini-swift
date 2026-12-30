@@ -1498,6 +1498,17 @@ where a number comes from decides whether to trust it when the other half is mis
   fills the daemon's series always and the other three only while `.sampling`, which is exactly what the screen shows
   when SSH drops: the loop keeps drawing and the operating system's rows go.
 
+## Files on the robot
+
+- **An upload asks before it replaces a file** (`RobotFilesModel.add(from:)`).
+  A picked file with a name that the folder already has used to go over the robot's copy with no word.
+  The folder is read again for the question, because an app on the robot writes files too,
+  and a folder that cannot be read gets no upload.
+  A folder with that name is refused.
+  Replace on a row asks nothing more: the reader has named the file already.
+- The dialog captures as nothing, so `RobotFilesModelTests` holds the question and the write that waits for it.
+- What `write` does on the robot is in `Sources/ReachySSH/AGENTS.md`.
+
 ## Strings
 
 Project rule 9 in the root `AGENTS.md` is the whole of it: `.reachy("…")` where SwiftUI takes a

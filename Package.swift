@@ -279,7 +279,7 @@ let package = Package(
             // `ReachySimulator` for the client a simulated viewport source carries.
             dependencies: [
                 "ReachyUI", "ReachyKit", "ReachyMedia", "ReachySimulator", "ReachyTeleop", "ReachyWidgetUI",
-                "HuggingFaceAuth", "ReachyIntrospection",
+                "HuggingFaceAuth", "ReachyIntrospection", "ReachyTestSupport",
             ]
         ),
         .testTarget(
