@@ -174,13 +174,14 @@ extension RobotSession {
             }
         } else if start?.isUnknown == true {
             // The robot starts this move all the same, and nobody knows its uuid.
+            // The robot is asked once: a longer search would meet the moves of another phone.
+            guard let running = try? await client.runningMoveUUIDs(), !running.isEmpty else { return }
             // The question comes after the list: what the list names is older than a
             // command from a connection that begins later.
             while phase == .connecting(.handshaking), !Task.isCancelled {
                 try? await Task.sleep(for: configuration.movePollInterval)
             }
-            guard let running = try? await client.runningMoveUUIDs(), !running.isEmpty,
-                  !canBeBack(on: robot) else { return }
+            guard !canBeBack(on: robot) else { return }
             for uuid in running {
                 try? await client.stopMove(uuid: uuid)
             }
@@ -229,8 +230,9 @@ final class MoveStart {
             uuid = answer
             return answer
         } catch {
-            isUnknown = RobotSession.isTimeout(error) || RobotSession.isLinkLoss(error)
-                || RobotSession.isCancellation(error)
+            // Not each lost link: a robot that nobody reached did not get the play.
+            let isCut = (RobotSession.rootCause(of: error) as? URLError)?.code == .networkConnectionLost
+            isUnknown = isCut || RobotSession.isTimeout(error) || RobotSession.isCancellation(error)
             throw error
         }
     }

@@ -150,7 +150,7 @@ extension RobotSession {
         category: "RobotSession"
     )
 
-    private nonisolated static func rootCause(of error: Error) -> Error {
+    nonisolated static func rootCause(of error: Error) -> Error {
         if let clientError = error as? ClientError {
             return rootCause(of: clientError.underlyingError)
         }

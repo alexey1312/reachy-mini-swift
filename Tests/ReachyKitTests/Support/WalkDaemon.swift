@@ -50,6 +50,8 @@ final class WalkDaemon: @unchecked Sendable {
     private var holdsNextList = false
     private var failsLists = false
     private var losesStopReplies = false
+    private var holdsHandshakes = false
+    private var heldHandshakes: [CheckedContinuation<Void, Never>] = []
     /// Dances that began after their play timed out.
     private var lateDances: Set<String> = []
 
@@ -140,6 +142,27 @@ final class WalkDaemon: @unchecked Sendable {
 
     /// A weak network: a stop does its work, and its reply does not arrive.
     func loseStopReplies() { lock.withLock { losesStopReplies = true } }
+
+    func holdHandshakes() { lock.withLock { holdsHandshakes = true } }
+
+    func answerHandshakes() {
+        let held = lock.withLock {
+            defer { heldHandshakes = [] }
+            holdsHandshakes = false
+            return heldHandshakes
+        }
+        held.forEach { $0.resume() }
+    }
+
+    func handshake() async {
+        await withCheckedContinuation { continuation in
+            let holds = lock.withLock {
+                if holdsHandshakes { heldHandshakes.append(continuation) }
+                return holdsHandshakes
+            }
+            if !holds { continuation.resume() }
+        }
+    }
 
     func list() async throws -> Set<String> {
         if lock.withLock({ failsLists }) { throw URLError(.timedOut) }
@@ -232,7 +255,8 @@ final class WalkLANClient: RobotAPIClient, MovePlaybackClient, RobotAppsClient, 
     }
 
     func handshake() async throws -> RobotConnection.Handshake {
-        try await .init(
+        await daemon.handshake()
+        return try await .init(
             identity: .init(hardwareID: daemon.name, name: daemon.name, daemonVersion: daemon.version),
             status: daemonStatus()
         )

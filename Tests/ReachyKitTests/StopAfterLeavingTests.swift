@@ -66,6 +66,46 @@ extension AnotherRobotWalkTests {
         await run.finish()
     }
 
+    @Test("a play that never reached the robot does not end the dance of another phone")
+    func neverSent() async throws {
+        let run = try await stopBeforeThePlayAnswers()
+        await run.apply("change to the office robot")
+        let phone = Task { _ = try? await run.kitchen.ask(.sleep) }
+        await run.settle()
+        await run.apply("kitchen takes: sleep")
+
+        run.kitchen.timeOutPlay(.cannotConnectToHost)
+        await run.settle()
+
+        #expect(run.kitchen.state.motions == [.sleep])
+        await run.finish()
+        await phone.value
+    }
+
+    @Test("a handshake with the next robot does not keep a stopped dance alive")
+    func nextRobotAnswersLate() async throws {
+        let run = try await stopBeforeThePlayAnswers()
+        run.session.disconnect()
+        run.kitchen.holdNextList()
+        run.kitchen.timeOutPlay()
+        await run.settle()
+        run.kitchen.startLateDance()
+        run.office.holdHandshakes()
+        let next = Task { await run.session.connect(to: .init(host: "127.0.0.2")) }
+        await run.settle()
+        #expect(run.session.phase == .connecting(.handshaking))
+        await run.apply("kitchen takes: list")
+        #expect(run.kitchen.state.motions == [.dance])
+
+        run.office.answerHandshakes()
+        #expect(await next.value)
+        await run.settle()
+
+        #expect(run.kitchen.state.motions.isEmpty)
+        #expect(run.office.state.commands.isEmpty)
+        await run.finish()
+    }
+
     @Test("a Stop from before a disconnect does not end the sleep that came after it")
     func stopThenReturn() async throws {
         let run = try await stopBeforeThePlayAnswers()
