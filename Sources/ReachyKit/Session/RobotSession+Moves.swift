@@ -89,6 +89,7 @@ extension RobotSession {
         let uuid: String
         do {
             uuid = try await client.playMove(dataset: dataset, move: move)
+            start.uuid = uuid
         } catch {
             guard connectionAttemptID == attemptID else { throw CancellationError() }
             if let walk {
@@ -220,9 +221,40 @@ extension RobotSession {
         defer { resumeMoveWaiters() }
         movePollTask?.cancel()
         movePollTask = nil
+        let attemptID = connectionAttemptID
         let startFailures = await endStart(of: playback, client: client)
+        guard connectionAttemptID == attemptID else { return startFailures }
+        var result = await stopBothTasks(of: playback, client: client)
+        result.failures += startFailures
+        guard moveActivity?.uuid == playback.uuid else { return result.failures.sorted() }
+        // A cancelled stop learned nothing, so it may conclude nothing: the dance is
+        // most likely still running, and both a cleared phase and a parking `goto`
+        // would be claims about a robot nobody asked. It is the one path back to
+        // `.playing`, and the monitor has to be restarted with it — this method
+        // cancelled `movePollTask` on its way in, so a phase restored without one is
+        // a Stop button that nothing will ever take off the screen.
+        if result.moveWasCancelled {
+            moveActivity = .playing(playback)
+            startMonitoring(.playing(playback), client: client)
+            return result.failures.sorted()
+        }
+        moveActivity = nil
+        playbacks.clear()
+        // A move that refused to stop is still running, and the daemon would run
+        // the parking beside it — two motions fighting over the head, under a
+        // phase on screen that claims the robot left the dance.
+        let stopped = !result.failures.contains { $0.hasPrefix("Move:") }
+        // A power change that began during the Stop parks the robot itself.
+        guard parking, stopped, isAwake, powerTransition == nil else { return result.failures.sorted() }
+        let parkingErrors = await recentre(client: client)
+        return (result.failures + parkingErrors).sorted()
+    }
 
-        var result = await withTaskGroup(
+    /// The motion and the sound at the same time, and what refused.
+    private func stopBothTasks(
+        of playback: MovePlayback, client: any MovePlaybackClient
+    ) async -> (failures: [String], moveWasCancelled: Bool) {
+        await withTaskGroup(
             of: (failure: String?, moveWasCancelled: Bool).self,
             returning: (failures: [String], moveWasCancelled: Bool).self
         ) { group in
@@ -266,30 +298,6 @@ extension RobotSession {
             }
             return (failures, moveWasCancelled)
         }
-
-        result.failures += startFailures
-        guard moveActivity?.uuid == playback.uuid else { return result.failures.sorted() }
-        // A cancelled stop learned nothing, so it may conclude nothing: the dance is
-        // most likely still running, and both a cleared phase and a parking `goto`
-        // would be claims about a robot nobody asked. It is the one path back to
-        // `.playing`, and the monitor has to be restarted with it — this method
-        // cancelled `movePollTask` on its way in, so a phase restored without one is
-        // a Stop button that nothing will ever take off the screen.
-        if result.moveWasCancelled {
-            moveActivity = .playing(playback)
-            startMonitoring(.playing(playback), client: client)
-            return result.failures.sorted()
-        }
-        moveActivity = nil
-        playbacks.clear()
-        // A move that refused to stop is still running, and the daemon would run
-        // the parking beside it — two motions fighting over the head, under a
-        // phase on screen that claims the robot left the dance.
-        let stopped = !result.failures.contains { $0.hasPrefix("Move:") }
-        // A power change that began during the Stop parks the robot itself.
-        guard parking, stopped, isAwake, powerTransition == nil else { return result.failures.sorted() }
-        let parkingErrors = await recentre(client: client)
-        return (result.failures + parkingErrors).sorted()
     }
 
     /// Walks the robot back to its zero pose and follows that task to its end.

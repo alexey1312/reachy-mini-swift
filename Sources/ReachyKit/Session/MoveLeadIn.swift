@@ -142,8 +142,18 @@ extension RobotSession {
     func endStart(of playback: MovePlayback, client: any MovePlaybackClient) async -> [String] {
         guard playback.uuid == leadInUUID else { return [] }
         let start = moveStart
+        let attemptID = connectionAttemptID
         try? await client.stopMove(uuid: playback.uuid)
         await start?.waitForEnd()
+        guard connectionAttemptID == attemptID else {
+            // The person can be back on this robot with a sleep or a new dance, so only
+            // the move of this start is stopped, and not each move that the robot runs.
+            if let uuid = start?.uuid {
+                try? await client.stopMove(uuid: uuid)
+                try? await client.stopSound()
+            }
+            return []
+        }
         do {
             _ = try await client.stopRunningMoves()
             return []
@@ -159,6 +169,8 @@ extension RobotSession {
 /// once, but the robot still answers the play later, and starts the dance then.
 @MainActor
 final class MoveStart {
+    /// The move, once the robot has answered the play.
+    var uuid: String?
     private var isOver = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
 

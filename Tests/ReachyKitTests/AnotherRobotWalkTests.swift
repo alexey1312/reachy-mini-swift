@@ -178,6 +178,27 @@ struct AnotherRobotWalkTests {
         await run.finish()
     }
 
+    @Test("a Stop from before a disconnect does not end the sleep that came after it")
+    func stopThenReturn() async throws {
+        let run = try await Run()
+        for move in ["tap: dance", "kitchen takes: walk", "kitchen ends: walk", "tap: stop"] {
+            await run.apply(move)
+        }
+        run.session.disconnect()
+        #expect(await run.session.connect(to: .init(host: "127.0.0.1")))
+        for move in ["tap: go to sleep", "kitchen takes: list", "kitchen takes: sleep"] {
+            await run.apply(move)
+        }
+        #expect(run.kitchen.state.motions == [.sleep])
+
+        // The robot sleeps, so it refuses the old play.
+        await run.apply("kitchen takes: play")
+
+        #expect(run.kitchen.state.motions == [.sleep])
+        #expect(run.session.powerTransition == .goingToSleep)
+        await run.finish()
+    }
+
     /// The daemon can have no walk to the first frame, and the play is then the first request.
     @Test("a play that answers late is not shown on the next robot")
     func latePlay() async throws {

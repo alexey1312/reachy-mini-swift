@@ -44,6 +44,8 @@ the fork is not ours to change, so that is the way back when upstream fixes it.
   - **The old file is opened for writing first, and that open changes nothing.**
     A rename needs the folder's permission and never the file's,
     so without the question an upload replaced a read-only file that the robot used to protect.
+    Only a refused permission ends the upload:
+    Linux also refuses to open a program that runs, and the rename replaces that one safely.
   - The temporary name is cut by bytes, because Linux takes 255 bytes and one letter can be several.
     The owner becomes the user who signed in.
   - A folder that takes no new file leaves one way in, and `write` then writes over the file itself.

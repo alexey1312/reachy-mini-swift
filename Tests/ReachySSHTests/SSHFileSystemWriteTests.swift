@@ -132,6 +132,18 @@
             }
         }
 
+        @Test("a pipe is refused at once and stays")
+        func refusesAPipe() async throws {
+            try await withFolder { files, folder in
+                let url = folder.appending(path: "pipe")
+                let result = mkfifo(url.path, 0o644)
+                #expect(result == 0)
+                await #expect(throws: ReachySSHError.self) { try await files.write(Data("new".utf8), to: url.path) }
+                let left = try names(in: folder)
+                #expect(left == ["pipe"])
+            }
+        }
+
         @Test("a file that the user may not write is refused and stays")
         func refusesAReadOnlyFile() async throws {
             try await withFolder { files, folder in

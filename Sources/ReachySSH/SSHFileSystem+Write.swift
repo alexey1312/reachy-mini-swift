@@ -21,14 +21,19 @@
             let target = await (try? sftp.getRealPath(atPath: path)) ?? path
             let existing = try? await sftp.getAttributes(at: target)
             let mode = existing?.permissions
-            if let mode, RemoteFile.kind(mode: mode, longname: "") == .directory {
-                throw ReachySSHError.transport("\(target) is a folder")
+            // A pipe or a device is no file to replace, and an open of a pipe can wait for ever.
+            if let mode, RemoteFile.kind(mode: mode, longname: "-") != .file {
+                throw ReachySSHError.transport("\(target) is not a file")
             }
             if existing != nil {
                 // A rename asks for the folder's permission and never for the file's, so a
                 // read-only file would be replaced. This open changes nothing and asks.
-                try await perform {
-                    try await sftp.withFile(filePath: target, flags: [.write]) { _ in }
+                do {
+                    try await perform {
+                        try await sftp.withFile(filePath: target, flags: [.write]) { _ in }
+                    }
+                } catch ReachySSHError.transport {
+                    // Linux refuses to open a program that runs, and a rename replaces it all the same.
                 }
             }
             let names = TemporaryNames(for: target)
