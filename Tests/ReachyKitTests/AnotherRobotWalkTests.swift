@@ -16,6 +16,8 @@ struct AnotherRobotWalkTests {
         var transition: String
         var isStartingMove: Bool
         var taps: Int
+        /// The kitchen's dance was stopped, and nobody asked for another.
+        var stopped: Bool
     }
 
     @MainActor
@@ -24,21 +26,25 @@ struct AnotherRobotWalkTests {
         let office = WalkDaemon(refusesSecondMotion: true, answersSleepAtItsEnd: false, name: "office", appRuns: true)
         let session: RobotSession
         private var tasks: [Task<Void, Never>] = []
-        private var isOnOffice = false, actedOnOffice = false, taps = 0
+        private var isOnOffice = false, actedOnOffice = false, taps = 0, stopped = false
 
-        init() async throws {
+        init(hasLeadIn: Bool = true) async throws {
             var configuration = RobotSession.Configuration()
-            configuration.pollInterval = .milliseconds(3)
-            configuration.movePollInterval = .milliseconds(1)
+            configuration.pollInterval = .milliseconds(10)
+            configuration.movePollInterval = .milliseconds(5)
             configuration.leadInDuration = 0
             configuration.moveCompletionTimeout = .seconds(60)
-            configuration.appStopPollInterval = .milliseconds(1)
+            configuration.appStopPollInterval = .milliseconds(5)
             configuration.idleResetTimeout = .milliseconds(5)
-            let clients = ["127.0.0.1": WalkLANClient(daemon: kitchen), "127.0.0.2": WalkLANClient(daemon: office)]
+            let clients = [
+                "127.0.0.1": WalkLANClient(daemon: kitchen, hasLeadIn: hasLeadIn),
+                "127.0.0.2": WalkLANClient(daemon: office, hasLeadIn: hasLeadIn),
+            ]
             let defaults = try #require(UserDefaults(suiteName: "AnotherRobotWalk"))
             session = RobotSession(
                 configuration: configuration, playbacks: MovePlaybackStore(defaults: defaults)
             ) { try #require(clients[$0.host]) }
+            session.knownRobots = KnownRobotStore(defaults: defaults)
             #expect(await session.connect(to: .init(host: "127.0.0.1")))
             await settle()
         }
@@ -53,22 +59,13 @@ struct AnotherRobotWalkTests {
             return Key(
                 kitchen: kitchen.state, office: office.state, isOnOffice: isOnOffice, actedOnOffice: actedOnOffice,
                 activity: activity, transition: session.powerTransition.map { "\($0)" } ?? "none",
-                isStartingMove: session.isStartingMove, taps: taps
+                isStartingMove: session.isStartingMove, taps: taps, stopped: stopped
             )
         }
 
+        /// A walk to the first frame is read every 100 ms.
         func settle() async {
-            var last = key
-            var since = ContinuousClock.now
-            while true {
-                try? await Task.sleep(for: .milliseconds(2))
-                let next = key
-                if next != last { last = next
-                    since = .now
-                }
-                let window: Duration = session.leadInUUID == nil ? .milliseconds(30) : .milliseconds(130)
-                if ContinuousClock.now - since > window { return }
-            }
+            await settle { session.leadInUUID == nil ? 7 : 27 }
         }
 
         var moves: [String] {
@@ -76,6 +73,9 @@ struct AnotherRobotWalkTests {
             if taps < 2, session.powerTransition == nil, session.isAwake {
                 result.append("tap: go to sleep")
                 if !session.isStartingMove, session.moveActivity == nil { result.append("tap: dance") }
+            }
+            if !isOnOffice, !stopped, session.currentMove != nil, !session.isStoppingMove {
+                result.append("tap: stop")
             }
             if !isOnOffice { result.append("change to the office robot") }
             for (name, daemon) in [("kitchen", kitchen), ("office", office)] {
@@ -100,7 +100,11 @@ struct AnotherRobotWalkTests {
             case "tap: dance":
                 taps += 1
                 actedOnOffice = isOnOffice
+                stopped = stopped && isOnOffice
                 tasks.append(Task { try? await session.playMove(dataset: "library", move: "wave") })
+            case "tap: stop":
+                stopped = true
+                tasks.append(Task { _ = await session.stopMove() })
             case "change to the office robot":
                 isOnOffice = true
                 session.disconnect()
@@ -151,7 +155,43 @@ struct AnotherRobotWalkTests {
         ("a new robot is free for a dance", {
             !$0.isOnOffice || $0.actedOnOffice || (!$0.isStartingMove && $0.transition == "none")
         }),
+        ("a stopped dance does not play on", {
+            // A read that waits is the Stop itself, on its way.
+            !$0.stopped || !$0.kitchen.motions.contains(.dance) || $0.kitchen.waiting.contains(.list)
+        }),
     ]
+
+    @Test("a dance stopped before its play answers is stopped on the robot that the person left")
+    func stopThenLeave() async throws {
+        let run = try await Run()
+        for move in ["tap: dance", "kitchen takes: walk", "kitchen ends: walk", "tap: stop"] {
+            await run.apply(move)
+        }
+        #expect(run.kitchen.state.waiting == [.play])
+
+        await run.apply("change to the office robot")
+        await run.apply("kitchen takes: play")
+
+        #expect(run.kitchen.state.danced)
+        #expect(run.kitchen.state.motions.isEmpty)
+        #expect(run.office.state.commands.isEmpty)
+        await run.finish()
+    }
+
+    /// The daemon can have no walk to the first frame, and the play is then the first request.
+    @Test("a play that answers late is not shown on the next robot")
+    func latePlay() async throws {
+        let run = try await Run(hasLeadIn: false)
+        await run.apply("tap: dance")
+        #expect(run.kitchen.state.waiting == [.play])
+
+        await run.apply("change to the office robot")
+        await run.apply("kitchen takes: play")
+
+        #expect(run.session.moveActivity == nil)
+        #expect(!run.session.isStartingMove)
+        await run.finish()
+    }
 
     /// Wake-up and power off are not in the walk. These two hold the same rules for them.
     @Test("a power off for the kitchen stops nothing in the office")

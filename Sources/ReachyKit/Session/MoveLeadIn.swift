@@ -119,11 +119,7 @@ extension RobotSession {
         }
         leadInUUID = nil
         isStartingMove = false
-        let waiters = startWaiters
-        startWaiters = []
-        for waiter in waiters {
-            waiter.resume()
-        }
+        moveStart = nil
         resumeMoveWaiters()
     }
 
@@ -139,20 +135,44 @@ extension RobotSession {
     /// Ends a start that Stop met before the move had an uuid of its own.
     ///
     /// The play may be on its way already, and a move that starts after its Stop has
-    /// nobody left to end it. So the walk is stopped, `playMove` is let run out, and
+    /// nobody left to end it, also when the person has left this robot by then.
+    /// So the walk is stopped, `playMove` is let run out, and
     /// whatever the robot then holds is stopped too. Answers with what refused, and does
     /// nothing for a playback that is a move already.
     func endStart(of playback: MovePlayback, client: any MovePlaybackClient) async -> [String] {
         guard playback.uuid == leadInUUID else { return [] }
+        let start = moveStart
         try? await client.stopMove(uuid: playback.uuid)
-        if isStartingMove {
-            await withCheckedContinuation { startWaiters.append($0) }
-        }
+        await start?.waitForEnd()
         do {
             _ = try await client.stopRunningMoves()
             return []
         } catch {
             return Self.message(for: error).map { ["Move: \($0)"] } ?? []
+        }
+    }
+}
+
+/// One call of `playMove`, for a Stop that must see it out.
+///
+/// It belongs to the call and not to the connection. A disconnect frees the controls at
+/// once, but the robot still answers the play later, and starts the dance then.
+@MainActor
+final class MoveStart {
+    private var isOver = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func waitForEnd() async {
+        guard !isOver else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func end() {
+        isOver = true
+        let waiting = waiters
+        waiters = []
+        for waiter in waiting {
+            waiter.resume()
         }
     }
 }

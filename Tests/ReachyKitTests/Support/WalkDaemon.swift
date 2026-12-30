@@ -215,8 +215,12 @@ final class WalkDaemon: @unchecked Sendable {
 /// The LAN's half, written by hand from `RobotConnection+Moves` and `+Power`.
 final class WalkLANClient: RobotAPIClient, MovePlaybackClient, RobotAppsClient, @unchecked Sendable {
     let daemon: WalkDaemon
+    let hasLeadIn: Bool
 
-    init(daemon: WalkDaemon) { self.daemon = daemon }
+    init(daemon: WalkDaemon, hasLeadIn: Bool = true) {
+        self.daemon = daemon
+        self.hasLeadIn = hasLeadIn
+    }
 
     func handshake() async throws -> RobotConnection.Handshake {
         try await .init(
@@ -237,7 +241,7 @@ final class WalkLANClient: RobotAPIClient, MovePlaybackClient, RobotAppsClient, 
     func gotoStart(dataset _: String, move _: String, duration _: Double) async throws -> String? {
         // The daemon answers 200 to a refused `goto`, and `waitForLeadIn` then throws `moveBusy`.
         // The walk uses a duration of zero, where that check cannot run, so the refusal comes from here.
-        try await daemon.ask(.walk)
+        hasLeadIn ? try await daemon.ask(.walk) : nil
     }
 
     func playMove(dataset _: String, move _: String) async throws -> String { try await daemon.ask(.play) }

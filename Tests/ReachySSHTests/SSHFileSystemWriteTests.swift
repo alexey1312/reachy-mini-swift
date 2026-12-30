@@ -132,6 +132,30 @@
             }
         }
 
+        @Test("a file that the user may not write is refused and stays")
+        func refusesAReadOnlyFile() async throws {
+            try await withFolder { files, folder in
+                let url = folder.appending(path: "config.txt")
+                try Data("old".utf8).write(to: url)
+                try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+                await #expect(throws: ReachySSHError.notPermitted("Permission denied")) {
+                    try await files.write(Data("new".utf8), to: url.path)
+                }
+                #expect(try String(contentsOf: url, encoding: .utf8) == "old")
+                #expect(try names(in: folder) == ["config.txt"])
+            }
+        }
+
+        /// macOS counts letters and Linux counts bytes, so the server here cannot refuse it.
+        @Test("a temporary name fits a Linux folder", arguments: ["a", "写", "👩‍👩‍👧"])
+        func fitsTheNameLimit(letter: String) {
+            let name = String(repeating: letter, count: 255 / letter.utf8.count)
+            let names = SSHFileSystem.TemporaryNames(for: "/home/pollen/\(name)")
+            for path in [names.upload, names.old] {
+                #expect((path as NSString).lastPathComponent.utf8.count <= 255)
+            }
+        }
+
         @Test("an upload that breaks off leaves the old file whole")
         func keepsTheOldFile() async throws {
             try await withFolder { files, folder in

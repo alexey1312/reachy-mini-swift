@@ -24,6 +24,13 @@
             if let mode, RemoteFile.kind(mode: mode, longname: "") == .directory {
                 throw ReachySSHError.transport("\(target) is a folder")
             }
+            if existing != nil {
+                // A rename asks for the folder's permission and never for the file's, so a
+                // read-only file would be replaced. This open changes nothing and asks.
+                try await perform {
+                    try await sftp.withFile(filePath: target, flags: [.write]) { _ in }
+                }
+            }
             let names = TemporaryNames(for: target)
             do {
                 try await send(data, to: names.upload, mode: mode, over: sftp)
@@ -40,13 +47,17 @@
             try await moveIntoPlace(names, target: target, replaces: existing != nil, over: sftp)
         }
 
-        private struct TemporaryNames {
+        struct TemporaryNames {
             let upload: String
             let old: String
 
             init(for target: String) {
                 let folder = RemoteFile.parent(of: target) ?? "/"
-                let name = (target as NSString).lastPathComponent.prefix(100)
+                var name = (target as NSString).lastPathComponent
+                // Linux takes 255 bytes for a name, and one letter can be several.
+                while name.utf8.count > 200 {
+                    name.removeLast()
+                }
                 let tag = UUID().uuidString.prefix(8).lowercased()
                 upload = RemoteFile.joining(folder, ".\(name).\(tag).upload")
                 old = RemoteFile.joining(folder, ".\(name).\(tag).old")

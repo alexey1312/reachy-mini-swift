@@ -66,12 +66,15 @@ extension RobotSession {
         // starts on a robot whose motors are about to go off.
         guard !isStartingMove, powerTransition == nil else { throw ReachyKitError.moveBusy }
         let attemptID = connectionAttemptID
+        let start = MoveStart()
+        moveStart = start
         isStartingMove = true
         // A disconnect has settled this start already, and the next one is not ours.
         defer {
             if connectionAttemptID == attemptID {
                 settleStart()
             }
+            start.end()
         }
         // Whatever the robot is doing has to be off the daemon's task list before
         // the new move is asked for. Before 1.14.0 the daemon does not refuse a play

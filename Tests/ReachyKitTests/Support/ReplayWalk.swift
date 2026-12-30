@@ -10,6 +10,28 @@ protocol WalkRun {
     func finish() async
 }
 
+extension WalkRun {
+    /// Waits until nothing changes for a number of readings, and for the time that they take.
+    ///
+    /// The time alone is not enough. On a loaded computer it runs out between two readings,
+    /// while the code under test did not get its turn, and the walk then misses states.
+    func settle(readings: @MainActor () -> Int) async {
+        var last = key
+        var quiet = 0
+        var since = ContinuousClock.now
+        while quiet < readings() || ContinuousClock.now - since < .milliseconds(5) * readings() {
+            try? await Task.sleep(for: .milliseconds(5))
+            let next = key
+            quiet += 1
+            if next != last {
+                last = next
+                quiet = 0
+                since = .now
+            }
+        }
+    }
+}
+
 typealias WalkRule<Key> = (name: String, holds: @MainActor (Key) -> Bool)
 
 private struct ReplayNode<Key: Sendable>: Sendable {
@@ -65,8 +87,8 @@ func replayWalk<Run: WalkRun>(
     while !level.isEmpty {
         let paths = level.flatMap { node in node.moves.map { node.path + [$0] } }
         level = []
-        for first in stride(from: 0, to: paths.count, by: 40) {
-            let replays = paths[first ..< min(first + 40, paths.count)].map { path in
+        for first in stride(from: 0, to: paths.count, by: 100) {
+            let replays = paths[first ..< min(first + 100, paths.count)].map { path in
                 Task { @MainActor in try await replay(path) }
             }
             for task in replays {

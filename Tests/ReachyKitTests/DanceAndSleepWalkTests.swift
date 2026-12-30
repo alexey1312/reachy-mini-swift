@@ -39,8 +39,8 @@ struct DanceAndSleepWalkTests {
             self.transport = transport
             daemon = WalkDaemon(refusesSecondMotion: refuses, answersSleepAtItsEnd: transport == .relay)
             var configuration = RobotSession.Configuration()
-            configuration.pollInterval = .milliseconds(3)
-            configuration.movePollInterval = .milliseconds(1)
+            configuration.pollInterval = .milliseconds(10)
+            configuration.movePollInterval = .milliseconds(5)
             configuration.leadInDuration = 0
             configuration.moveCompletionTimeout = .seconds(60)
             let defaults = try #require(UserDefaults(suiteName: "DanceAndSleepWalk"))
@@ -48,6 +48,7 @@ struct DanceAndSleepWalkTests {
             session = RobotSession(
                 configuration: configuration, playbacks: MovePlaybackStore(defaults: defaults)
             ) { _ in lan }
+            session.knownRobots = KnownRobotStore(defaults: defaults)
             switch transport {
             case .lan: #expect(await session.connect(to: .init(host: "127.0.0.1")))
             case .relay:
@@ -74,18 +75,9 @@ struct DanceAndSleepWalkTests {
         }
 
         /// Waits until nothing changes. A walk to the first frame is read each 100 ms, so it needs longer.
+        /// A walk to the first frame is read every 100 ms.
         func settle() async {
-            var last = key
-            var since = ContinuousClock.now
-            while true {
-                try? await Task.sleep(for: .milliseconds(2))
-                let next = key
-                if next != last { last = next
-                    since = .now
-                }
-                let window: Duration = session.leadInUUID == nil ? .milliseconds(30) : .milliseconds(130)
-                if ContinuousClock.now - since > window { return }
-            }
+            await settle { session.leadInUUID == nil ? 7 : 27 }
         }
 
         var moves: [String] {
@@ -191,6 +183,23 @@ struct DanceAndSleepWalkTests {
         #expect(!key.daemon.dropped)
         #expect(key.daemon.slept)
         #expect(key.transition == "none")
+        await run.finish()
+    }
+
+    /// The screen disables its rows, but a play can come from a place with no rows.
+    @Test("a play during a sleep is refused and does not stop the sleep")
+    func playDuringSleep() async throws {
+        let run = try await Run(.lan, refuses: false)
+        await run.apply("tap: go to sleep")
+        await run.apply("robot takes: sleep")
+        #expect(run.key.daemon.motions == [.sleep])
+
+        await #expect(throws: ReachyKitError.moveBusy) {
+            try await run.session.playMove(dataset: "library", move: "wave")
+        }
+
+        #expect(run.key.daemon.motions == [.sleep])
+        #expect(run.key.daemon.waiting.isEmpty)
         await run.finish()
     }
 

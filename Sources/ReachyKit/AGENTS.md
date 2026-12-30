@@ -227,6 +227,8 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
   stopped the app on the second robot, saw the first one's dance on it,
   and lost its spinner to the first one's `defer`.
   `endPowerTransition(of:)` is the only way for such a function to clear `powerTransition`.
+  **A Stop goes on after the person has left the robot**, and waits for the play itself (`MoveStart`):
+  a disconnect frees the controls at once, but the first robot still answers the play and starts the dance.
 - **A power change waits for a play or a Stop of this session that is still on its way** (`releaseMove`).
   Neither has a uuid to stop yet, so a sweep sent at once found nothing,
   the dance began under the sleep, and the motors went off in the middle of it.
