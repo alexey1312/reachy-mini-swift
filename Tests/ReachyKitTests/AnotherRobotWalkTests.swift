@@ -178,6 +178,26 @@ struct AnotherRobotWalkTests {
         await run.finish()
     }
 
+    @Test("a stopped dance whose play timed out is stopped on the robot that the person left")
+    func stopThenTimeOut() async throws {
+        let run = try await Run()
+        for move in ["tap: dance", "kitchen takes: walk", "kitchen ends: walk", "tap: stop"] {
+            await run.apply(move)
+        }
+        await run.apply("change to the office robot")
+
+        run.kitchen.holdNextList()
+        run.kitchen.timeOutPlay()
+        await run.settle()
+        run.kitchen.startLateDance()
+        #expect(run.kitchen.state.motions == [.dance])
+        await run.apply("kitchen takes: list")
+
+        #expect(run.kitchen.state.motions.isEmpty)
+        #expect(run.office.state.commands.isEmpty)
+        await run.finish()
+    }
+
     @Test("a Stop from before a disconnect does not end the sleep that came after it")
     func stopThenReturn() async throws {
         let run = try await Run()

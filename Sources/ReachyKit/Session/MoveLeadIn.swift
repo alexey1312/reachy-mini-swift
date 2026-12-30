@@ -143,15 +143,11 @@ extension RobotSession {
         guard playback.uuid == leadInUUID else { return [] }
         let start = moveStart
         let attemptID = connectionAttemptID
+        let robot = connectedIdentity?.deduplicationKey
         try? await client.stopMove(uuid: playback.uuid)
         await start?.waitForEnd()
         guard connectionAttemptID == attemptID else {
-            // The person can be back on this robot with a sleep or a new dance, so only
-            // the move of this start is stopped, and not each move that the robot runs.
-            if let uuid = start?.uuid {
-                try? await client.stopMove(uuid: uuid)
-                try? await client.stopSound()
-            }
+            await endAbandoned(start, on: robot, client: client)
             return []
         }
         do {
@@ -159,6 +155,21 @@ extension RobotSession {
             return []
         } catch {
             return Self.message(for: error).map { ["Move: \($0)"] } ?? []
+        }
+    }
+
+    /// The rest of a Stop whose person left the robot meanwhile.
+    ///
+    /// Back on the same robot, the person can have a sleep or a new dance there. So only
+    /// the move of this start is stopped, and the sound only with it: the robot has one
+    /// player. On a robot that was left for good, each move is one that the Stop meant.
+    private func endAbandoned(_ start: MoveStart?, on robot: String?, client: any MovePlaybackClient) async {
+        if connectedIdentity?.deduplicationKey != robot {
+            if await (try? client.stopRunningMoves()) == true {
+                try? await client.stopSound()
+            }
+        } else if let uuid = start?.uuid, await (try? client.stopMove(uuid: uuid)) != nil {
+            try? await client.stopSound()
         }
     }
 }
