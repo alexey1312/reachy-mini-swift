@@ -88,8 +88,7 @@ extension RobotSession {
         try checkStart(attemptID)
         let uuid: String
         do {
-            uuid = try await client.playMove(dataset: dataset, move: move)
-            start.uuid = uuid
+            uuid = try await start.record { try await client.playMove(dataset: dataset, move: move) }
         } catch {
             guard connectionAttemptID == attemptID else { throw CancellationError() }
             if let walk {

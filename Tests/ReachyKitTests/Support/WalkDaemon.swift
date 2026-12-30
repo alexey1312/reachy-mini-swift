@@ -48,6 +48,8 @@ final class WalkDaemon: @unchecked Sendable {
     private var sleepAnswer: Answer?
     private var lastID = 0
     private var holdsNextList = false
+    private var failsLists = false
+    private var losesStopReplies = false
     /// Dances that began after their play timed out.
     private var lateDances: Set<String> = []
 
@@ -117,7 +119,7 @@ final class WalkDaemon: @unchecked Sendable {
             current.commands.insert("stop")
             guard let index = running.firstIndex(where: { uuid == nil || $0.uuid == uuid }) else { return false }
             running.remove(at: index)
-            return true
+            return !losesStopReplies
         }
     }
 
@@ -133,7 +135,14 @@ final class WalkDaemon: @unchecked Sendable {
     /// The next read of the running moves waits, as on a network that is slow.
     func holdNextList() { lock.withLock { holdsNextList = true } }
 
+    /// A weak network: each read of the running moves fails.
+    func failLists() { lock.withLock { failsLists = true } }
+
+    /// A weak network: a stop does its work, and its reply does not arrive.
+    func loseStopReplies() { lock.withLock { losesStopReplies = true } }
+
     func list() async throws -> Set<String> {
+        if lock.withLock({ failsLists }) { throw URLError(.timedOut) }
         let holds = lock.withLock {
             defer { holdsNextList = false }
             return holdsNextList

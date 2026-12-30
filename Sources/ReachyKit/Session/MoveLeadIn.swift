@@ -143,7 +143,7 @@ extension RobotSession {
         guard playback.uuid == leadInUUID else { return [] }
         let start = moveStart
         let attemptID = connectionAttemptID
-        let robot = connectedIdentity?.deduplicationKey
+        let robot = connectedIdentity
         try? await client.stopMove(uuid: playback.uuid)
         await start?.waitForEnd()
         guard connectionAttemptID == attemptID else {
@@ -160,16 +160,41 @@ extension RobotSession {
 
     /// The rest of a Stop whose person left the robot meanwhile.
     ///
-    /// Back on the same robot, the person can have a sleep or a new dance there. So only
-    /// the move of this start is stopped, and the sound only with it: the robot has one
-    /// player. On a robot that was left for good, each move is one that the Stop meant.
-    private func endAbandoned(_ start: MoveStart?, on robot: String?, client: any MovePlaybackClient) async {
-        if connectedIdentity?.deduplicationKey != robot {
-            if await (try? client.stopRunningMoves()) == true {
+    /// It ends the move of its own start and no other. The person can be back on this
+    /// robot with a sleep or a new dance, and another phone can have one there too.
+    private func endAbandoned(_ start: MoveStart?, on robot: RobotIdentity?, client: any MovePlaybackClient) async {
+        if let uuid = start?.uuid {
+            let hasStopped = await (try? client.stopMove(uuid: uuid)) != nil
+            // The daemon answers 500 for a move that is over, and a reply can get lost.
+            // The robot has one player, so the sound of another move has to stay.
+            let running = try? await client.runningMoveUUIDs()
+            let isAlone = running.map { $0.subtracting([uuid]).isEmpty } ?? hasStopped
+            let hasNewMove = canBeBack(on: robot) && (isStartingMove || moveActivity != nil)
+            if isAlone, !hasNewMove {
                 try? await client.stopSound()
             }
-        } else if let uuid = start?.uuid, await (try? client.stopMove(uuid: uuid)) != nil {
+        } else if start?.timedOut == true {
+            // The robot starts this move all the same, and nobody knows its uuid.
+            // The question comes after the list: what the list names is older than a
+            // command from a connection that begins later.
+            guard let running = try? await client.runningMoveUUIDs(), !running.isEmpty,
+                  !canBeBack(on: robot) else { return }
+            for uuid in running {
+                try? await client.stopMove(uuid: uuid)
+            }
             try? await client.stopSound()
+        }
+    }
+
+    /// Whether the session can be on `robot` again. Only two different hardware ids say no:
+    /// a robot can answer without its id, and a connection under way has no identity yet.
+    private func canBeBack(on robot: RobotIdentity?) -> Bool {
+        switch phase {
+        case .idle: return false
+        case .connecting: return true
+        case let .connected(identity), let .unreachable(identity):
+            guard let new = identity.hardwareID, let old = robot?.hardwareID else { return true }
+            return new == old
         }
     }
 }
@@ -181,9 +206,23 @@ extension RobotSession {
 @MainActor
 final class MoveStart {
     /// The move, once the robot has answered the play.
-    var uuid: String?
+    private(set) var uuid: String?
+    /// Nobody waited for the robot's answer, and the move can start all the same.
+    private(set) var timedOut = false
     private var isOver = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    /// Keeps what became of the play, for a Stop that has no other way to know.
+    func record(_ play: () async throws -> String) async throws -> String {
+        do {
+            let answer = try await play()
+            uuid = answer
+            return answer
+        } catch {
+            timedOut = RobotSession.isTimeout(error)
+            throw error
+        }
+    }
 
     func waitForEnd() async {
         guard !isOver else { return }
