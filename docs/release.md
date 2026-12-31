@@ -40,9 +40,11 @@ here.
    no error says why.
 
 3. **App Store Connect app record** — My Apps → New App:
-   - Name: **Hey Reachy**; if taken, fall back to “Hey Reachy — robot remote”.
-   - Subtitle: whatever `metadata/app-info/en-US.json` carries — now
+   - Name: **Hey Reachy: Robot Remote** in every language, from the first version after 0.8.4.
+     Until then the store says **Hey Reachy**, and the app on the device keeps that name.
+   - Subtitle: whatever `metadata/app-info/<locale>.json` carries — in English
      **Unofficial app for Reachy Mini**, which says so where search shows it.
+     Each translation says it too.
    - Bundle id `com.alexey1312.ReachyMini`.
    - The description must state it is an unofficial client for Reachy Mini by
      Pollen Robotics. A public TestFlight link goes through Beta App Review, so
@@ -245,14 +247,27 @@ Store Connect carried into the new version.
 
 ## The store listing
 
-The App Store copy lives in this repository, at `metadata/` — `app-info/en-US.json`
+The App Store copy lives in this repository, at `metadata/` — `app-info/<locale>.json`
 for the fields that belong to the app (name, subtitle, privacy policy URL) and
-`version/<ver>/en-US.json` for the ones that belong to a version (description,
+`version/<ver>/<locale>.json` for the ones that belong to a version (description,
 keywords, promotional text, support and marketing URLs). Edit those, then:
 
 There is one directory, named after the version being pushed, and the previous one
 is renamed rather than kept — two directories would be two answers to what the
 store says.
+
+**The page has four languages: `en-US`, `de-DE`, `fr-FR` and `es-ES`.**
+Each directory of `metadata/` has one file per language, and a push sends all of them.
+
+- A new `whatsNew` needs its translation in the three other files, or they keep the notes of the version before.
+- Do not repeat a word of the name or the subtitle in `keywords`: Apple already searches both.
+  Choose the keywords for each language, and do not translate the English list.
+- The limits are 30 characters for the name and the subtitle, 100 for the keywords,
+  170 for the promotional text and 4000 for the description.
+  `metadata validate` checks them.
+- A language with no screenshots of its own shows the English ones.
+- The name and the subtitle belong to the app and not to a version.
+  App Store Connect takes a new name only with a new version, so push `app-info/` with that version.
 
 ```bash
 mise run asc -- metadata validate --dir ./metadata
@@ -284,9 +299,11 @@ is pushed from a copy with the field dropped:
 
 ```bash
 mkdir -p /tmp/metadata-ios/version/0.3.0 /tmp/metadata-ios/app-info
-cp metadata/app-info/en-US.json /tmp/metadata-ios/app-info/
-python3 -c "import json; d=json.load(open('metadata/version/0.3.0/en-US.json')); d.pop('whatsNew'); \
-  json.dump(d, open('/tmp/metadata-ios/version/0.3.0/en-US.json','w'), indent=2, ensure_ascii=False)"
+cp metadata/app-info/*.json /tmp/metadata-ios/app-info/
+for f in metadata/version/0.3.0/*.json; do
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d.pop('whatsNew'); \
+    json.dump(d, open('/tmp/' + sys.argv[1].replace('metadata', 'metadata-ios', 1),'w'), indent=2, ensure_ascii=False)" "$f"
+done
 ```
 
 `asc validate` then reports `what's new is empty` as a warning on that platform,
