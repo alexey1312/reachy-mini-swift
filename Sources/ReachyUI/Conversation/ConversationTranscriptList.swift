@@ -15,7 +15,7 @@ struct ConversationTranscriptList: View {
     let isFrozen: Bool
 
     @State private var position = ScrollPosition(edge: .bottom)
-    @State private var isAtBottom = true
+    @State private var tail = TranscriptTail()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -38,26 +38,34 @@ struct ConversationTranscriptList: View {
         .scrollPosition($position)
         // `ScrollPosition` + geometry rather than `LogConsoleScreen`'s zero-height
         // sentinel row: that one predates the iOS 18 floor and measures *row visibility*,
-        // which fires during insertion and reports late. This yields the same answer with
-        // a tolerance, so a one-point overscroll cannot flip the state back and forth.
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.containerSize.height
-                >= geometry.contentSize.height - Metrics.bottomTolerance
-        } action: { _, atBottom in
-            isAtBottom = atBottom
-        }
-        // Follows the tail only while the reader is already at it. Somebody scrolled up
-        // to read something is somebody who must not be yanked back by the next utterance.
-        // The whole row and not its identity: a line that grows can wrap to one more line.
-        .onChange(of: entries.last) {
-            guard isAtBottom else { return }
-            withAnimation { position.scrollTo(edge: .bottom) }
+        // which fires during insertion and reports late.
+        //
+        // The geometry and not `entries` starts the scroll: here the new line is already
+        // laid out, so the end it scrolls to is the real one.
+        //
+        // `visibleRect` and not `containerSize`: the face and the bar cover both ends of the
+        // list. `containerSize` leaves both out, and `contentOffset` counts the face, so
+        // their sum is short by its height. `visibleRect` goes under both (measured on
+        // iOS 27.3), so the end is the last line plus the inset of the bar.
+        .onScrollGeometryChange(for: TranscriptTail.Reading.self) { geometry in
+            TranscriptTail.Reading(
+                offset: geometry.visibleRect.minY,
+                contentHeight: geometry.contentSize.height + geometry.contentInsets.bottom,
+                containerHeight: geometry.visibleRect.height
+            )
+        } action: { old, new in
+            guard tail.read(new, after: old) else { return }
+            scrollToEnd()
         }
         .overlay(alignment: .bottom) {
-            if !isAtBottom, !entries.isEmpty {
+            if !tail.isFollowing, !entries.isEmpty {
                 jumpToLatest
             }
         }
+    }
+
+    private func scrollToEnd() {
+        withAnimation { position.scrollTo(edge: .bottom) }
     }
 
     private var arrival: AnyTransition {
@@ -76,7 +84,8 @@ struct ConversationTranscriptList: View {
 
     private var jumpToLatest: some View {
         Button {
-            withAnimation { position.scrollTo(edge: .bottom) }
+            tail.follow()
+            scrollToEnd()
         } label: {
             Label(.reachy("Jump to latest"), systemImage: "chevron.down")
                 .font(Typography.status)
@@ -88,9 +97,6 @@ struct ConversationTranscriptList: View {
     }
 
     private enum Metrics {
-        /// Half a row of slack. Without it the button flickers on and off as the tail
-        /// settles after an insertion.
-        static let bottomTolerance: CGFloat = 24
         /// How far below its place a new row starts.
         static let arrivalOffset: CGFloat = 8
     }
