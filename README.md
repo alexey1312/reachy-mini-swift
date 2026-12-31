@@ -37,6 +37,8 @@ The app's own page — what it does, screenshots, privacy and support — is at
 **[alexey1312.github.io/reachy-mini-swift](https://alexey1312.github.io/reachy-mini-swift/)**. This README is the
 developer side of the same project.
 
+**Do you use the app?** [Rate Hey Reachy on the App Store](https://apps.apple.com/app/id6799644194?action=write-review).
+
 **Project page:** [blog.kakoulin.com/apps/reachy-mini-swift](https://blog.kakoulin.com/apps/reachy-mini-swift)
 
 ## Beside Pollen's own app
