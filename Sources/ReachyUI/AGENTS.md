@@ -2147,6 +2147,17 @@ late. The geometry reader answers the same question with a tolerance, so a one-p
 overscroll cannot flicker the Jump button. The log console is deliberately **not**
 migrated in the same change — that would move a dozen references for no behaviour.
 
+**`TranscriptTail` decides who moved the transcript, and the distance to the end does not.**
+A line that arrives puts the end further away exactly as a reader does who scrolls up.
+The first version read that distance as a decision of the reader,
+so a second line during the scroll for the first one stopped the following.
+The face above the list (#297) then stopped it completely:
+`contentOffset.y + containerSize.height` is short by the top inset, so the list was never "at the bottom".
+Measured on iOS 27.3: `containerSize` leaves out both insets, `visibleRect` goes under both,
+and the end is `contentSize.height + contentInsets.bottom`.
+`TranscriptTailWalkTests` walks the real type through each order of lines, keyboard, scroll and drag.
+It does not see SwiftUI: a change of the geometry that the view reads needs a run on a simulator.
+
 **From app 1.2.0 each opening of the feed reads the app's own record (`conversation.history`).**
 `ConversationModel.merge(history:)` joins it to the lines on screen by `TranscriptEntry.sequence`,
 the number the live frame and the recorded line share,
