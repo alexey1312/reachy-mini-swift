@@ -169,8 +169,9 @@ final class RobotCheckModel: Identifiable {
         send(.cancel)
     }
 
+    /// The faults of another robot do not belong in the report about this one.
     func noteFaults(_ faults: MotorFaults?) {
-        guard let faults else { return }
+        guard let faults, session.robotCheckConnection == connection else { return }
         send(.faultsReported(faults))
     }
 

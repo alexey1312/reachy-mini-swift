@@ -155,6 +155,8 @@ struct RobotCheckModelTests {
         #expect(try await second.runningMoveUUIDs().isEmpty)
         #expect(try await second.teleopPose() == TeleopTarget())
         #expect(model.obstacle(for: .motors) == .connectionLost)
+        model.noteFaults(MotorFaults(motorsOff: ["left_antenna"]))
+        #expect(model.plan.faults == nil)
         model.cancel()
         #expect(model.plan.screen == .report)
         #expect(model.plan.restoration == .notRestored(.connectionLost))
