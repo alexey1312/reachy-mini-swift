@@ -1,6 +1,14 @@
 {
-  "version": "0.8.5",
+  "version": "0.9.0",
   "released": "0.8.5",
   "robotSoftware": "1.16.0",
-  "notReleased": {}
+  "notReleased": {
+    "0.9.0": [
+      "web app",
+      "robot check",
+      "check your robot",
+      "MCP",
+      "Home Assistant"
+    ]
+  }
 }
