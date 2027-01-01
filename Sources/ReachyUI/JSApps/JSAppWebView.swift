@@ -58,13 +58,14 @@ struct JSAppWebView {
                 decisionHandler(.allow)
                 return
             }
-            if url.scheme == "about" || url.host == allowedHost {
+            switch JSAppHostBridge.navigation(to: url, allowedHost: allowedHost) {
+            case .load:
                 decisionHandler(.allow)
-                return
-            }
-            decisionHandler(.cancel)
-            if url.scheme == "https" || url.scheme == "http" {
+            case .openExternally:
+                decisionHandler(.cancel)
                 openExternally(url)
+            case .refuse:
+                decisionHandler(.cancel)
             }
         }
 

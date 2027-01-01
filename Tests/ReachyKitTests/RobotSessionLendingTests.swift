@@ -39,10 +39,15 @@ private final class LentClient: RobotAPIClient, @unchecked Sendable {
 @Suite("Lending the robot", .timeLimit(.minutes(1)))
 struct RobotSessionLendingTests {
     private func session() -> RobotSession {
-        RobotSession { _ in
+        let session = RobotSession { _ in
             Issue.record("a lent robot must not be dialled")
             throw ReachyKitError.notConnected
         }
+        // The shared table is the developer's own, and it can hold thousands of robots.
+        if let defaults = UserDefaults(suiteName: "RobotSessionLendingTests") {
+            session.knownRobots = KnownRobotStore(defaults: defaults)
+        }
+        return session
     }
 
     private func lent() async -> RobotSession {

@@ -102,6 +102,10 @@ struct JSAppHandoverTests {
         browserUser: String = "fan"
     ) async -> Rig {
         let session = RobotSession { _ in throw ReachyKitError.notConnected }
+        // The shared table is the developer's own, and it can hold thousands of robots.
+        if let defaults = UserDefaults(suiteName: "JSAppHandoverTests") {
+            session.knownRobots = KnownRobotStore(defaults: defaults)
+        }
         await session.connect(using: Robot())
         let account = HFAccount(store: InMemoryHFTokenStore(token: HFToken(accessToken: "hf_account", username: "fan")))
         account.restore()

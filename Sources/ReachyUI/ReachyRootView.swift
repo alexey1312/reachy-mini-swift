@@ -130,7 +130,11 @@ public struct ReachyRootView<Developer: View>: View {
     }
 
     public var body: some View {
-        Group {
+        // A container of its own, and not a `Group`. A `Group` hands the modifiers below to
+        // whichever branch is up, and on iOS 27.3 SwiftUI then kept the gate on screen after
+        // this body had already answered with the shell. No snapshot shows that, because
+        // none crosses the line: `test:smoke` does.
+        ZStack {
             if isConnectedEnough, session.offersFirstRun {
                 // In place of the shell, not over it: the robot stays asleep until the
                 // run wakes it, and only the shell carries Wake up buttons (#169).

@@ -46,6 +46,22 @@ enum JSAppHostBridge {
         isMainFrame && host == allowedHost
     }
 
+    /// What happens to a main-frame navigation. The page stays on its own origin over
+    /// `https`. Any other web address, its own over plain `http` included, goes to the
+    /// system browser, and every other scheme is refused.
+    enum Navigation: Equatable {
+        case load, openExternally, refuse
+    }
+
+    static func navigation(to url: URL, allowedHost: String?) -> Navigation {
+        switch url.scheme?.lowercased() {
+        case "about": .load
+        case "https": url.host == allowedHost ? .load : .openExternally
+        case "http": .openExternally
+        default: .refuse
+        }
+    }
+
     /// Posts a host message into the page, where the SDK's own listener reads it.
     /// `json` is an object literal produced by `JSAppHostProtocol`, which is valid
     /// JavaScript as it stands.

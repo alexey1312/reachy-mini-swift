@@ -1,5 +1,6 @@
 import Foundation
 import ReachyKit
+import ReachyTestSupport
 @testable import ReachyUI
 import Testing
 
@@ -282,7 +283,7 @@ struct JSAppVisitWalkTests {
         static let dialledUnderPage = "the robot is never dialled while a page is up"
     }
 
-    private static var rules: [StateWalker<World>.Rule] { [
+    private static var rules: [(name: String, holds: (World) -> Bool)] { [
         (Rule.late, { $0.fault != Rule.late }),
         (Rule.goneRobot, { $0.fault != Rule.goneRobot }),
         (Rule.onePage, { $0.fault != Rule.onePage }),
@@ -313,12 +314,12 @@ struct JSAppVisitWalkTests {
         }),
     ] }
 
-    private static func goals(isRelayed: Bool) -> [StateWalker<World>.Rule] {
+    private static func goals(isRelayed: Bool) -> [(name: String, isReached: (World) -> Bool)] {
         func isLive(_ world: World) -> Bool {
             if case let .open(page) = world.state.phase { page.step == .live } else { false }
         }
         func hasFailed(_ world: World, _ failure: Visit.Failure) -> Bool { world.state.phase == .failed(failure) }
-        var goals: [StateWalker<World>.Rule] = [
+        var goals: [(name: String, isReached: (World) -> Bool)] = [
             ("the app is live", isLive),
             ("the reader is asked", { $0.state.phase == .asking(running) }),
             ("an open is refused over the list", { $0.state.phase == .refused(.message("no")) }),
@@ -339,7 +340,7 @@ struct JSAppVisitWalkTests {
 
     @Test("no order of events breaks a rule", arguments: [true, false])
     func everyOrder(isRelayed: Bool) {
-        let walker = StateWalker(
+        let walker = Walker(
             moves: Self.moves(isRelayed: isRelayed),
             rules: Self.rules,
             goals: Self.goals(isRelayed: isRelayed)
@@ -347,7 +348,7 @@ struct JSAppVisitWalkTests {
 
         let report = walker.walk(from: World())
 
-        #expect(report.brokenRule == nil, "\(report.trace.joined(separator: " → "))")
+        #expect(report.rule == nil, "\(report.trace.joined(separator: " → "))")
         #expect(report.isComplete)
         #expect(report.missedGoals == [])
         // A walk of a few nodes would mean that the moves stopped reaching the reducer.

@@ -80,4 +80,27 @@ struct JSAppHostBridgeTests {
         #expect(!JSAppHostBridge.admits(isMainFrame: true, host: "example.com", allowedHost: host))
         #expect(!JSAppHostBridge.admits(isMainFrame: true, host: host, allowedHost: nil))
     }
+
+    @Test("the page stays on its own origin over https, and every other address leaves the app", arguments: [
+        ("https://someone-arcade.static.hf.space/play", JSAppHostBridge.Navigation.load),
+        ("about:blank", .load),
+        ("http://someone-arcade.static.hf.space/play", .openExternally),
+        ("https://huggingface.co/login", .openExternally),
+        ("http://example.com", .openExternally),
+        ("file:///etc/hosts", .refuse),
+        ("tel:112", .refuse),
+        ("javascript:alert(1)", .refuse),
+    ])
+    func navigation(address: String, expected: JSAppHostBridge.Navigation) throws {
+        let url = try #require(URL(string: address))
+
+        #expect(JSAppHostBridge.navigation(to: url, allowedHost: "someone-arcade.static.hf.space") == expected)
+    }
+
+    @Test("an app with no Space host loads nothing")
+    func navigationWithNoHost() throws {
+        let url = try #require(URL(string: "https://example.com"))
+
+        #expect(JSAppHostBridge.navigation(to: url, allowedHost: nil) == .openExternally)
+    }
 }
