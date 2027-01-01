@@ -55,6 +55,11 @@ here.
      Pollen's sticker Space, whose AI providers handle them,
      and the Space keeps every image and its prompt in a public dataset.
      Purpose: App Functionality. Not linked to the user. Not used for tracking.
+     From 0.9.0, which ships web apps, two more answers:
+     **Contact Info → Name** and **Identifiers → User ID**.
+     A web app is a third party's page, and it receives the reader's Hugging Face user name and profile.
+     Apple counts data that goes out through a web view, unless the web view is for the open web.
+     Purpose: App Functionality. Linked to the user. Not used for tracking.
      Nothing else is collected: the app talks to the robot on the local network
      and to Hugging Face with the user's own OAuth session, and nothing is sent
      to the developer.
