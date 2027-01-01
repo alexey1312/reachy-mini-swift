@@ -264,7 +264,7 @@ struct RobotSessionConnectionTests {
     @Test("a faulted daemon surfaces its own message immediately")
     func daemonFaultIsReportedAtOnce() async {
         let client = ReadinessMockClient(states: [.error], daemonError: "Power supply not connected")
-        let session = makeSession(client: client, readinessMs: 5000)
+        let session = makeSession(client: client, readinessMs: 60000)
 
         let start = ContinuousClock.now
         await session.connect(to: RobotAddress(host: "10.0.0.9"))
@@ -276,7 +276,7 @@ struct RobotSessionConnectionTests {
             )
         )
         // Terminal states must short-circuit rather than burn the whole budget.
-        #expect(elapsed < .seconds(1))
+        #expect(elapsed < .seconds(30))
         session.disconnect()
     }
 

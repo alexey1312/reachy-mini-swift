@@ -17,7 +17,9 @@ struct RobotCheckModelTests {
         let session: RobotSession
         let reader: FirstRunStateReader
 
-        init(tick: Duration = .milliseconds(1), awake: Bool = true) async throws {
+        /// The simulator moves by one tick for each time it wakes. A tick of 1 ms wakes late on a
+        /// busy machine, and a walk then takes several times its duration.
+        init(tick: Duration = .milliseconds(20), awake: Bool = true) async throws {
             var configuration = RobotSession.Configuration()
             configuration.movePollInterval = .milliseconds(5)
             configuration.pollInterval = .milliseconds(20)
@@ -36,7 +38,7 @@ struct RobotCheckModelTests {
             let reader = reader
             return RobotCheckModel(
                 session: session,
-                readPose: readPose ?? { try await reader.next() },
+                readPose: readPose ?? { try await reader.next(within: .seconds(30)) },
                 settleTime: .milliseconds(50),
                 pollInterval: .milliseconds(5)
             )
@@ -85,7 +87,7 @@ struct RobotCheckModelTests {
         let robot = try await Robot()
         let reader = robot.reader
         let model = robot.model {
-            let frame = try await reader.next()
+            let frame = try await reader.next(within: .seconds(30))
             var joints = frame?.headJoints ?? []
             if joints.count == 7 { joints[RobotMotor.neck2.rawValue] = -0.62 }
             return RobotStateFrame(headJoints: joints, antennas: frame?.antennas)
@@ -147,7 +149,7 @@ struct RobotCheckModelTests {
         model.move()
         while robot.session.teleopMayDrive { await Task.yield() }
         robot.session.disconnect()
-        let second = try #require(SimulatedRobotClient(name: "Second", tick: .milliseconds(1)))
+        let second = try #require(SimulatedRobotClient(name: "Second"))
         defer { second.shutDown() }
         try await second.setMotorMode(.enabled)
         #expect(await robot.session.connect(simulating: second))

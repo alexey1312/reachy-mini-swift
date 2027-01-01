@@ -10,7 +10,7 @@ import Testing
 @Suite("Robot check motions", .serialized)
 struct RobotCheckMotionTests {
     private static func session(
-        tick: Duration = .milliseconds(1)
+        tick: Duration = .milliseconds(20)
     ) async throws -> (RobotSession, SimulatedRobotClient) {
         var configuration = RobotSession.Configuration()
         configuration.movePollInterval = .milliseconds(5)
