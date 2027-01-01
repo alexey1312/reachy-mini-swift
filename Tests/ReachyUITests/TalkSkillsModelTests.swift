@@ -224,6 +224,8 @@ struct TalkSkillsModelTests {
         let own = ConversationTool(id: "camera", kind: .external, source: "External", summary: "Mine")
         #expect(SkillCaption.words(for: own).detail == "Mine")
         #expect(SkillCaption.words(for: ConversationTool(id: "dance")).detail == nil)
+        let light = ConversationTool(id: "home__HassTurnOn", kind: .source, source: "home")
+        #expect(SkillCaption.words(for: light).title == "Turn on")
         #expect(SkillCaption.title(ofMissing: "old_space__get_time") == "Get time")
     }
 

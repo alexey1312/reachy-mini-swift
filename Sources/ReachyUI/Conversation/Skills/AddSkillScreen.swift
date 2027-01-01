@@ -9,6 +9,7 @@ struct AddSkillScreen: View {
     let skills: TalkSkillsModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.reachyPreviewMode) private var isPreview
     @State private var model: AddSkillModel
     @FocusState private var focus: Field?
 
@@ -55,7 +56,11 @@ struct AddSkillScreen: View {
                 model.hasLeftField = true
             }
         }
-        .onDisappear { model.forget() }
+        .onDisappear {
+            // A snapshot takes the view down and up again before the picture.
+            guard !isPreview else { return }
+            model.forget()
+        }
     }
 
     private var kindSection: some View {

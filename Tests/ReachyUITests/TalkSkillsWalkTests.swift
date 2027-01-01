@@ -267,14 +267,17 @@ struct TalkSkillsWalkTests {
         ("a switch on in both personalities", { $0.robot.enabled.values.allSatisfy { $0.contains("dance") } }),
         ("the hub's tool is on", { $0.robot.enabled["a"]?.contains(hubTool) == true }),
         ("a switch waits for a save", { !$0.skills.waiting.isEmpty && $0.skills.writing != nil }),
+    ] }
+
+    private static var failureGoals: [(name: String, isReached: (World) -> Bool)] { [
         ("a lost answer, then rest", { $0.didLose && $0.isQuiet }),
         ("a failure shows", { $0.skills.problem != nil }),
     ] }
 
-    @Test("each order of taps and answers", arguments: [(false, 3), (true, 2)])
-    func walk(hasHub: Bool, taps: Int) {
+    @Test("each order of taps and answers", arguments: [(false, 3, 0), (true, 2, 1)])
+    func walk(hasHub: Bool, taps: Int, failures: Int) {
         // The first reading is over: the walk is about what comes after it.
-        var start = World(robot: Robot(hasHub: hasHub), taps: taps)
+        var start = World(robot: Robot(hasHub: hasHub), taps: taps, failures: failures)
         start.send(.load)
         for effect in start.onTheWay {
             start.handle(effect)
@@ -283,8 +286,13 @@ struct TalkSkillsWalkTests {
             start.answers.remove(answer)
             start.send(answer.event)
         }
-        let report = Walker(moves: Self.moves, rules: Self.rules, goals: hasHub ? [] : Self.goals, limit: 600_000)
-            .walk(from: start)
+        let report = Walker(
+            moves: Self.moves,
+            rules: Self.rules,
+            goals: failures == 0 ? Self.goals : Self.failureGoals,
+            limit: 600_000
+        )
+        .walk(from: start)
 
         #expect(report.rule == nil, "\(report.trace.joined(separator: "\n"))")
         #expect(report.isComplete)

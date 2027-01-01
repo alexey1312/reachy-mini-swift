@@ -15,6 +15,8 @@ struct TalkSkillsScreen: View {
     @Environment(\.reachyPreviewMode) private var isPreview
     @State private var model: TalkSkillsModel
     @State private var isConfirmingReset = false
+    @State private var removing: ConversationToolSources.Source?
+    @State private var refreshing: String?
 
     init(
         app: RobotApp,
@@ -45,6 +47,14 @@ struct TalkSkillsScreen: View {
         }
         .formStyle(.grouped)
         .navigationTitle(.reachy("Skills"))
+        .modifier(SkillSourceActions(
+            app: app,
+            session: session,
+            model: model,
+            removing: $removing,
+            refreshing: $refreshing,
+            remove: { perform(.remove(name: $0)) }
+        ))
         .task(id: LoadKey(robot: session.connectedRobotID, personality: announcedPersonality)) {
             guard !isPreview else { return }
             await model.load(app: app, session: session)
@@ -92,9 +102,14 @@ struct TalkSkillsScreen: View {
             }
         }
         if state.access != nil || state.sources != nil {
-            SkillSourcesSection(app: app, session: session, model: model, reload: reload, remove: { name in
-                perform(.remove(name: name))
-            })
+            SkillSourcesSection(
+                app: app,
+                session: session,
+                model: model,
+                reload: reload,
+                removing: $removing,
+                refreshing: $refreshing
+            )
         }
         if state.access?.isCustomized == true {
             resetSection

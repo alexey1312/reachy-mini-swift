@@ -61,7 +61,8 @@ extension PreviewScene {
                     session: skillsSession,
                     model: TalkSkillsModel(state: state),
                     reload: {},
-                    remove: { _ in }
+                    removing: .constant(nil),
+                    refreshing: .constant(nil)
                 )
             }
             .formStyle(.grouped)

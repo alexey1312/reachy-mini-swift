@@ -121,11 +121,9 @@ struct SkillSourcesSection: View {
     let session: RobotSession
     let model: TalkSkillsModel
     let reload: () -> Void
-    let remove: (String) -> Void
-
-    @State private var removing: ConversationToolSources.Source?
+    @Binding var removing: ConversationToolSources.Source?
     /// The server whose address the reader writes again.
-    @State private var refreshing: String?
+    @Binding var refreshing: String?
 
     private var state: TalkSkills {
         model.state
@@ -158,19 +156,6 @@ struct SkillSourcesSection: View {
             Text(.reachy("Sources"))
         } footer: {
             Text(.reachy("The robot keeps the sources, and every personality can use them."))
-        }
-        .navigationDestination(item: $refreshing) { name in
-            AddSkillScreen(app: app, session: session, skills: model, model: AddSkillModel(refreshing: name))
-        }
-        .confirmationDialog(
-            Text(.reachy("Remove this source?")),
-            isPresented: isConfirmingRemoval,
-            titleVisibility: .visible,
-            presenting: removing
-        ) { source in
-            Button(SkillConfirmation.remove(source).confirm, role: .destructive) { remove(source.name) }
-        } message: { source in
-            Text(SkillConfirmation.remove(source).message)
         }
     }
 
@@ -225,6 +210,36 @@ struct SkillSourcesSection: View {
     private func detail(of source: ConversationToolSources.Source) -> String {
         let kind = source.isServer ? String(localized: .reachy("Own server")) : source.name
         return "\(kind) · \(String(localized: .reachy("Skills"))): \(source.toolCount)"
+    }
+}
+
+/// The question before a removal, and the form that reads a server again.
+///
+/// On the whole form and not on the section: a modifier on a `Section` makes the section
+/// one row.
+struct SkillSourceActions: ViewModifier {
+    let app: RobotApp
+    let session: RobotSession
+    let model: TalkSkillsModel
+    @Binding var removing: ConversationToolSources.Source?
+    @Binding var refreshing: String?
+    let remove: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .navigationDestination(item: $refreshing) { name in
+                AddSkillScreen(app: app, session: session, skills: model, model: AddSkillModel(refreshing: name))
+            }
+            .confirmationDialog(
+                Text(.reachy("Remove this source?")),
+                isPresented: isConfirmingRemoval,
+                titleVisibility: .visible,
+                presenting: removing
+            ) { source in
+                Button(SkillConfirmation.remove(source).confirm, role: .destructive) { remove(source.name) }
+            } message: { source in
+                Text(SkillConfirmation.remove(source).message)
+            }
     }
 
     private var isConfirmingRemoval: Binding<Bool> {

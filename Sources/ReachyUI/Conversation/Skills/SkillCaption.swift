@@ -37,10 +37,12 @@ enum SkillCaption {
         bundled[source] != nil
     }
 
-    /// The source's prefix means nothing to a reader: `hass__HassTurnOn` is `HassTurnOn`.
+    /// The source's prefix means nothing to a reader, and neither does the one that
+    /// Home Assistant puts on its own tools: `hass__HassTurnOn` is `TurnOn`.
     private static func bareName(_ tool: ConversationTool) -> String {
         guard tool.kind == .source, let range = tool.id.range(of: "__") else { return tool.id }
-        return String(tool.id[range.upperBound...])
+        let name = tool.id[range.upperBound...]
+        return String(name.wholeMatch(of: /Hass([A-Z].*)/)?.output.1 ?? name)
     }
 
     /// `get_live_context` and `GetLiveContext` both read `Get live context`.
