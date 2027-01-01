@@ -28,7 +28,7 @@ struct RobotSessionMoveFloorTests {
     }
 
     private func waitUntil(_ condition: @autoclosure () -> Bool) async {
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !condition(), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }

@@ -101,6 +101,34 @@
 
         func eraseAccessory() async throws {}
 
+        func toolAccess(for _: String?) async throws -> ConversationToolAccess {
+            .preview
+        }
+
+        @discardableResult
+        func saveTools(_: [String], for _: String) async throws -> ConversationToolAccess {
+            .preview
+        }
+
+        @discardableResult
+        func resetTools(for _: String) async throws -> ConversationToolAccess {
+            .preview
+        }
+
+        func toolSources() async throws -> ConversationToolSources {
+            .preview
+        }
+
+        @discardableResult
+        func addToolSource(_: ConversationToolSourceRequest) async throws -> ConversationToolSources {
+            .preview
+        }
+
+        @discardableResult
+        func removeToolSource(named _: String) async throws -> ConversationToolSources {
+            .preview
+        }
+
         func personalities() async throws -> ConversationPersonalities {
             ConversationPersonalities(
                 choices: ["default", "noir_detective", "victorian_butler"],
@@ -146,5 +174,61 @@
         }
 
         func close() async {}
+    }
+
+    public extension ConversationToolAccess {
+        /// The default personality of app 1.3.1 with a home server beside the bundled Spaces.
+        static let preview = ConversationToolAccess(
+            profile: "default",
+            isCustomized: true,
+            profiles: [
+                Profile(id: "default", isActive: true),
+                Profile(id: "noir_detective"),
+                Profile(id: "user_personalities/garden_guide"),
+            ],
+            enabled: [
+                "camera", "dance", "get_time", "play_emotion", "remember", "hass__GetLiveContext", "hass__HassTurnOn",
+                "pollen_robotics_reachy_mini_search_tool__search_web",
+            ],
+            available: [
+                ConversationTool(id: "camera"),
+                ConversationTool(id: "dance"),
+                ConversationTool(id: "get_time"),
+                ConversationTool(
+                    id: "hass__GetLiveContext",
+                    kind: .source,
+                    source: "hass",
+                    summary: "Provides real-time information about the current state of devices."
+                ),
+                ConversationTool(
+                    id: "hass__HassTurnOn",
+                    kind: .source,
+                    source: "hass",
+                    summary: "Turns on/opens/presses a device or entity."
+                ),
+                ConversationTool(id: "play_emotion"),
+                ConversationTool(
+                    id: "pollen_robotics_reachy_mini_search_tool__search_web",
+                    kind: .source,
+                    source: "pollen-robotics/reachy-mini-search-tool",
+                    summary: "Search the public web for current or general information."
+                ),
+                ConversationTool(
+                    id: "pollen_robotics_reachy_mini_weather_tool__get_weather",
+                    kind: .source,
+                    source: "pollen-robotics/reachy-mini-weather-tool",
+                    summary: "Get today's weather for a place."
+                ),
+                ConversationTool(id: "remember"),
+            ]
+        )
+    }
+
+    public extension ConversationToolSources {
+        static let preview = ConversationToolSources(sources: [
+            Source(name: "hass", toolCount: 2),
+            Source(name: "pollen-robotics/reachy-mini-search-tool"),
+            Source(name: "pollen-robotics/reachy-mini-weather-tool"),
+        ])
     }
 #endif

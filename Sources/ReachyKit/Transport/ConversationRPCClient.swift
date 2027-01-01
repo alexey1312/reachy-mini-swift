@@ -250,6 +250,9 @@ public actor ConversationRPCClient: ConversationChannel {
             if self.socket === socket {
                 self.socket = nil
             }
+            // Whoever cancelled this pump took the state over: a second call in a row has its
+            // own pump already, and this one must not fail the call that waits on that.
+            guard !Task.isCancelled else { return }
             // A reply cannot outlive its socket, so waiting any longer would spend a
             // caller's whole budget learning what is already known.
             failAllWaiters()
@@ -262,6 +265,7 @@ public actor ConversationRPCClient: ConversationChannel {
             try? await Task.sleep(for: backoff)
             backoff = min(backoff * 2, configuration.maxBackoff)
         }
+        guard !Task.isCancelled else { return }
         pump = nil
     }
 

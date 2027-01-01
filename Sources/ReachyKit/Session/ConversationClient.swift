@@ -108,6 +108,25 @@ public protocol ConversationChannel: Sendable {
     /// that another device wrote in a format this robot cannot read.
     func eraseAccessory() async throws
 
+    /// `profile_tools.get`: the tools of one personality. Nil asks for the one in use.
+    func toolAccess(for profile: String?) async throws -> ConversationToolAccess
+    /// `profile_tools.save`. The list replaces the whole selection of the personality.
+    /// The app reconnects the conversation when the personality is the one in use.
+    @discardableResult
+    func saveTools(_ enabled: [String], for profile: String) async throws -> ConversationToolAccess
+    /// `profile_tools.reset`: the tools that the personality came with.
+    @discardableResult
+    func resetTools(for profile: String) async throws -> ConversationToolAccess
+    /// `tool_spaces.list`.
+    func toolSources() async throws -> ConversationToolSources
+    /// `tool_spaces.add`. The app asks the source for its tools before it answers, and
+    /// turns none of them on. For a source it has, this reads the tools again.
+    @discardableResult
+    func addToolSource(_ request: ConversationToolSourceRequest) async throws -> ConversationToolSources
+    /// `tool_spaces.remove`, by the name in the list. Its tools go off in every personality.
+    @discardableResult
+    func removeToolSource(named name: String) async throws -> ConversationToolSources
+
     func personalities() async throws -> ConversationPersonalities
     /// `personalities.all`: every personality, read in full.
     func personas() async throws -> ConversationPersonaCatalogue

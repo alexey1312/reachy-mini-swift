@@ -2264,6 +2264,28 @@ The section needs `canControlConversation` and `canControlRunningApp`, so a robo
 Not measured: whether a fresh install of conversation app 1.2.0 runs on a daemon below 1.11.0,
 because the app's own venv asks for `reachy-mini>=1.11.0`.
 
+**The skills are the robot's tools, one switch each** (`Conversation/Skills/`, `profile_tools.*` and `tool_spaces.*`, app 1.0).
+The switches belong to one personality, and the sources (Spaces and MCP servers) belong to the robot.
+
+- **`TalkSkills` is the whole logic and `TalkSkillsModel` only makes the calls.**
+  One write runs at a time, each call has a number, and quick taps are sent together,
+  because each save restarts the conversation.
+  `TalkSkillsWalkTests` walks it. After a change to `update`, run the walk and break the code on purpose.
+- **A lost answer to an install or a removal is not a failure and not a reason to send it again**:
+  the list of sources says what came of it (`checking`).
+- **The app sends no version, so the screen asks with a removal of a server that cannot exist**
+  (`RobotSession.takesToolServers`, a `.invalid` host). App 1.3.1 says "not installed".
+  An older app refuses the address, and then the form offers Spaces only.
+- **A token is in `AddSkillModel` and in the one call, and nowhere else.**
+  `ConversationServerToken` has no `Codable` and prints as a placeholder, the reducer gets only the name of the source,
+  and the form drops the token after the call and when it closes.
+  Do not add an introspection node, a draft store or a log line that takes the request.
+- **On the LAN a token takes the robot's WebRTC data channel** (`EncryptedConversationLink`),
+  because the app's own socket there is plain `ws://`.
+  With no such channel (a daemon before 1.10.0, or it does not open in 8 s) the form asks before it sends.
+  A running camera lends its channel: a second session would stop its audio.
+- **The app does not tell the address of a server**, so Refresh of a server asks for the address again.
+
 **The personalities are the robot's, and the editor writes them there** (`Conversation/Personas/`).
 `personalities.all` lists every personality in full, `personalities.save` writes one and `personalities.delete` removes it.
 The app keeps the ones it ships read-only, so a change to one of them is saved under a new name:

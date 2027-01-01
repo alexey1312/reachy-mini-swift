@@ -42,13 +42,19 @@ private final class LANRobot: RobotAPIClient, @unchecked Sendable {
 /// where that channel opens, this device's record where it does not, and nothing
 /// asked of a robot already settled.
 ///
-/// Serialized because two tests turn on `KnownRobots.pendingProvisionedHardwareID`, one
-/// value for the whole process: run beside the test that sets it, the test for a robot
-/// with no hardware id passes whether nil matches nil or not.
+/// The known robots are in a suite of each test. Each robot here has a new hardware id, so
+/// the shared table kept one more record for each run, and every session read all of them.
 @MainActor
 @Suite("First run on the LAN", .serialized, .timeLimit(.minutes(1)))
 struct RobotSessionFirstRunLANTests {
-    private let records = FirstRunRecordStore(defaults: UserDefaults(suiteName: "first-run-\(UUID().uuidString)")!)
+    private let records: FirstRunRecordStore
+    private let knownRobots: KnownRobotStore
+
+    init() throws {
+        let defaults = try #require(UserDefaults(suiteName: "first-run-\(UUID().uuidString)"))
+        records = FirstRunRecordStore(defaults: defaults)
+        knownRobots = KnownRobotStore(defaults: defaults)
+    }
 
     private final class Opener {
         private(set) var opened: [RobotAddress] = []
@@ -79,6 +85,7 @@ struct RobotSessionFirstRunLANTests {
         opener: Opener?
     ) async -> RobotSession {
         let session = RobotSession { _ in robot }
+        session.knownRobots = knownRobots
         session.firstRunServices = FirstRunServices(
             openLANChannel: opener.map { opener in { @MainActor address in opener.open(address) } },
             records: records
@@ -182,7 +189,7 @@ struct RobotSessionFirstRunLANTests {
     @Test("a robot this device has met before is settled, not greeted")
     func settlesAKnownRobot() async {
         let robot = LANRobot()
-        KnownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
+        knownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
         let opener = Opener(completed: nil)
 
         let session = await connect(robot, opener: opener)
@@ -211,13 +218,8 @@ struct RobotSessionFirstRunLANTests {
     @Test("a robot set up over Bluetooth a moment ago is new, even to a device that knew it")
     func treatsAProvisionedRobotAsNew() async {
         let robot = LANRobot()
-        KnownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
-        KnownRobots.pendingProvisionedHardwareID = robot.identity.hardwareID
-        defer {
-            if KnownRobots.pendingProvisionedHardwareID == robot.identity.hardwareID {
-                KnownRobots.pendingProvisionedHardwareID = nil
-            }
-        }
+        knownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
+        knownRobots.pendingProvisionedHardwareID = robot.identity.hardwareID
 
         let session = await connect(robot, opener: Opener(completed: nil))
 
@@ -229,7 +231,7 @@ struct RobotSessionFirstRunLANTests {
     @Test("a robot with no hardware id is not mistaken for one set up over Bluetooth")
     func aRobotWithNoHardwareIDIsNotProvisioned() async {
         let robot = LANRobot(hardwareID: nil, name: "nameless-\(UUID().uuidString)")
-        KnownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
+        knownRobots.remember(identity: robot.identity, address: RobotAddress(host: "192.168.1.77"))
 
         let session = await connect(robot, opener: Opener(completed: nil))
 
@@ -266,6 +268,7 @@ struct RobotSessionFirstRunLANTests {
         let robot = LANRobot()
         let held = HeldOpener()
         let session = RobotSession { _ in robot }
+        session.knownRobots = knownRobots
         session.firstRunServices = FirstRunServices(
             openLANChannel: { @MainActor address in await held.open(address) },
             records: records
