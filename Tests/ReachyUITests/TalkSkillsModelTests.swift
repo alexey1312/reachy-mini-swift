@@ -120,6 +120,27 @@ struct TalkSkillsModelTests {
         #expect(await form().add(to: model, app: Self.app, session: session))
     }
 
+    @Test("a refused removal is a failure only while the list has the source", arguments: [true, false])
+    func refusedRemoval(isStillThere: Bool) async {
+        let lab = ConversationToolSources(sources: [.init(name: "lab", toolCount: 1)])
+        var seams = seams()
+        var listed = lab
+        seams.readSources = { _, _ in listed }
+        // The words of the app for a server that another device removed.
+        seams.remove = { _, _, _ in
+            throw ConversationFailure.rejected(code: nil, reason: nil, message: "Invalid Space slug 'lab'")
+        }
+        let model = TalkSkillsModel(seams: seams)
+        let session = session()
+        await model.load(app: Self.app, session: session)
+        listed = isStillThere ? lab : ConversationToolSources(sources: [])
+
+        await model.send(.remove(name: "lab"), app: Self.app, session: session)
+
+        #expect(model.state.sources == listed)
+        #expect((model.state.problem != nil) == isStillThere)
+    }
+
     @Test("with no encrypted link the form asks, and keeps the token for the answer")
     func asksForPlainLink() async {
         var seams = seams()

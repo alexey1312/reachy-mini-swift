@@ -271,10 +271,17 @@ struct TalkSkills: Hashable {
             sourcesReading = nil
             return changed(to: sources, by: write)
         case .failure(.notInstalled) where write.isRemoval:
+            offer = nil
             return [readSources(), readAccess()]
         case let .failure(.unanswered(message)):
             checking = write
             checkingMessage = message
+            return [readSources()]
+        case let .failure(failure) where write.isRemoval:
+            // The app has no word of its own for a server that is gone already: it takes
+            // the name for a Space and refuses it. The list is what tells the two apart.
+            checking = write
+            checkingMessage = failure.message ?? ""
             return [readSources()]
         case let .failure(failure):
             problem = Problem(message: failure.message ?? "")

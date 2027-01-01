@@ -35,6 +35,27 @@ struct TalkSkillsScreen: View {
     }
 
     var body: some View {
+        ScrollViewReader { scroller in
+            form
+                .onChange(of: state.offer) { _, offer in
+                    guard offer != nil else { return }
+                    withAnimation { scroller.scrollTo(Notice.offer, anchor: .center) }
+                }
+                .onChange(of: state.problem) { _, problem in
+                    guard problem != nil else { return }
+                    withAnimation { scroller.scrollTo(Notice.problem, anchor: .center) }
+                }
+        }
+    }
+
+    /// The rows that appear at the top as the answer to something done far below it:
+    /// the sources are the last section, and an answer out of sight reads as no answer.
+    private enum Notice: Hashable {
+        case offer
+        case problem
+    }
+
+    private var form: some View {
         Form {
             if state.isUnsupported {
                 Section {
@@ -75,6 +96,7 @@ struct TalkSkillsScreen: View {
         if let problem = state.problem {
             Section {
                 ReachyErrorRow(problem.message)
+                    .id(Notice.problem)
             } header: {
                 if let profile = problem.profile, profile != state.profile {
                     Text(ConversationVoiceSheet.prettified(profile))
@@ -157,6 +179,7 @@ struct TalkSkillsScreen: View {
             }
             Button(.reachy("Turn on for this personality")) { perform(.acceptOffer) }
                 .disabled(!state.canToggle)
+                .id(Notice.offer)
             Button(.reachy("Not now")) { perform(.declineOffer) }
         } header: {
             Text(.reachy("New skills"))

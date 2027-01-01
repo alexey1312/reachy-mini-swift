@@ -1,3 +1,4 @@
+import Dispatch
 import ReachyKit
 import ReachyTestSupport
 @testable import ReachyUI
@@ -7,7 +8,7 @@ import Testing
 ///
 /// `World` is the robot and the network, written by hand from app 1.3.1. A call is on its
 /// way, then the robot does it and answers, then the answer arrives or is lost.
-@Suite("Walk: the skills of a conversation", .timeLimit(.minutes(5)))
+@Suite("Walk: the skills of a conversation", .serialized, .timeLimit(.minutes(5)))
 struct TalkSkillsWalkTests {
     private static let hub = "hub"
     private static let hubTool = "hub__light"
@@ -274,8 +275,36 @@ struct TalkSkillsWalkTests {
         ("a failure shows", { $0.skills.problem != nil }),
     ] }
 
+    /// What a walk found, without the world it found it in.
+    private struct Finding {
+        let rule: String?
+        let trace: String
+        let missedGoals: [String]
+        let isComplete: Bool
+    }
+
+    /// On a thread of its own and one at a time. A walk takes seconds of pure work, and on the
+    /// shared pool it starves the tests that measure time.
+    private func report(
+        from start: World,
+        goals: @escaping @Sendable () -> [(name: String, isReached: (World) -> Bool)] = { [] }
+    ) async -> Finding {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                let report = Walker(moves: Self.moves, rules: Self.rules, goals: goals(), limit: 600_000)
+                    .walk(from: start)
+                continuation.resume(returning: Finding(
+                    rule: report.rule,
+                    trace: report.trace.joined(separator: "\n"),
+                    missedGoals: report.missedGoals,
+                    isComplete: report.isComplete
+                ))
+            }
+        }
+    }
+
     @Test("each order of taps and answers", arguments: [(false, 3, 0), (true, 2, 1)])
-    func walk(hasHub: Bool, taps: Int, failures: Int) {
+    func walk(hasHub: Bool, taps: Int, failures: Int) async {
         // The first reading is over: the walk is about what comes after it.
         var start = World(robot: Robot(hasHub: hasHub), taps: taps, failures: failures)
         start.send(.load)
@@ -286,26 +315,20 @@ struct TalkSkillsWalkTests {
             start.answers.remove(answer)
             start.send(answer.event)
         }
-        let report = Walker(
-            moves: Self.moves,
-            rules: Self.rules,
-            goals: failures == 0 ? Self.goals : Self.failureGoals,
-            limit: 600_000
-        )
-        .walk(from: start)
+        let report = await report(from: start) { failures == 0 ? Self.goals : Self.failureGoals }
 
-        #expect(report.rule == nil, "\(report.trace.joined(separator: "\n"))")
+        #expect(report.rule == nil, "\(report.trace)")
         #expect(report.isComplete)
         #expect(report.missedGoals.isEmpty)
     }
 
     /// The same walk over the first reading, which has fewer taps to offer.
     @Test("each order from an empty screen")
-    func walkFromEmpty() {
+    func walkFromEmpty() async {
         var start = World(robot: Robot(hasHub: false), taps: 2)
         start.send(.load)
-        let report = Walker(moves: Self.moves, rules: Self.rules, limit: 600_000).walk(from: start)
-        #expect(report.rule == nil, "\(report.trace.joined(separator: "\n"))")
+        let report = await report(from: start)
+        #expect(report.rule == nil, "\(report.trace)")
         #expect(report.isComplete)
     }
 }
