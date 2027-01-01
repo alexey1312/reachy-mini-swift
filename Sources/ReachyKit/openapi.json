@@ -4112,6 +4112,12 @@
      "error": {
       "title": "Error",
       "type": "string"
+     },
+     "hardware_errors": {
+      "title": "Hardware Errors"
+     },
+     "motors_off": {
+      "title": "Motors Off"
      }
     },
     "type": "object",
