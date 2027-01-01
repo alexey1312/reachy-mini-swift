@@ -244,6 +244,7 @@ enum AppLifecycle {
         _ client: AppLifecycleClient,
         daemonStartTimeout: Duration = .seconds(90),
         idleResetTimeout: Duration = .seconds(12),
+        appStopTimeout: Duration = .seconds(10),
         appStopPollInterval: Duration = .milliseconds(10),
         teleopHandOverGrace: Duration = .zero,
         overRelay: Bool = false
@@ -251,8 +252,8 @@ enum AppLifecycle {
         var config = RobotSession.Configuration()
         config.pollInterval = .seconds(30)
         config.movePollInterval = .milliseconds(10)
-        config.moveCompletionTimeout = .seconds(2)
-        config.appStopTimeout = .milliseconds(300)
+        config.moveCompletionTimeout = .seconds(10)
+        config.appStopTimeout = appStopTimeout
         config.appStopPollInterval = appStopPollInterval
         config.daemonStartTimeout = daemonStartTimeout
         config.idleResetTimeout = idleResetTimeout
