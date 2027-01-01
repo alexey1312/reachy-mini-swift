@@ -97,7 +97,7 @@ struct AddSkillScreen: View {
     private var addressSection: some View {
         Section {
             TextField(text: $model.address, prompt: Text(verbatim: "https://example.com/mcp")) {
-                Text(.reachy("Address and name"))
+                Text(.reachy("Address"))
             }
             .focused($focus, equals: .address)
             .plainEntry()
