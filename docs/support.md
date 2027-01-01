@@ -19,8 +19,10 @@ fastest route is usually an issue rather than an email.
   camera, no app store and no Wi-Fi behind it. There is still no account to create.
 - **Daemon 1.9.0 or newer.** Newer 1.x daemons connect with a compatibility warning; older or different-major versions
   are refused before any command is sent.
-- **iOS 18, macOS 15, tvOS 26 or visionOS 26.** One free download from the
-  [App Store](https://apps.apple.com/app/hey-reachy/id6799644194) covers iPhone, iPad, Mac, Apple TV and Apple Vision Pro.
+- **iOS 18, macOS 15 or tvOS 26.** One free download from the
+  [App Store](https://apps.apple.com/app/hey-reachy/id6799644194) covers iPhone, iPad, Mac and Apple TV.
+  On Apple Vision Pro, the App Store offers the iPad app, which needs visionOS 2.
+  A native app for it is not in the App Store yet.
   The Mac needs Apple M1 or later.
   The [public beta](https://testflight.apple.com/join/CGjefT9a) is on TestFlight.
 

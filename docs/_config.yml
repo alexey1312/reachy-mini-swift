@@ -7,7 +7,7 @@
 # README and this site from the same blobs.
 title: Hey Reachy
 description: >-
-  An unofficial, native app for the Reachy Mini robots on iPhone, iPad, Mac, Apple TV and Apple Vision Pro.
+  An unofficial, native app for the Reachy Mini robots on iPhone, iPad, Mac and Apple TV.
   Not affiliated with Pollen Robotics or Hugging Face.
 url: https://alexey1312.github.io
 baseurl: /reachy-mini-swift
