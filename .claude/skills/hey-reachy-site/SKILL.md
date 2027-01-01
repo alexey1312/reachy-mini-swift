@@ -24,7 +24,7 @@ A tag, a GitHub release, TestFlight and "In review" do not count.
 | Event | Change |
 | --- | --- |
 | `MARKETING_VERSION` goes up | Set `version` in `site.json`. Add the new functions to `notReleased`, for example `{"1.2.0": ["night light"]}`: for each one the word that a text about it would use. A version without a new function needs no entry. Do not describe the functions yet. |
-| A version is in the App Store | `mise run site:store` shows the version that people have. Set `released`, remove this version from `notReleased`, and describe its functions. Later versions stay in the list. Read all pages once for old statements. |
+| A version is in the App Store | `mise run site:store` shows the version that people have on iPhone and iPad. Set `released` to it: the footer says that Mac and Apple TV can have an older one. Then remove this version from `notReleased`, and describe its functions. Later versions stay in the list. Read all pages once for old statements. |
 | `testedVersion` in `DaemonCompatibility.swift` changes | Set `robotSoftware`. |
 | Something runs on a real robot for the first time | Remove it from "What still needs a real robot" in `index.html`. Correct "Status" in `README.md` in the same pull request. |
 | A screen in a picture looks different | Make fresh pictures. |
