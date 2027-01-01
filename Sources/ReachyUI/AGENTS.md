@@ -605,6 +605,10 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
   The screen registers its model with `.introspected(_:)` when it appears.
   The registry holds it weakly, and is in the environment only below `RootIntrospection`:
   a preview and a snapshot have none, so the modifier does nothing there.
+- **The root is a `ZStack`, not a `Group`.**
+  As a `Group`, the gate stayed on screen after the body had answered with the shell (measured on iOS 27.3, 2027-01-01).
+  The introspection tree said `App/Shell` at the same time, so look at the screen and not only at the tree.
+  No preview crosses that line; `test:smoke` connects to the in-app robot and does.
 - **The fork of the tree is the fork of `ReachyRootView.body`**, asked through
   `ConnectProgressModel.releasesGate(for:)`.
   Change one and change the other.
