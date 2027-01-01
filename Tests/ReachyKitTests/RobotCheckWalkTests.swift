@@ -80,6 +80,7 @@ struct RobotCheckWalkTests {
             ("answer", node.sending(.answer(.init(.pass, .robotHeardVoice)))),
             ("heard", node.sending(.found(ticket: node.plan.ticket, .init(.pass, .robotHeardVoice)))),
             ("next", node.sending(.next)),
+            ("pass over", node.sending(.passOver(.appRunning))),
             ("cancel", node.sending(.cancel)),
         ]
         let late = node.plan.ticket - 1

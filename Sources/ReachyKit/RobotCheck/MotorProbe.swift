@@ -38,7 +38,7 @@ public enum MotorProbe {
     ]
 
     /// Radians for each target, in ``RobotMotor`` order.
-    static let expected: [[Double]] = [
+    public static let expected: [[Double]] = [
         [0.25, 0.4018, -0.4018, 0.4018, -0.4018, 0.4018, -0.4018, -0.6, 0.6],
         [-0.25, 0.8746, -0.8746, 0.8746, -0.8746, 0.8746, -0.8746, 0.3, -0.3],
     ]
@@ -55,7 +55,7 @@ public enum MotorProbe {
             self.init(angles: head + antennas)
         }
 
-        init?(angles: [Double]) {
+        public init?(angles: [Double]) {
             guard angles.count == RobotMotor.allCases.count, angles.allSatisfy(\.isFinite) else { return nil }
             self.angles = angles
         }

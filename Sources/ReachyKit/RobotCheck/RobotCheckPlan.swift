@@ -110,6 +110,8 @@ public struct RobotCheckPlan: Hashable, Sendable {
         case answer(Result)
         /// The next step. A step with no finding is then skipped.
         case next
+        /// The next step, because this one cannot run: the reason replaces "skipped".
+        case passOver(Reason)
         case cancel
     }
 
@@ -131,6 +133,7 @@ public struct RobotCheckPlan: Hashable, Sendable {
     public private(set) var isCancelled = false
 
     private var findings: [Part: Result] = [:]
+    private var passedOver: [Part: Reason] = [:]
     /// The probe moved the robot away from the pose that it started in.
     private var owesPose = false
     /// The check woke a robot that slept.
@@ -156,7 +159,8 @@ public struct RobotCheckPlan: Hashable, Sendable {
         case .begin: screen == .intro ? show(.part(.motors)) : []
         case let .runMotors(isAwake): runMotors(isAwake: isAwake)
         case let .motionEnded(ticket, outcome): end(ticket: ticket, outcome)
-        case .next: next()
+        case .next: next(because: nil)
+        case let .passOver(reason): next(because: reason)
         case .cancel: cancel()
         case let .answer(result): answer(result)
         case .sawMovement, .faultsReported, .found: note(event)
@@ -195,7 +199,7 @@ public extension RobotCheckPlan {
 
     /// What a step found, and "skipped" for one that found nothing.
     func result(_ part: Part) -> Result {
-        finding(part) ?? Result(.notChecked, .skipped)
+        finding(part) ?? Result(.notChecked, passedOver[part] ?? .skipped)
     }
 
     /// The worst answer wins, and a motor that nothing measured is never a pass.
@@ -249,8 +253,9 @@ private extension RobotCheckPlan {
         return leave(part)
     }
 
-    mutating func next() -> [Effect] {
+    mutating func next(because reason: Reason?) -> [Effect] {
         guard case let .part(part) = screen else { return [] }
+        passedOver[part] = reason
         return leave(part)
     }
 

@@ -20,6 +20,10 @@ import SwiftUI
 struct RobotHealthScreen: View {
     @State private var model: RobotHealthModel
     @State private var isSigningIn = false
+    /// What the daemon says about its motors, and the door to the check. The model reads
+    /// neither: both are the session's.
+    private let motorFaults: MotorFaults?
+    private let checkRobot: (() -> Void)?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.reachyPreviewMode) private var previewMode
 
@@ -28,12 +32,17 @@ struct RobotHealthScreen: View {
     /// re-runs the closure on every update of the screen it hangs off, so a model
     /// passed straight through would be replaced mid-session — with its history and
     /// its live SSH session.
-    init(model: RobotHealthModel) {
+    init(model: RobotHealthModel, motorFaults: MotorFaults? = nil, checkRobot: (() -> Void)? = nil) {
+        self.motorFaults = motorFaults
+        self.checkRobot = checkRobot
         _model = State(initialValue: model)
     }
 
     var body: some View {
         Form {
+            if let motorFaults {
+                MotorFaultRows(faults: motorFaults, check: checkRobot)
+            }
             controlLoopSection
             motionSection
             systemSection

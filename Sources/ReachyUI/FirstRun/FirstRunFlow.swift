@@ -32,34 +32,9 @@ struct FirstRunFlow: View {
             _model = State(initialValue: model)
             return
         }
-        if case let .lan(address) = session.link, let stream = try? RobotStateStream(address: address) {
-            // On the LAN the pose comes off the daemon's own socket, pushed rather than
-            // polled; the link, when there is one, is the camera and the flag.
-            let reader = FirstRunStateReader(stream: stream)
-            _model = State(initialValue: FirstRunModel(
-                session: session,
-                readPose: { try await reader.next() },
-                makeTwin: { RobotSceneModel(stream: stream, client: BundledGeometryClient()) }
-            ))
-            return
-        }
-        guard let connection = remoteLink?.client else {
-            _model = State(initialValue: FirstRunModel(session: session, readPose: nil))
-            return
-        }
+        let source = RobotSenses.source(for: session, connection: remoteLink?.client)
         _model = State(initialValue: FirstRunModel(
-            session: session,
-            readPose: { try await connection.stateFrame() },
-            // Not the viewport's twin: the pose channel hands its frames to one reader,
-            // and the viewport takes it once the shell appears. Five frames a second
-            // is plenty to watch a head laid down by hand, with the check polling
-            // beside it over the same channel.
-            makeTwin: {
-                RobotSceneModel(
-                    stream: RemoteStateStream(connection: connection, maximumFrequency: 5),
-                    client: BundledGeometryClient()
-                )
-            }
+            session: session, readPose: source?.readPose, makeTwin: source?.makeTwin
         ))
     }
 

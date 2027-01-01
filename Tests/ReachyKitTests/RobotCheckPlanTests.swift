@@ -71,6 +71,17 @@ struct RobotCheckPlanTests {
         #expect(RobotCheckPlan.Part.allCases.allSatisfy { plan.result($0) == .init(.notChecked, .skipped) })
     }
 
+    @Test("a step that could not run keeps its reason, and a finding wins over it")
+    func passOver() {
+        var plan = RobotCheckPlan()
+        _ = plan.handle(.begin)
+        _ = plan.handle(.passOver(.appRunning))
+        #expect(plan.result(.motors) == .init(.notChecked, .appRunning))
+        #expect(plan.screen == .part(.camera))
+        _ = plan.handle(.faultsReported(MotorFaults(motorsOff: ["stewart_1"])))
+        #expect(plan.result(.motors) == .init(.problem, .robotReportsFault))
+    }
+
     @Test("a robot that slept is woken first and sleeps again at the end")
     func asleep() {
         var plan = RobotCheckPlan()

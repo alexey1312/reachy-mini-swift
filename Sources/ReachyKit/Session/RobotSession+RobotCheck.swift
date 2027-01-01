@@ -9,6 +9,26 @@ public extension RobotSession {
     /// How long a check walk can outlast its own duration before the check stops waiting.
     static let checkWalkGrace: Duration = .seconds(5)
 
+    /// Names the connection that a check began on. A check that outlives it must not send
+    /// the way back to another robot.
+    var robotCheckConnection: UUID {
+        connectionAttemptID
+    }
+
+    /// What names this robot, its network place or another robot of this owner. The journal
+    /// in a report can be about any of them, and a report carries none
+    /// (``RobotCheckReport``).
+    var namesToRedact: [String] {
+        var values = [
+            connectedIdentity?.name, connectedIdentity?.hardwareID, lastStatus?.robotName,
+            lastStatus?.hardwareId, lastStatus?.wlanIp, address?.host,
+        ].compactMap(\.self)
+        for robot in knownRobots.all {
+            values += [robot.name, robot.key, robot.address.host].compactMap(\.self)
+        }
+        return values
+    }
+
     /// Why the robot cannot take a motion of the check now, or `nil` when it can.
     ///
     /// A sleeping robot is not an obstacle: the check wakes it.

@@ -20,3 +20,12 @@ public extension TeleopTarget {
         antennaRight: RobotConnection.zeroAntennas[0]
     )
 }
+
+#if DEBUG
+    /// A preview draws the step that a robot offers, and there is no robot to move.
+    extension PreviewRobotClient: PoseMoveClient {
+        public func gotoPose(_: TeleopTarget, duration _: TimeInterval) async throws -> String {
+            throw ReachyKitError.notConnected
+        }
+    }
+#endif
