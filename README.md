@@ -110,9 +110,11 @@ Hey Reachy is a separate app, and this is where it differs:
   </a>
 </p>
 
-iPhone, iPad, Mac, Apple TV and Apple Vision Pro are all on the App Store, under one purchase.
+iPhone, iPad, Mac and Apple TV are all on the App Store, under one purchase.
+On Apple Vision Pro, the App Store offers the iPad app, which needs visionOS 2.
+The native visionOS app is in this repository, but it is not on the App Store yet.
 The TestFlight link carries the public beta, which runs ahead of the release.
-Minimum iOS 18, macOS 15, tvOS 26 and visionOS 26.
+Minimum iOS 18, macOS 15 and tvOS 26. The native visionOS app needs visionOS 26.
 
 **A robot is no longer the price of admission.**
 Every tab is still behind a live session,
