@@ -6,7 +6,7 @@ permalink: /privacy.html
 
 # Privacy Policy — Hey Reachy
 
-Last updated: 9 December 2026.
+Last updated: 1 January 2027.
 
 **The developer of Hey Reachy collects nothing.**
 There is no server behind this app, no account with the developer, no analytics, no
@@ -56,6 +56,13 @@ The same settings switch the memory off,
 and switch off the conversation's use of the robot's camera.
 The personalities you write are saved on the robot, in the conversation app's folder.
 A new personality you close without saving stays on this device until you save it or start again.
+
+From version 0.9.0, you can choose what the conversation app can use in a conversation,
+and you can add sources for it: a Hugging Face Space, or your own server, for example Home Assistant.
+The robot connects to these sources itself and sends them what a request needs.
+This app does not connect to them.
+If your server needs a token, this app sends the token to the robot once and does not save it on your device.
+The conversation app keeps the token in its own folder on the robot, and deletes it when you remove the server.
 
 **Pollen's personality Space, only when you generate a personality.**
 In the personality editor, Generate sends the idea you type and the names of the robot's voices
