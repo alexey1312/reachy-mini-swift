@@ -80,6 +80,16 @@ Hey Reachy is a separate app, and this is where it differs:
   soundboard for the robot's speaker.
 - **App store** — install, update and remove robot apps from Hugging Face Spaces, following each job over the
   daemon's job socket.
+- **Web apps** — open the community's web apps on iPhone, iPad and Mac.
+  The app lends the robot to the page and takes it back afterwards
+  ([ADR 0006](docs/adr/0006-js-apps.md)).
+  No run on a real robot is recorded yet.
+- **Conversation skills** — turn web search, weather and other tools on or off for each personality,
+  or connect an MCP server such as Home Assistant.
+  No run on a real robot is recorded yet.
+- **Robot check** — test the motors, camera, microphones and sound,
+  and write a report for support.
+  The motor check ran against the daemon's simulator, not on a real robot.
 - **Bluetooth setup** — PIN-authenticated onboarding that sends Wi-Fi credentials over an encrypted BLE channel,
   plus a recovery console for a robot that fell off the network.
 - **First run** — a robot that has never been woken is met with a guided first wake-up,
