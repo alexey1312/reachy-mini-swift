@@ -153,7 +153,7 @@ struct ConnectHeader: View {
         }
         switch session.phase {
         case .idle: return .reachy("Not connected")
-        case .connected, .unreachable: return .reachy("Connected to \(target)")
+        case .connected, .unreachable, .lent: return .reachy("Connected to \(target)")
         case .connecting: return .reachy("Connecting to \(target)")
         }
     }

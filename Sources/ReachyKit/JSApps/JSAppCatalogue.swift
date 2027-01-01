@@ -78,14 +78,21 @@ public struct JSAppCatalogue: Sendable {
         struct Card: Decodable {
             let title: String?
             let emoji: String?
+            let colorFrom: String?
+            let colorTo: String?
             let shortDescription: String?
             let sdk: String?
             let scopes: [String]?
 
             private enum CodingKeys: String, CodingKey {
-                case title, emoji, sdk
+                case title, emoji, sdk, colorFrom, colorTo
                 case shortDescription = "short_description"
                 case scopes = "hf_oauth_scopes"
+            }
+
+            var gradient: RobotApp.Gradient? {
+                guard let colorFrom, let colorTo else { return nil }
+                return RobotApp.Gradient(from: colorFrom, to: colorTo)
             }
         }
 
@@ -106,6 +113,7 @@ public struct JSAppCatalogue: Sendable {
                 title: card?.title ?? name ?? id,
                 summary: card?.shortDescription ?? description,
                 emoji: card?.emoji,
+                gradient: card?.gradient,
                 iconURL: iconUrl.flatMap(URL.init(string:)),
                 author: extra?.author,
                 likes: extra?.likes ?? 0,

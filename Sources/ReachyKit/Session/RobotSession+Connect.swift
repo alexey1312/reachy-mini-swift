@@ -6,7 +6,7 @@ public extension RobotSession {
     /// Connects manually by default. Automatic attempts respect a preceding explicit Disconnect.
     @discardableResult
     func connect(to address: RobotAddress, automatically: Bool = false) async -> Bool {
-        guard !automatically || automaticConnectionAllowed else { return false }
+        guard !isLent, !automatically || automaticConnectionAllowed else { return false }
         if !automatically {
             automaticConnectionAllowed = true
         }
@@ -49,13 +49,14 @@ public extension RobotSession {
     }
 
     private func connect(_ client: any RobotAPIClient, over link: Link) async -> Bool {
+        guard !isLent else { return false }
         // Picking a robot off a list is as explicit as typing an address.
         automaticConnectionAllowed = true
         let attemptID = beginAttempt(over: link)
         return await settle(client: client, link: link, attemptID: attemptID, automatically: false)
     }
 
-    private func beginAttempt(over link: Link) -> UUID {
+    internal func beginAttempt(over link: Link) -> UUID {
         let attemptID = UUID()
         connectionAttemptID = attemptID
         resetConnectionState()
@@ -68,7 +69,7 @@ public extension RobotSession {
     /// Everything from the handshake on, shared by both ways in. Only the parts
     /// that name an address are conditional — the rest of a session does not care
     /// how its client reaches the robot.
-    private func settle(
+    internal func settle(
         client: any RobotAPIClient,
         link: Link,
         attemptID: UUID,
@@ -141,7 +142,7 @@ public extension RobotSession {
             // catalogues that are already in memory. See `warmCatalogues`.
             await warmCatalogues(for: handshake.identity, attemptID: attemptID)
             guard isAttemptLive(attemptID) else { return false }
-            phase = .connecting(.checkingBackend(handshake.identity))
+            showReadinessCheck(of: handshake.identity)
             return await settleReadiness(
                 identity: handshake.identity,
                 status: handshake.status,

@@ -17,11 +17,22 @@ struct AppStoreScreen: View {
     /// Opening the account sheet belongs to the root, which owns it. Discover needs
     /// it because a robot with no Hugging Face session has no catalogue to show.
     let signIn: () -> Void
+    /// Whether the robot has a store to show. Web apps need none, so the tab stays.
+    let isStoreAvailable: Bool
+    let findRobot: () -> Void
+    /// The robot's Wi-Fi is on Settings, which is where a robot that is offline on
+    /// Hugging Face is brought back.
+    let showSettings: () -> Void
 
     @State private var model: AppStoreModel
     @State private var install: AppInstallModel
     @State private var selected: RobotApp?
     @State private var showsHiddenAuthors = false
+    @State private var webApps: JSAppsModel
+    @State private var selectedWebApp: JSApp?
+    @Environment(HFAccount.self) private var hfAccount: HFAccount?
+    /// The root's. `nil` where a preview builds this screen on its own.
+    @Environment(JSAppVisitHost.self) private var visit: JSAppVisitHost?
     @Environment(\.reachyPreviewMode) private var previewMode
 
     /// `model` is `nil` rather than a defaulted value: it now needs `session`, and a
@@ -32,7 +43,11 @@ struct AppStoreScreen: View {
         model: AppStoreModel? = nil,
         install: AppInstallModel? = nil,
         conversation: ConversationModel? = nil,
-        signIn: @escaping () -> Void = {}
+        webApps: JSAppsModel? = nil,
+        isStoreAvailable: Bool = true,
+        signIn: @escaping () -> Void = {},
+        findRobot: @escaping () -> Void = {},
+        showSettings: @escaping () -> Void = {}
     ) {
         self.session = session
         self.runningApp = runningApp
@@ -40,107 +55,51 @@ struct AppStoreScreen: View {
         // `@MainActor` value in a position the `Apps/` targets refuse to compile.
         self.conversation = conversation ?? ConversationModel()
         self.signIn = signIn
-        _model = State(initialValue: model ?? AppStoreModel(session: session))
+        self.isStoreAvailable = isStoreAvailable
+        self.findRobot = findRobot
+        self.showSettings = showSettings
+        let model = model ?? AppStoreModel(session: session)
+        _model = State(initialValue: model)
+        _webApps = State(initialValue: webApps ?? JSAppsModel(moderation: model.moderation))
         _install = State(initialValue: install ?? AppInstallModel(session: session))
     }
 
     var body: some View {
         @Bindable var model = model
-        List {
-            // One section has no choice to offer, and a one-segment control is a
-            // label pretending to be a switch.
-            if model.sections.count > 1 {
-                Section {
-                    Picker(.reachy("Section"), selection: $model.section) {
-                        ForEach(model.sections) { section in
-                            Text(section.title).tag(section)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowBackground(Color.clear)
-                }
-            }
-
-            // A 1.13 relay lists, updates and removes like the LAN, and the app's
-            // page says the one thing it still cannot do.
-            if model.isOverRelay, !model.listsInstalled {
-                Section {
-                    relayNotice
-                }
-            }
-
-            if model.isHeldRemotely {
-                Section {
-                    remoteSessionNotice
-                }
-            }
-
-            if let lastError = model.lastError, !model.isContentLoading {
-                Section {
-                    Text(lastError)
-                        .font(Typography.status)
-                        .foregroundStyle(Tone.danger.style)
-                }
-            }
-
+        return List {
             Section {
-                // Nothing under the notice: a row behind an overlay is a stranger's
-                // app shown before the agreement the overlay asks for.
-                ForEach(model.showsCommunityNotice ? [] : model.visibleApps) { app in
-                    Button {
-                        selected = app
-                    } label: {
-                        AppStoreRow(
-                            app: app,
-                            isInstalled: model.isInstalled(app),
-                            isRunning: model.isRunning(app),
-                            hasUpdate: model.hasUpdate(app),
-                            isStartupApp: model.isStartupApp(app),
-                            isPinned: model.isPinned(app)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .swipeActions(edge: .leading) {
-                        pinButton(for: app)
-                    }
-                    // Both gestures, on purpose: the swipe is the fast path for a
-                    // reader who knows it is there, the menu is the discoverable one
-                    // and the only one with room for a second action.
-                    .contextMenu {
-                        if model.canStart(app) {
-                            Button {
-                                Task { await model.start(app, session: session) }
-                            } label: {
-                                Label(.reachy("Start"), systemImage: "play.fill")
-                            }
-                        }
-                        pinButton(for: app)
-                        AppModerationActions(app: app, store: model)
+                Picker(.reachy("Section"), selection: shownSection) {
+                    ForEach(model.sections) { section in
+                        Text(section.title).tag(section)
                     }
                 }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                .listRowBackground(Color.clear)
             }
 
-            if model.hidesSomeOfDiscover {
-                Section {
-                    hiddenAuthorsButton
-                } footer: {
-                    Text(.reachy("Apps by authors you hid are left out of Discover."))
-                }
+            if showsWebApps {
+                webAppsList
+            } else if isStoreAvailable {
+                storeContent
             }
         }
         .overlay {
-            if model.showsCommunityNotice {
+            if showsWebApps {
+                JSAppsOverlay(model: webApps, store: model, isEmpty: visibleWebApps.isEmpty)
+            } else if !isStoreAvailable {
+                AppsUnavailableView(isRemote: session.isRemote, findRobot: findRobot)
+            } else if model.showsCommunityNotice {
                 CommunityAppsNotice { model.moderation.acceptNotice() }
             } else if model.section == .discover, model.discoverNeedsHFSignIn {
-                signInGate
+                AppStoreSignInGate(signIn: signIn)
             } else if model.visibleApps.isEmpty, !model.isContentLoading {
                 AppStoreEmptyState(model: model)
             }
         }
         .readablePage()
         .contentLoading(
-            isPresented: model.isContentLoading && !model.showsCommunityNotice,
+            isPresented: isContentLoading,
             title: .reachy("Browsing the robot app aisle…")
         )
         .navigationTitle(.reachy("Apps"))
@@ -160,8 +119,10 @@ struct AppStoreScreen: View {
         // `TabView`, below the tab bar, and is on screen for every tab. A second
         // copy on this one would be the same control twice.
         .minimizedSearchToolbar()
-        .toolbar { filterMenu }
-        .reachyRefreshToolbar(isDisabled: model.loading || model.isContentLoading) { await reload(refresh: true) }
+        .toolbar { AppStoreFilterMenu(model: model, showsHiddenAuthors: $showsHiddenAuthors) }
+        .reachyRefreshToolbar(isDisabled: model.loading || isContentLoading || webApps.isLoading) {
+            await reload(refresh: true)
+        }
         .sheet(item: $selected) { app in
             NavigationStack {
                 AppDetailSheet(
@@ -182,6 +143,12 @@ struct AppStoreScreen: View {
             }
             .reachySheet()
         }
+        .modifier(JSAppsPresentation(
+            session: session,
+            model: webApps,
+            isShown: showsWebApps,
+            selected: $selectedWebApp
+        ))
         // A page somebody asked for from outside this screen — `.system.open`, or a
         // tapped Spotlight row for an app entity. Keyed on the lists as well as on
         // the request, because the request routinely arrives before the catalogue
@@ -198,6 +165,76 @@ struct AppStoreScreen: View {
         .onChange(of: session.knownRobotHFAccount?.isLoggedIn) { _, isLoggedIn in
             guard !previewMode, isLoggedIn == true, model.discoverNeedsHFSignIn else { return }
             Task { await reload() }
+        }
+    }
+
+    @ViewBuilder
+    private var storeContent: some View {
+        // A 1.13 relay lists, updates and removes like the LAN, and the app's
+        // page says the one thing it still cannot do.
+        if model.isOverRelay, !model.listsInstalled {
+            Section {
+                AppStoreRelayNotice()
+            }
+        }
+
+        if model.isHeldRemotely {
+            Section {
+                AppStoreRemoteSessionNotice(holder: model.lockHolder)
+            }
+        }
+
+        if let lastError = model.lastError, !model.isContentLoading {
+            Section {
+                Text(lastError)
+                    .font(Typography.status)
+                    .foregroundStyle(Tone.danger.style)
+            }
+        }
+
+        Section {
+            // Nothing under the notice: a row behind an overlay is a stranger's
+            // app shown before the agreement the overlay asks for.
+            ForEach(model.showsCommunityNotice ? [] : model.visibleApps) { app in
+                Button {
+                    selected = app
+                } label: {
+                    AppStoreRow(
+                        app: app,
+                        isInstalled: model.isInstalled(app),
+                        isRunning: model.isRunning(app),
+                        hasUpdate: model.hasUpdate(app),
+                        isStartupApp: model.isStartupApp(app),
+                        isPinned: model.isPinned(app)
+                    )
+                }
+                .buttonStyle(.plain)
+                .swipeActions(edge: .leading) {
+                    pinButton(for: app)
+                }
+                // Both gestures, on purpose: the swipe is the fast path for a
+                // reader who knows it is there, the menu is the discoverable one
+                // and the only one with room for a second action.
+                .contextMenu {
+                    if model.canStart(app) {
+                        Button {
+                            Task { await model.start(app, session: session) }
+                        } label: {
+                            Label(.reachy("Start"), systemImage: "play.fill")
+                        }
+                    }
+                    pinButton(for: app)
+                    AppModerationActions(app: app, store: model)
+                }
+            }
+        }
+
+        if model.hidesSomeOfDiscover {
+            Section {
+                HiddenAuthorsButton(isPresented: $showsHiddenAuthors)
+            } footer: {
+                Text(.reachy("Apps by authors you hid are left out of Discover."))
+            }
         }
     }
 
@@ -242,29 +279,62 @@ struct AppStoreScreen: View {
     }
 
     private func reload(refresh: Bool = false) async {
-        await model.load(session: session, refresh: refresh)
+        if showsWebApps, refresh {
+            await webApps.loadCatalogue(refresh: true)
+            await webApps.refreshAccess(session: session, username: hfAccount?.signedInUsername, refresh: true)
+        } else if isStoreAvailable {
+            await model.load(session: session, refresh: refresh)
+        }
     }
 
-    /// Discover with no Hub behind it.
-    ///
-    /// The robot searches Hugging Face with its own token, and a robot with none
-    /// gets the handful of curated apps instead of the whole catalogue. Showing that
-    /// list would be showing a store that is quietly missing most of itself, so the
-    /// section asks for the link that fixes it. Installed apps are untouched — they
-    /// are on the robot already.
-    ///
-    /// The button opens the account sheet, where linking is a step somebody takes:
-    /// nothing here sends a token to the robot (`readRobotHFLink`).
-    private var signInGate: some View {
-        ContentUnavailableView {
-            Label(.reachy("Link Reachy Mini to browse apps"), systemImage: "person.crop.circle.badge.exclamationmark")
-        } description: {
-            Text(.reachy(
-                // swiftlint:disable:next line_length
-                "The robot searches Hugging Face with its own account, and it is not signed in. Installed apps keep working."
-            ))
-        } actions: {
-            Button(.reachy("Link Reachy Mini"), action: signIn)
+    private var showsWebApps: Bool {
+        model.shownSection == .webApps
+    }
+
+    /// The choice as far as the transport allows it, so that the control always has a
+    /// selected segment.
+    private var shownSection: Binding<AppStoreModel.Section> {
+        Binding { model.shownSection } set: { model.section = $0 }
+    }
+
+    private var isContentLoading: Bool {
+        guard !showsWebApps else {
+            return webApps.isLoading && webApps.apps.isEmpty && !webApps.showsNotice
+        }
+        return isStoreAvailable && model.isContentLoading && !model.showsCommunityNotice
+    }
+
+    private var visibleWebApps: [JSApp] {
+        webApps.visibleApps(scope: model.scope, sort: model.sort, search: model.searchText)
+    }
+
+    private var webAppsList: some View {
+        JSAppsList(
+            model: webApps,
+            apps: visibleWebApps,
+            opening: visit.flatMap { $0.isOpening ? $0.state.app : nil },
+            fix: fix,
+            select: { selectedWebApp = $0 },
+            open: openWebApp,
+            showHiddenAuthors: { showsHiddenAuthors = true }
+        )
+    }
+
+    /// An app's first open goes through its page, whose Open is the consent for that
+    /// app (`JSAppDetailSheet`).
+    private func openWebApp(_ app: JSApp) {
+        if let username = hfAccount?.signedInUsername, webApps.moderation.hasGrantedSignIn(to: app, of: username) {
+            visit?.send(.open(app))
+        } else {
+            selectedWebApp = app
+        }
+    }
+
+    private func fix(_ missing: JSAppsAccess.Missing) {
+        switch missing {
+        case .account, .robotLink: signIn()
+        case .remoteAccess: showSettings()
+        case .nothingToDo: break
         }
     }
 
@@ -278,95 +348,6 @@ struct AppStoreScreen: View {
                 model.isPinned(app) ? .reachy("Unpin") : .reachy("Pin"),
                 systemImage: model.isPinned(app) ? "pin.slash" : "pin"
             )
-        }
-    }
-
-    /// The way to the list of hidden authors — from Discover's own row and from the
-    /// filter menu, one definition so the two cannot drift.
-    private var hiddenAuthorsButton: some View {
-        Button {
-            showsHiddenAuthors = true
-        } label: {
-            Label(.reachy("Hidden authors"), systemImage: AppModerationActions.hideSymbol)
-        }
-    }
-
-    /// One menu holding two inline `Picker`s, which is what buys the checkmarks,
-    /// the VoiceOver wording and the platform's own menu chrome for free. A pair of
-    /// hand-rolled rows would have to earn each of those back.
-    private var filterMenu: some View {
-        @Bindable var model = model
-        return Menu {
-            Picker(.reachy("Show"), selection: $model.scope) {
-                ForEach(AppStoreModel.Scope.allCases) { scope in
-                    Label(scope.title, systemImage: scope.symbol).tag(scope)
-                }
-            }
-            .pickerStyle(.inline)
-
-            Picker(.reachy("Sort by"), selection: $model.sort) {
-                ForEach(AppStoreModel.Sort.allCases) { sort in
-                    Label(sort.title, systemImage: sort.symbol).tag(sort)
-                }
-            }
-            .pickerStyle(.inline)
-
-            // Whenever anybody is hidden, not only while Discover is hiding one of
-            // their apps: the way back must not depend on the catalogue's mood.
-            if !model.moderation.hiddenAuthors.isEmpty {
-                Section { hiddenAuthorsButton }
-            }
-        } label: {
-            Label(
-                .reachy("Filter and sort"),
-                systemImage: model.isFiltering
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle"
-            )
-        }
-        .help(Text(.reachy("Filter and sort")))
-    }
-
-    /// Why this store has no Installed section and no Remove button: over the
-    /// relay the robot installs and starts by name and says nothing else about its
-    /// apps. Said once at the top, where the missing segment would have been,
-    /// rather than discovered one disabled control at a time.
-    private var relayNotice: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(.reachy("Over Hugging Face"))
-                    .font(Typography.subtitle.weight(.semibold))
-                Text(.reachy(
-                    // swiftlint:disable:next line_length
-                    "Install and start apps from here. What is installed, updates and removal need the robot's own network."
-                ))
-                .font(Typography.status)
-                .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "antenna.radiowaves.left.and.right")
-                .foregroundStyle(.tint)
-        }
-    }
-
-    /// A relay session holds the same lock a local app does, and the user cannot
-    /// take it back from here — saying so beats a disabled button with no reason.
-    private var remoteSessionNotice: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(.reachy("In use remotely"))
-                    .font(Typography.subtitle.weight(.semibold))
-                Text(
-                    model.lockHolder
-                        .map { String(localized: .reachy("\($0) is driving this robot over Hugging Face.")) }
-                        ?? String(localized: .reachy("Someone is driving this robot over Hugging Face."))
-                )
-                .font(Typography.status)
-                .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "antenna.radiowaves.left.and.right")
-                .foregroundStyle(.tint)
         }
     }
 }

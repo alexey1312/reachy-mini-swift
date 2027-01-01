@@ -59,7 +59,7 @@ struct RootCallLifecycle: ViewModifier {
     /// makes. Only the phases with no identity at all report none.
     private var connectedIdentity: RobotIdentity? {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity): identity
+        case let .connected(identity), let .unreachable(identity), let .lent(identity): identity
         case .idle, .connecting: nil
         }
     }

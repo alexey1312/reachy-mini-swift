@@ -84,14 +84,6 @@ struct AdvancedScreen: View {
                         Label(.reachy("Developer tools"), systemImage: "stethoscope")
                     }
                 }
-                #if DEBUG
-                    // The #159 prototype: ships to nobody (ADR 0006).
-                    NavigationLink {
-                        JSAppsPrototypeScreen(session: session)
-                    } label: {
-                        Label(.reachy("Web apps"), systemImage: "globe")
-                    }
-                #endif
             }
         }
         .formStyle(.grouped)
@@ -123,7 +115,7 @@ struct AdvancedScreen: View {
 
     private var identity: RobotIdentity? {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity): identity
+        case let .connected(identity), let .unreachable(identity), let .lent(identity): identity
         default: nil
         }
     }

@@ -86,7 +86,9 @@ enum RemoteLinkLifetime {
     ) -> Bool {
         guard isRemote else { return false }
         return switch phase {
-        case .connected, .unreachable:
+        // `.lent` with a remote link is the robot being taken back over a new one.
+        // While the loan runs there is no link, and `isRemote` is false.
+        case .connected, .unreachable, .lent:
             true
         case let .connecting(step):
             switch step {

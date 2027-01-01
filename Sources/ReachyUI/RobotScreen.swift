@@ -153,7 +153,7 @@ struct RobotScreen: View {
 
     private var identity: RobotIdentity? {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity): identity
+        case let .connected(identity), let .unreachable(identity), let .lent(identity): identity
         default: nil
         }
     }

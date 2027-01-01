@@ -605,6 +605,10 @@ The nodes of this target are in `Sources/ReachyUI/Introspection`, all inside `#i
   The screen registers its model with `.introspected(_:)` when it appears.
   The registry holds it weakly, and is in the environment only below `RootIntrospection`:
   a preview and a snapshot have none, so the modifier does nothing there.
+- **The root is a `ZStack`, not a `Group`.**
+  As a `Group`, the gate stayed on screen after the body had answered with the shell (measured on iOS 27.3, 2027-01-01).
+  The introspection tree said `App/Shell` at the same time, so look at the screen and not only at the tree.
+  No preview crosses that line; `test:smoke` connects to the in-app robot and does.
 - **The fork of the tree is the fork of `ReachyRootView.body`**, asked through
   `ConnectProgressModel.releasesGate(for:)`.
   Change one and change the other.
@@ -1221,7 +1225,7 @@ this is that half, and it ships.
   The web apps' notice is version 2, and it says everything Discover's version 1 says,
   so the store keeps one number and an agreement to 2 covers Discover;
   agreeing to 1 afterwards never lowers it.
-  Discover still asks for 1, so a shipped build, which lists no web apps, asks nobody again (ADR 0006, decision 4).
+  Discover still asks for 1, so nobody reads a notice again before they open the web apps (ADR 0006, decision 4).
   `AppModeration.preview()` agrees to every version, so no list in a preview shows a notice unless it asks for one.
 - **Previews never read the reader's choices.**
   `AppStoreModel.preview` takes `AppModeration.preview()`, accepted and hiding nobody,
@@ -1240,7 +1244,7 @@ this is that half, and it ships.
 
 ## An app's own settings
 
-`AppSettingsScreen` is **the only `WKWebView` in this app**, and the only screen that is not built out of the design
+`AppSettingsScreen` is one of the two `WKWebView`s in this app — the other hosts web apps, below — and the only screen that is not built out of the design
 system — because there is nothing to build it out of. The daemon carries no route for an app's configuration; it
 reports a port (`extra["custom_app_url"]`) and the app serves its own page there. A native screen could only be
 written against Conversation App 1.0's `/rpc` and would leave every other app with no settings whatsoever.
@@ -1369,78 +1373,72 @@ welcome, name, motors, camera, microphone, speaker, done.
   and `FirstRunModelTests` covers the gate, the listening and the name.
   Whether a limp head really settles inside the bands on every unit is a hardware question no test here can answer.
 
-## Hosted JS apps — the #159 prototype
+## Web apps (ADR 0006)
 
-`JSApps/`, compiled in `DEBUG` only and reached from Settings → Advanced → Web apps.
+`JSApps/`, and the **Web apps** section of the Apps tab.
 `docs/adr/0006-js-apps.md` holds the decisions; what follows is what the code relies on.
 
+```
+JSAppsList / JSAppDetailSheet ── .open(app) ──► JSAppVisitHost ──► JSAppVisit.update ──► effects
+        (the shell's)                            (the root's)                              │
+RootJSApps: cover, question, alert ◄── state ──────┘            JSAppHandover ◄────────────┘
+```
+
+- **`JSAppVisit.update` decides everything, and nothing else does.**
+  Add a case to the event or the effect rather than a flag beside the state.
+  `JSAppVisitWalkTests` then walks every order of it;
+  give a new piece of work its answers in the walk's `answers(to:)`, or the walk reports a wait that never ends.
+  Every effect carries a ticket, and only the newest one's answer is heard.
+- **The list is the shell's and the visit is the root's.**
+  A visit over the relay ends the connection that the shell belongs to,
+  and a way back that fails throws the shell away with everything mounted under it.
+- **A lent robot keeps the shell** (`ConnectionPhase.lent`, `RobotSession+Lending`).
+  It has an identity and no client.
+  A switch over the phase treats it as "known, and nothing to ask":
+  no dock, no poll, no incident, and the shell stays.
+  `ConnectProgressModel.releasesGate` answers true for it,
+  and it accepts any displayed `.connected` afterwards, because the rail does not follow phases under the shell.
+- **An open from an app's page waits for the page to go** (`JSAppsPresentation.pageLeft`).
+  The question and the cover hang off the root, and neither comes up over a sheet that is still leaving.
+- **The question is mounted twice** (`JSAppQuestion`): on the root, and in the cover for a second try.
+  A dialog comes up only on the topmost presentation.
+  A tap outside it runs no button, so its dismissal sends Cancel after a pause, under the question's own ticket.
 - **The page is the web view's own document, not an iframe in a page of ours.**
   The SDK sees `window.parent === window`, boots from the URL fragment without `host:init`,
   and posts its protocol to its own window,
   where `JSAppHostBridge`'s document-start script forwards `embed:*` to Swift.
   `JSAppHostLiveTests` proves that against a real Space when `REACHY_JS_APP_LIVE` is set,
   on macOS through `swift test` and on an iOS simulator through `xcodebuild test` (its doc comment has the line).
-- **Under the page, the gate is live — and over the LAN it reconnects.**
-  Releasing the relay session drops the root back to `ConnectionScreen`,
-  whose `CandidateSweep` starts on appear and dials known and Bonjour addresses with `automatically: true`.
-  A robot on the same Wi-Fi is therefore connected again over the LAN while the page holds it,
-  and the daemon admits that: its `robot_app_lock` gates central sessions and local Python apps,
-  never a LAN client.
-  The prototype leaves this in place, since it is a measurement;
-  the shipping phase that keeps the shell up while the robot is lent must also keep the sweep from dialling.
+- **The web view is mounted under the steps, not after them.**
+  The page has to run to reach the robot, and to put it to sleep at the end.
 - **The hand-over keys on hardware id, so a simulated daemon cannot be lent.**
   The daemon derives that id from the Pollen audio board's USB serial and omits it without one,
-  so `mise run sim-daemon` registers on central (it does, given a Hugging Face token on the Mac)
-  but is listed without an id: `JSAppsPrototypeModel` reports it as not listed,
-  and `RootJSAppHost.open` releases nothing.
+  so the section says that such a robot has no remote access.
   Matching it by name or peer id instead would break project rule 4 for a robot that does not exist.
-- **`RootJSAppHost` is mounted on the root, above the gate**, for the reason `RootSheets` is:
-  over the relay this app's session is ended before the page loads,
-  the phase leaves `.connected`, and the shell — with the screen the app was opened from — is thrown away.
 - **Only the page's own document speaks for the app.** The injected script forwards a message only when
   `event.source` is the window itself and `event.origin` is its own, and the handler drops any script message
   that is not from the main frame at the Space's host (`JSAppHostBridge.admits`):
   `window.webkit.messageHandlers` is there in every frame, and a frame the page embeds is somebody else's code.
   `JSAppHostBridgeTests` runs the script in a bare `JSContext`, so it needs no WebKit.
-- **Opening is guarded by a flag of its own** (`RootJSAppHost.isOpening`), because over the relay
-  `freeRobot` can take twenty seconds with `hosted` still nil, and a second tap would open the app twice.
-- **Closing waits for `embed:left`**, because that is the page putting the robot to sleep;
-  `JSAppHostModel.leave()` gives it 9.5 s, the reference host's bound.
 - **The token is the narrow one** (`HFOAuthConfiguration.reachyMiniWebApps`), in memory,
   and the web view's data store is non-persistent, so the page's own copy dies with it.
+  `JSAppHandoverTests.narrowTokenOnly` holds that the account's token never reaches an address.
 - **A Python app that holds the robot is stopped first, and only if the reader agrees.**
   Central admits the page beside a running app as a control-only session,
   so the two would send the motors commands at the same time.
-  `JSAppOpenPlan` decides from `RobotSession.appForHandover()`, a reading taken at the tap,
-  because the dock's poll is up to 15 s old while idle.
-  `RootJSAppHost` asks with a `confirmationDialog`
-  — `Stop <app> and open` or Cancel — and waits through `RobotSession.stopRunningAppAndWait(stopping:)`
-  before it hands the relay over.
-  Confirm names the app it stops, and an app that replaced it is asked about again.
-  The page also waits for the parking that follows the app, so it does not drive the robot under a sleep or a return to zero.
-  An app already stopping is waited for with no question; a refused stop or a wait that runs out
-  keeps the page shut, with an alert.
-  The dialog and the alert capture as nothing, so `JSAppOpenPrompt` holds the words and `JSAppOpenPlanTests` reads them.
+  The check is a reading taken at the tap (`RobotSession.appForHandover()`),
+  because the dock's poll is up to 15 s old while idle, and it is taken again after the stop.
+  The app's name stands on a line of its own in the question:
+  a button or a sentence with the name inside has no key in the catalogue and stays English.
 - **The list carries guideline 1.2's three things, and they are the Python store's.**
-  `CommunityAppsNotice(notice: .webApps)` stands in front of the whole screen, the sign-in included;
-  `JSAppsPrototypeModel.visibleApps` is empty until the agreement, so no row can reach the screen before it.
-  Each row's context menu holds `AppModerationActions(app:moderation:)`, Report and Hide,
-  and `HiddenAuthorsScreen` is the way back, with a footer that names both lists.
-  The hidden authors are one list for both catalogues (`JSAppModeration.swift`).
-  A web app is never installed, so Hide is offered for every app with an author.
-- **Every state around the page is previewed, and `.live` is not.**
-  `JSAppHostPreviews` captures loading, the three steps of connecting and a connect with no step,
-  the leave and a failed app, each from `JSAppHostModel.preview(_:)`;
-  `JSAppsPrototypePreviews` captures the list's notice, signed out, a failed sign-in, central being asked,
-  the listing, a robot held by an app, a robot not listed, central failing, the catalogue loading and failing,
-  an author hidden and the hidden authors' list, each from `JSAppsPrototypeModel.preview(…)`.
-  Both files sit inside `#if DEBUG`, like the code they show; the snapshot target and the storybook build Debug.
+  `JSAppsModel.visibleApps` is empty until the agreement, so no row can reach the screen before it.
+  The section and the store share one `AppModeration`, so an author hidden in one leaves the other at once.
+  An app's first open goes through its page, whose Open is the consent for that app and that account.
+- **Every state is previewed but `.live`** (`JSAppsPreviews`, `JSAppVisitPreviews`).
   `.live` is the page alone, and a web view renders nothing headless, so it is uncapturable
   in the sense `AppSettingsScreen.ready` is.
-  `.left` lasts until the cover goes.
   Not captured either: the sign-in sheet, which is `ASWebAuthenticationSession`'s, the row's context menu,
-  and the dialog and alert above.
-  Every host phase but the failure carries a spinner, which captures at whatever phase it reached.
+  the question and the alert.
 
 ## Maintenance, and the guard the robot does not have
 

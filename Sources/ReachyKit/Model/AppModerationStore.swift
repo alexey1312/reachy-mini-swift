@@ -38,6 +38,8 @@ public struct AppModerationStore {
     static let hiddenAuthorsKey = "ReachyKit.hiddenAppAuthors"
     static let noticeKey = "ReachyKit.communityAppsNoticeVersion"
 
+    static let grantedWebAppsKey = "ReachyKit.webAppsGrantedSignIn"
+
     private let defaults: UserDefaults
 
     /// Injectable for the reason `PinnedAppStore` is: `swift test --parallel` runs
@@ -82,5 +84,24 @@ public struct AppModerationStore {
     public func accept(_ notice: Notice) {
         guard !hasAccepted(notice) else { return }
         defaults.set(notice.rawValue, forKey: Self.noticeKey)
+    }
+
+    /// The web apps that the reader agreed to hand the sign-in to, one agreement for
+    /// each app and each account (App Review guideline 4.7.3: "in each instance"). Each
+    /// entry is `account/owner/name`: another account shares another name and another
+    /// profile, so it is asked again.
+    public var grantedWebApps: Set<String> {
+        Set(defaults.stringArray(forKey: Self.grantedWebAppsKey) ?? [])
+    }
+
+    public func grantSignIn(toWebApp id: String, of account: String) {
+        defaults.set(
+            grantedWebApps.union([Self.grant(toWebApp: id, of: account)]).sorted(),
+            forKey: Self.grantedWebAppsKey
+        )
+    }
+
+    public static func grant(toWebApp id: String, of account: String) -> String {
+        "\(account)/\(id)"
     }
 }

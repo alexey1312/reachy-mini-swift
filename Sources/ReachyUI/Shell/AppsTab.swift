@@ -19,22 +19,20 @@ struct AppsTab: View {
     var body: some View {
         @Bindable var router = router
         return NavigationStack {
-            Group {
+            AppStoreScreen(
+                session: session,
+                runningApp: runningApp,
+                model: store,
+                install: install,
+                conversation: conversation,
                 // The relay's store as well as the daemon's: from 1.10.0 a relayed
-                // robot installs from the Hub's catalogue by name.
-                if session.canBrowseApps {
-                    AppStoreScreen(
-                        session: session,
-                        runningApp: runningApp,
-                        model: store,
-                        install: install,
-                        conversation: conversation,
-                        signIn: { router.showsAccount = true }
-                    )
-                } else {
-                    AppsUnavailableView(isRemote: session.isRemote, findRobot: findRobot)
-                }
-            }
+                // robot installs from the Hub's catalogue by name. A robot on loan to
+                // a web app keeps the store it had, under the app's cover.
+                isStoreAvailable: session.canBrowseApps || session.isLent,
+                signIn: { router.showsAccount = true },
+                findRobot: findRobot,
+                showSettings: { router.tab = .settings }
+            )
             .hfAccountToolbar(isPresented: $router.showsAccount)
         }
     }

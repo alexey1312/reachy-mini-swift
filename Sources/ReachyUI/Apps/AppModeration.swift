@@ -29,12 +29,16 @@ final class AppModeration {
     /// The latest notice the reader agreed to (`AppModerationStore.Notice`).
     private(set) var acceptedNotice: AppModerationStore.Notice?
 
+    /// The web apps that may receive the sign-in (`AppModerationStore.grantedWebApps`).
+    private(set) var grantedWebApps: Set<String>
+
     private let store: AppModerationStore
 
     init(store: AppModerationStore = AppModerationStore()) {
         self.store = store
         hiddenAuthors = store.hiddenAuthors
         acceptedNotice = store.acceptedNotice
+        grantedWebApps = store.grantedWebApps
     }
 
     /// Discover's agreement. A reader who agreed in front of the web apps agreed to
@@ -93,6 +97,15 @@ final class AppModeration {
         store.unhide(author)
         hiddenAuthors = store.hiddenAuthors
     }
+
+    func hasGrantedSignIn(to app: JSApp, of account: String) -> Bool {
+        grantedWebApps.contains(AppModerationStore.grant(toWebApp: app.id, of: account))
+    }
+
+    func grantSignIn(to app: JSApp, of account: String) {
+        store.grantSignIn(toWebApp: app.id, of: account)
+        grantedWebApps = store.grantedWebApps
+    }
 }
 
 #if DEBUG
@@ -103,10 +116,15 @@ final class AppModeration {
         ///
         /// `noticeAccepted` agrees to every notice there is, the web apps' included,
         /// so no list in a preview shows a notice unless it asks for one.
-        static func preview(noticeAccepted: Bool = true, hiddenAuthors: [String] = []) -> AppModeration {
+        static func preview(
+            noticeAccepted: Bool = true,
+            hiddenAuthors: [String] = [],
+            grantedWebApps: Set<String> = []
+        ) -> AppModeration {
             let moderation = AppModeration()
             moderation.acceptedNotice = noticeAccepted ? AppModerationStore.Notice.allCases.last : nil
             moderation.hiddenAuthors = hiddenAuthors
+            moderation.grantedWebApps = grantedWebApps
             return moderation
         }
     }

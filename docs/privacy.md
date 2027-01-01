@@ -13,6 +13,8 @@ There is no server behind this app, no account with the developer, no analytics,
 crash reporting SDK and no advertising. Nothing you do in the app is sent anywhere the app does not need to reach to
 do its job.
 One optional feature, Generate, sends what you type to a Space that Pollen Robotics runs, and it asks you first (below).
+From version 0.9.0, a second optional feature, web apps, gives a page that somebody else publishes your Hugging Face name,
+and it asks you first too (below).
 
 ## What the app talks to
 
@@ -78,6 +80,33 @@ Like any website, the Space sees your device's IP address, and it uses that addr
 Generate needs a Hugging Face sign-in, and it asks you to agree before its first use.
 The avatar is kept on this device beside the personality, and the robot does not get it.
 
+**Web apps, only when you open one.**
+From version 0.9.0, the Apps tab can open web apps.
+A web app is a web page that its author publishes as a Hugging Face Space.
+The author is not the developer of this app.
+The page opens on your device, and it controls your robot through the Hugging Face relay that Pollen Robotics runs.
+The list of web apps comes from Pollen Robotics.
+The app reads it without your account, and that server sees your device's IP address, like any website.
+
+Before the list shows any app, a notice says what a web app receives, and you agree to it.
+Before you open an app for the first time, its page in Hey Reachy lists what that app gets, and you choose to open it.
+The app gets:
+
+- A Hugging Face sign-in for web apps only.
+  It gives your user name and your public profile, such as your display name and your picture.
+  It cannot read your private repositories, and it cannot change your account.
+  The app asks for it in your browser, keeps it in memory, and never stores it.
+  A web app never gets the sign-in that this app uses for itself.
+- The identifiers of your robot on the relay, so that the page can find it.
+- The robot's motors, camera, microphone and speaker, while the web app is open.
+- The microphone of your device, only if you allow it when the page asks.
+  The page never gets the camera of your device.
+
+What the page does with this data is the responsibility of its author, and this policy does not cover it.
+The app opens a link that leaves the page in your browser.
+When you close the web app, the app deletes everything that the page stored on your device.
+You can report a web app to Hugging Face, and you can hide all apps of an author, from the app's page or its menu.
+
 **Apple, for the platform features you use.** TestFlight feedback and crash reports go to Apple and are governed by
 Apple's own terms. The app itself sends nothing to Apple beyond what any app does.
 
@@ -96,6 +125,7 @@ The report holds no picture and no sound.
 
 Robot addresses and identities, your preferences, the Hugging Face token (in the Keychain) and any files you download
 from the robot.
+The list of authors you hid is kept here too, and from version 0.9.0 the list of web apps you agreed to open.
 The avatars of the personalities you generated are kept here too, and deleting a personality removes its avatar.
 Deleting the app removes them.
 
@@ -105,7 +135,7 @@ Deleting the app removes them.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | **Local Network** | To find your robot over Bonjour and reach its daemon. The app scans for robots, not for anything else.                               |
 | **Bluetooth**     | Only to put a new robot onto Wi-Fi, and only from that setup flow.                                                                   |
-| **Microphone**    | Only to speak through the robot's speaker during a live session.                                                                     |
+| **Microphone**    | To speak through the robot's speaker during a live session. From version 0.9.0, also in a web app that asks for it, if you allow it. |
 | **Camera**        | Never used to record. The permission string is declared because the WebRTC stack that receives the robot's video references the API. |
 
 ## Children

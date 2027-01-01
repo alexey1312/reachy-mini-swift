@@ -23,7 +23,7 @@ public extension RobotSession.ConnectionPhase {
     func outcome(for stage: RobotSession.ConnectionStage) -> RobotSession.StageOutcome {
         switch self {
         case .idle: .pending
-        case .connected, .unreachable: .done
+        case .connected, .unreachable, .lent: .done
         case let .connecting(step): step.outcome(for: stage)
         }
     }

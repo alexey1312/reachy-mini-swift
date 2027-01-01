@@ -7,7 +7,7 @@
     /// Serves the app's introspection tree for a run started with
     /// `--reachy-introspect <port>`, and for no other run.
     ///
-    /// On the root for the reason `RootJSAppHost` is: the session, the router and
+    /// On the root for the reason `RootJSApps` is: the session, the router and
     /// the progress model are the root's, and the registry has to be in the
     /// environment of every screen below. `docs/adr/0007-introspection-tree.md`
     /// has the design, and `mise run introspect` is the client.

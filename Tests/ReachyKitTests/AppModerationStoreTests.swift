@@ -118,6 +118,20 @@ struct AppModerationStoreTests {
         #expect(store.acceptedNotice == .webApps)
         #expect(defaults.integer(forKey: AppModerationStore.noticeKey) == 99)
     }
+
+    /// App Review guideline 4.7.3 asks for consent "in each instance", so a grant names
+    /// one app and one account.
+    @Test("a sign-in granted to one web app covers no other app and no other account")
+    func webAppGrants() throws {
+        let defaults = try makeDefaults()
+        AppModerationStore(defaults: defaults).grantSignIn(toWebApp: "someone/arcade", of: "fan")
+
+        let grants = AppModerationStore(defaults: defaults).grantedWebApps
+
+        #expect(grants.contains(AppModerationStore.grant(toWebApp: "someone/arcade", of: "fan")))
+        #expect(!grants.contains(AppModerationStore.grant(toWebApp: "someone/quiz", of: "fan")))
+        #expect(!grants.contains(AppModerationStore.grant(toWebApp: "someone/arcade", of: "other")))
+    }
 }
 
 @Suite("HubSpacePage")

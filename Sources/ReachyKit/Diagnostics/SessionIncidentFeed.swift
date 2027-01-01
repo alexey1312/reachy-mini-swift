@@ -36,7 +36,8 @@ public enum SessionIncidentFeed {
         guard case let .connected(robot) = new else { return nil }
         switch old {
         case .connected, .unreachable: return nil
-        case .idle, .connecting: break
+        // A robot taken back is a session of its own, over a new link.
+        case .idle, .connecting, .lent: break
         }
         let version = robot.daemonVersion ?? "unknown"
         return ConnectionIncident.Report(.note, detail: "Connected over \(link), daemon \(version).")

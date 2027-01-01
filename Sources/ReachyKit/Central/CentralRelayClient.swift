@@ -194,10 +194,20 @@ public actor CentralRelayClient {
     /// the online signal: central sweeps a peer whose lease lapsed. Any other family
     /// registered under the same account is left out (`RobotKind`).
     public func robots() async throws -> [CentralRobot] {
+        try await robots(timeout: nil)
+    }
+
+    /// The same with a bound on each listing, for a caller that asks again and again:
+    /// URLSession's 60 s default would turn one lost packet into a minute.
+    public func robots(timeout: TimeInterval?) async throws -> [CentralRobot] {
         struct Response: Decodable {
             let robots: [CentralRobot]
         }
-        let (data, response) = try await session.data(for: authorized(path: "/api/robot-status"))
+        var request = try await authorized(path: "/api/robot-status")
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
+        let (data, response) = try await session.data(for: request)
         try Self.check(response)
         return try JSONCodec.web.decode(Response.self, from: data).robots.reachyMinis
     }

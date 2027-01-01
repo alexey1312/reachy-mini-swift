@@ -67,7 +67,7 @@ struct TVRobotScreen: View {
 
     private var robotName: String {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity):
+        case let .connected(identity), let .unreachable(identity), let .lent(identity):
             identity.name ?? session.address?.displayString ?? Bundle.main.displayName
         case .idle, .connecting:
             Bundle.main.displayName

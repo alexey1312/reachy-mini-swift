@@ -52,3 +52,14 @@ tags:
     element:
       id: "connect.start-simulator"
     direction: DOWN
+
+# Across the line, to the robot that runs inside the app. On 2027-01-01 the gate stayed on
+# screen after a connect, and every snapshot and unit test was green: a preview is drawn on
+# one side of that line.
+- tapOn:
+    id: "connect.start-simulator"
+- extendedWaitUntil:
+    visible: "Moves"
+    timeout: 20000
+- tapOn: "Apps"
+- assertVisible: "Web apps"

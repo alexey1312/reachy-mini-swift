@@ -16,7 +16,8 @@ struct TVRootView: View {
     var body: some View {
         Group {
             switch session.phase {
-            case .connected, .unreachable:
+            // The TV app lends its robot to nobody, so `.lent` is never seen here.
+            case .connected, .unreachable, .lent:
                 TVRobotScreen(session: session, simulator: simulator)
             case .idle, .connecting:
                 TVConnectScreen(session: session) { client in

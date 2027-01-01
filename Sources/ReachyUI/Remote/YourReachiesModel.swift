@@ -210,7 +210,7 @@ public final class YourReachiesModel {
         }
     }
 
-    private static func describe(_ error: any Error) -> String {
+    static func describe(_ error: any Error) -> String {
         guard let failure = error as? CentralRelayClient.Failure else {
             return error.localizedDescription
         }

@@ -17,7 +17,7 @@ import SwiftUI
 /// **The web apps' notice is the same view with a second text** (ADR 0006,
 /// decision 4). It says everything Discover's says, which is what lets one
 /// agreement to it cover both lists, and it adds the Hugging Face sign-in a web
-/// app receives. Only the `DEBUG` web apps' list shows it today.
+/// app receives.
 struct CommunityAppsNotice: View {
     /// Which notice to show. Discover's unless a list asks for another.
     var notice: AppModerationStore.Notice = .communityApps

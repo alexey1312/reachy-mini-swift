@@ -103,7 +103,7 @@ final class RunningAppModel {
         // `resetConnectionState()` clears `runningApp`, so this is belt and braces
         // rather than a reachable state — but a dock floating over the connection
         // screen is exactly the bug it would be.
-        case .idle, .connecting: return nil
+        case .idle, .connecting, .lent: return nil
         case .connected, .unreachable: break
         }
         switch status.state {
@@ -275,7 +275,7 @@ final class RunningAppModel {
         guard session.canControlRunningApp else { return false }
         return switch session.phase {
         case .connected, .unreachable: true
-        case .idle, .connecting: false
+        case .idle, .connecting, .lent: false
         }
     }
 

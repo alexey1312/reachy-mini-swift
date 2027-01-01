@@ -147,7 +147,7 @@ public struct RobotApp: Sendable, Equatable, Identifiable, Codable {
     /// `Codable` for `RobotAppSummary`, which the widget reads out of the App
     /// Group. It is not part of `RobotApp`'s own coding, which is a passthrough of
     /// the generated `AppInfo`.
-    public struct Gradient: Codable, Sendable, Equatable {
+    public struct Gradient: Codable, Sendable, Hashable {
         public let from: String
         public let to: String
 

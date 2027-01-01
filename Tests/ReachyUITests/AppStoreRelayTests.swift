@@ -95,8 +95,8 @@ struct AppStoreRelayTests {
     /// An Installed section holding only this visit's installs would read as
     /// everything the robot has, so there is none — and a choice made on the LAN
     /// survives the visit rather than being overwritten by it.
-    @Test("over the relay the store is Discover alone")
-    func showsDiscoverOnly() async {
+    @Test("over an older relay there is no Installed section")
+    func showsNoInstalledSection() async {
         let session = await relayed(RelayAppsClient())
         let model = AppStoreModel(session: session)
         model.section = .installed
@@ -104,7 +104,7 @@ struct AppStoreRelayTests {
         await model.load(session: session)
 
         #expect(model.isOverRelay)
-        #expect(model.sections == [.discover])
+        #expect(model.sections == [.discover, .webApps])
         #expect(model.shownSection == .discover)
         #expect(model.section == .installed)
         #expect(model.visibleApps.map(\.name) == ["reachy_mini_radio", "face-tracking"])
