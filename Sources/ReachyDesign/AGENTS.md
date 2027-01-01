@@ -444,10 +444,10 @@ It lives here because **both executables link this target**, so SwiftPM copies `
 each — verified on a device build: `en.lproj/Localizable.strings` is present in `ReachyMini.app` _and_ in
 `PlugIns/ReachyWidget.appex`. One catalogue, one hand-off to a translator, two processes served.
 
-**Four languages ship: `de`, `es`, `fr`, `ru`** — 553 keys × 4, plus `Apps/ReachyMini/Resources/InfoPlist.xcstrings`
-for the four `NS*UsageDescription` alerts, which are the first sentences a user reads and live in no catalogue
+**Five translations ship: `de`, `es`, `fr`, `ru`, `zh-Hans`** — 1292 keys × 5, plus `Apps/ReachyMini/Resources/InfoPlist.xcstrings`
+for the five `NS*UsageDescription` alerts, which are the first sentences a user reads and live in no catalogue
 otherwise. That second file does a second job: it gives the **main** bundle real `<lang>.lproj` directories, which is
-what makes the per-app Language picker appear and the App Store list four languages. The catalogue itself lives in the
+what makes the per-app Language picker appear and the App Store list each language. The catalogue itself lives in the
 nested `ReachyMini_ReachyDesign.bundle`, which negotiates independently, so without it the app would advertise
 English while rendering Russian. If a built bundle ever shows no `InfoPlist.strings` at its root, the fallback is a
 `CFBundleLocalizations` array in `Apps/Project.swift` — deliberately not added up front, because a second hand-kept
