@@ -73,7 +73,7 @@ struct FirstRunSpeakerStep: View {
         }
         .task {
             guard !previewMode else { return }
-            await audio.load(session: model.session)
+            await audio.loadSpeaker(session: model.session)
         }
     }
 }

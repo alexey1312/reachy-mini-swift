@@ -38,6 +38,8 @@ final class RobotCheckModel: Identifiable {
     private(set) var sleepPose: SleepPoseCheck = .reading
     private(set) var hearing: RobotHearing = .listening
     private(set) var hasPlayedSound = false
+    /// The robot refused the sound itself. A level that the app could not read is not this.
+    private var wasSoundRefused = false
     private(set) var camera: CameraSession?
     /// Made once, when the check ends. A report that changed under the reader would not be
     /// the text that they read before they shared it.
@@ -204,7 +206,9 @@ final class RobotCheckModel: Identifiable {
     func playTestSound() async {
         let ticket = plan.ticket
         await audio.playTestSound(session: session)
-        guard plan.ticket == ticket, audio.errorMessage == nil else { return }
+        guard plan.ticket == ticket else { return }
+        wasSoundRefused = audio.errorMessage != nil
+        guard !wasSoundRefused else { return }
         hasPlayedSound = true
     }
 }
@@ -297,7 +301,7 @@ private extension RobotCheckModel {
 
     /// Why a step that could run was passed over, when that is more than "skipped".
     func unaskedReason(_ part: RobotCheckPlan.Part) -> RobotCheckPlan.Reason? {
-        part == .sound && audio.errorMessage != nil ? .refused : nil
+        part == .sound && wasSoundRefused ? .refused : nil
     }
 
     func makeReport() -> RobotCheckReport {

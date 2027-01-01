@@ -50,6 +50,22 @@ final class AudioSettingsModel {
         }
     }
 
+    /// The speaker level alone, for a step that only asks about the speaker.
+    ///
+    /// ``load(session:)`` reads the microphone too, and a robot that cannot read that level
+    /// then shows an error over a speaker that works.
+    func loadSpeaker(session: RobotSession) async {
+        guard speaker == nil, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            try await adoptSpeaker(session.volume())
+            errorMessage = nil
+        } catch {
+            errorMessage.recordDaemonFailure(error)
+        }
+    }
+
     func commitSpeaker(session: RobotSession) async {
         let percent = Int(speakerPercent.rounded())
         // Touching the slider without moving it must not send anything: before 1.15.0

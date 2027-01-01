@@ -93,7 +93,7 @@ struct RobotCheckSoundStep: View {
         }
         .task {
             guard !previewMode, obstacle == nil else { return }
-            await model.audio.load(session: model.session)
+            await model.audio.loadSpeaker(session: model.session)
         }
     }
 
