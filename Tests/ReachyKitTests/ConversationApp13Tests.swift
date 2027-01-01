@@ -4,8 +4,8 @@ import ReachyJSON
 import Testing
 
 /// A robot whose conversation goes over a scripted data channel.
-private struct ScriptedConversationClient: RobotAPIClient, ConversationClient {
-    let channel: FakeDataChannel
+struct ScriptedConversationClient: RobotAPIClient, ConversationClient {
+    let channel: any RemoteDataChannel
 
     func makeConversation(port _: Int?) throws -> any ConversationChannel {
         RemoteConversation(
