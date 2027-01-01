@@ -88,35 +88,7 @@ struct FirstRunMotorsStep: View {
                 Text(.reachy("Put it to sleep so the check can see its resting position."))
             }
         } else {
-            poseStatus
-        }
-    }
-
-    @ViewBuilder
-    private var poseStatus: some View {
-        switch model.poseCheck {
-        case .reading:
-            Section {
-                HStack(spacing: Space.sm) {
-                    ProgressView()
-                    Text(.reachy("Reading the motors…"))
-                        .foregroundStyle(.secondary)
-                }
-            }
-        case .checked(.inPosition):
-            Section {
-                Label(.reachy("Every motor is where it should be"), systemImage: "checkmark.circle")
-                    .foregroundStyle(Tone.success.style)
-            }
-        case .checked(.unavailable):
-            Section {
-                Label(
-                    .reachy("This robot does not report its motors one by one, so their position cannot be checked."),
-                    systemImage: "info.circle"
-                )
-            }
-        case let .checked(.outOfPosition(misplaced, swaps)):
-            FirstRunMisplacedMotors(misplaced: misplaced, swaps: swaps)
+            SleepPoseSection(check: model.poseCheck)
         }
     }
 

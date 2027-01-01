@@ -68,6 +68,7 @@ until ./bin/mise run introspect -- ls | grep -q '"path":\["App","Shell"\]'; do s
 | `Shell`          | A robot is connected                                | `selectTab`                                                                                                                                                                                                                  |
 | `Account`, `RemoteRobots`, `Permissions`, `Help` | The root presents that sheet | `close`                                                                                                                                                                                                                      |
 | `FirstRun`       | The first run replaces the shell                    | none                                                                                                                                                                                                                         |
+| `RobotCheck` | The robot check is on screen | none |
 
 An action is in the list only while its control is enabled on the screen.
 `submit` needs an address that parses, and `startSimulator` needs the Developer disclosure open.

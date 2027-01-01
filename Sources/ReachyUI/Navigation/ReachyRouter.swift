@@ -39,6 +39,9 @@ final class ReachyRouter {
     /// most is the one whose robot never answered, and the Settings tab, which also
     /// offers it, does not exist until a robot has.
     var showsHelp = false
+    /// The robot check. Presented from the root, because it must outlive the shell: a link
+    /// that drops in the middle of it is one of its findings.
+    var showsRobotCheck = false
 
     init(tab: Tab = .robot) {
         self.tab = tab

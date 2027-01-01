@@ -139,7 +139,7 @@ public final class SimulatedRobotClient: RobotAPIClient, MovePlaybackClient, @un
     /// refuses: a second move runs beside the first. Either way the second caller
     /// is wrong, which is why `RobotSession+Moves` stops every running move first,
     /// and a simulator that helpfully queued would hide that.
-    private func startMove(aiming target: TeleopTarget) -> String {
+    func startMove(aiming target: TeleopTarget) -> String {
         let uuid = UUID().uuidString
         let claimed = lock.withLock {
             guard moveUUIDs.isEmpty else { return false }
@@ -248,5 +248,13 @@ struct SimulatedTeleopChannel: TeleopChannel {
 extension SimulatedRobotClient: TeleopPoseReading {
     public func teleopPose() async throws -> TeleopTarget? {
         robot.pose
+    }
+}
+
+// MARK: - The robot check
+
+extension SimulatedRobotClient: PoseMoveClient {
+    public func gotoPose(_ target: TeleopTarget, duration _: TimeInterval) async throws -> String {
+        startMove(aiming: target)
     }
 }
