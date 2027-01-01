@@ -70,12 +70,34 @@ def strip_null_branches(node):
         strip_null_branches(value)
 
 
+# Fields that the daemon's source has and no released spec lists yet. They are untyped on
+# purpose: a typed field that changes its shape before the release would fail the decode
+# of the whole backend status, and the motor mode would go with it.
+# Remove an entry when the fetched spec carries the field, and read the field's type then.
+UNRELEASED = {
+    # pollen-robotics/reachy_mini#1756, open on 2027-01-01.
+    "RobotBackendStatus": ("hardware_errors", "motors_off"),
+}
+
+
+def add_unreleased(spec):
+    """Add the unreleased fields as optional values of any type."""
+    schemas = spec.get("components", {}).get("schemas", {})
+    for name, fields in UNRELEASED.items():
+        properties = schemas.get(name, {}).get("properties")
+        if properties is None:
+            continue
+        for field in fields:
+            properties[field] = {"title": field.replace("_", " ").title()}
+
+
 def main():
     path = sys.argv[1]
     with open(path) as f:
         spec = json.load(f)
     relax_nullable_required(spec)
     strip_null_branches(spec)
+    add_unreleased(spec)
     with open(path, "w") as f:
         json.dump(spec, f, indent=1, ensure_ascii=False)
         f.write("\n")

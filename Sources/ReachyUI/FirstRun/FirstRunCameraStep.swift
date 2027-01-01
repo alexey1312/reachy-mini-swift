@@ -26,25 +26,11 @@ struct FirstRunCameraStep: View {
             title: String(localized: .reachy("Look through its eyes")),
             message: String(localized: .reachy("This is what your robot's camera sees right now. Wave at it."))
         ) {
-            Section {
-                if let camera {
-                    CameraViewport(session: camera, robot: robot)
-                        .frame(height: Metrics.stepPicture)
-                        .listRowInsets(EdgeInsets())
-                } else {
-                    ContentUnavailableView(
-                        .reachy("No live view"),
-                        systemImage: "video.slash",
-                        description: Text(
-                            .reachy(
-                                "The video connection to the robot did not open, so there is no picture to check."
-                            )
-                        )
-                    )
-                }
-            } footer: {
-                Text(.reachy("The live view stays in the Live tab after setup."))
-            }
+            RobotPictureSection(
+                camera: camera,
+                robot: robot,
+                footer: .reachy("The live view stays in the Live tab after setup.")
+            )
         } actions: {
             if camera == nil {
                 ReachyActionButton(.reachy("Continue"), fullWidth: true) {

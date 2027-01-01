@@ -3,13 +3,15 @@ import Foundation
 @testable import ReachyUI
 import Testing
 
-private final class AudioStubClient: RobotAPIClient, AudioLevelClient, @unchecked Sendable {
+private final class AudioStubClient: RobotAPIClient, AudioLevelClient, TestSoundClient, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var speakerWrites: [Int] = []
     private(set) var microphoneWrites: [Int] = []
     /// Simulates a daemon that refuses to go past this, so the slider has to
     /// follow the robot rather than its own last position.
     var ceiling = 100
+    var refusesMicrophone = false
+    var refusesSound = false
 
     private var status: Components.Schemas.DaemonStatus {
         let json = """
@@ -42,7 +44,12 @@ private final class AudioStubClient: RobotAPIClient, AudioLevelClient, @unchecke
     }
 
     func microphoneVolume() async throws -> AudioLevel {
-        AudioLevel(percent: 20, platform: "pulseaudio", device: "mic")
+        if refusesMicrophone { throw URLError(.badServerResponse) }
+        return AudioLevel(percent: 20, platform: "pulseaudio", device: "mic")
+    }
+
+    func playTestSound() async throws {
+        if refusesSound { throw URLError(.badServerResponse) }
     }
 
     func setVolume(_ percent: Int) async throws -> AudioLevel {
@@ -65,6 +72,31 @@ struct AudioSettingsModelTests {
         let session = RobotSession(configuration: configuration) { _ in client }
         #expect(await session.connect(to: .init(host: "127.0.0.1")))
         return session
+    }
+
+    @Test("a microphone that cannot be read is no error on a speaker step")
+    func speakerAlone() async {
+        let client = AudioStubClient()
+        client.refusesMicrophone = true
+        let model = AudioSettingsModel()
+        await model.loadSpeaker(session: session(client))
+        #expect(model.speakerPercent == 40)
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test("the check calls the sound refused only when a play failed", arguments: [true, false])
+    func checkSound(refuses: Bool) async {
+        let client = AudioStubClient()
+        client.refusesMicrophone = true
+        client.refusesSound = true
+        let model = await RobotCheckModel(session: session(client), readPose: nil)
+        model.begin()
+        for _ in 0 ..< 3 { model.skip() }
+        await model.audio.load(session: model.session)
+        #expect(model.audio.errorMessage != nil)
+        if refuses { await model.playTestSound() }
+        model.skip()
+        #expect(model.plan.result(.sound) == .init(.notChecked, refuses ? .refused : .skipped))
     }
 
     @Test("loading seeds the sliders from the robot")

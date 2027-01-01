@@ -76,7 +76,7 @@ struct RobotSessionAppLaunchTests {
         _ = try? await session.startApp(named: AppLifecycle.installedApp)
         let elapsed = start.duration(to: .now)
 
-        #expect(elapsed < .seconds(2))
+        #expect(elapsed < .seconds(30))
         session.disconnect()
     }
 

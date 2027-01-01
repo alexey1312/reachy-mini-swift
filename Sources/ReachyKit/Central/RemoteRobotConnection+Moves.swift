@@ -102,12 +102,19 @@ public extension RemoteRobotConnection {
     /// Walks the head, body and antennas back to the pose `gotoNeutral` sends over
     /// HTTP — the same numbers, since the neutral is the robot's, not the route's.
     func gotoNeutral(duration: TimeInterval) async throws -> String {
-        try await performMotion("goto_target", payload: [
-            "head": .array([.number(0), .number(0), .number(0), .number(0), .number(0), .number(0)]),
-            "antennas": .array([.number(-0.1745), .number(0.1745)]),
-            "body_yaw": .number(0),
-            "duration": .number(duration),
-        ])
+        try await gotoPose(.zeroPose, duration: duration)
+    }
+
+    /// One `goto_target`. The answer comes when the robot has arrived.
+    ///
+    /// **`head` is a flat 4×4 matrix, and six numbers are not a shorter spelling of it.**
+    /// The daemon runs `np.array(cmd.head).reshape(4, 4)` before it starts the move
+    /// (`daemon/commands.py`, 1.16.0). Six numbers raise there, and no answer comes back.
+    /// `gotoNeutral` sent six zeros until this was read, so a relayed robot did not park.
+    func gotoPose(_ target: TeleopTarget, duration: TimeInterval) async throws -> String {
+        var payload = RemoteTeleopChannel.payload(for: target)
+        payload["duration"] = .number(duration)
+        try await performMotion("goto_target", payload: payload)
         let handle = UUID().uuidString
         playbackHandle = handle
         return handle

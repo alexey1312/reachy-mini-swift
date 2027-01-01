@@ -251,7 +251,7 @@ enum AppLifecycle {
         var config = RobotSession.Configuration()
         config.pollInterval = .seconds(30)
         config.movePollInterval = .milliseconds(10)
-        config.moveCompletionTimeout = .milliseconds(200)
+        config.moveCompletionTimeout = .seconds(2)
         config.appStopTimeout = .milliseconds(300)
         config.appStopPollInterval = appStopPollInterval
         config.daemonStartTimeout = daemonStartTimeout

@@ -103,6 +103,17 @@ You can report a web app to Hugging Face, and you can hide all apps of an author
 **Apple, for the platform features you use.** TestFlight feedback and crash reports go to Apple and are governed by
 Apple's own terms. The app itself sends nothing to Apple beyond what any app does.
 
+**The robot check report, only if you share it.**
+From version 0.9.0, the app can check the motors, the camera, the microphones and the speaker of your robot,
+and write a report about them.
+The app shows you the full report first, and it sends the report nowhere by itself.
+You choose if you copy it or share it, and with whom.
+The report holds the results of the check, the versions of the app and of the robot's software,
+the kind of robot, its health values and the recent connection events.
+It leaves out the robot's name, network addresses, the serial number, the Wi-Fi name,
+your Hugging Face name and every token.
+The report holds no picture and no sound.
+
 ## What stays on your device
 
 Robot addresses and identities, your preferences, the Hugging Face token (in the Keychain) and any files you download

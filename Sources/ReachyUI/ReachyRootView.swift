@@ -183,6 +183,14 @@ public struct ReachyRootView<Developer: View>: View {
             )
         )
         .modifier(
+            RootRobotCheck(
+                session: session,
+                router: router,
+                hfAccount: hfAccount,
+                remoteLink: remoteLink
+            )
+        )
+        .modifier(
             RootJSApps(
                 session: session,
                 hfAccount: hfAccount,

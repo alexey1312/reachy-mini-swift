@@ -24,6 +24,7 @@ struct RobotScreen: View {
     private let conversation: ConversationModel?
 
     @Environment(\.reachyPreviewMode) private var previewMode
+    @Environment(ReachyRouter.self) private var router: ReachyRouter?
 
     init(
         session: RobotSession,
@@ -42,6 +43,9 @@ struct RobotScreen: View {
     var body: some View {
         Form {
             statusSection
+            if let faults = session.reportedMotorFaults {
+                MotorFaultRows(faults: faults) { router?.showsRobotCheck = true }
+            }
             // Under the status rather than at the foot of the form: it qualifies
             // everything below it, and at the foot it sat past the fold on every
             // device — the reference captured for it never showed it.
@@ -109,7 +113,9 @@ struct RobotScreen: View {
     private var healthLink: some View {
         if let health, health.phase != .unavailable || session.lastStatus?.controlLoop != nil {
             NavigationLink {
-                RobotHealthScreen(model: health)
+                RobotHealthScreen(model: health, motorFaults: session.reportedMotorFaults) {
+                    router?.showsRobotCheck = true
+                }
             } label: {
                 LabeledContent(.reachy("State"), value: healthSummary)
             }
@@ -211,7 +217,9 @@ struct RobotScreen: View {
             // A `disabled` robot answers every motion command and stays limp, so
             // the motor mode is a fact about the robot worth a row of its own.
             if let mode = session.lastStatus?.backendStatus?.value1?.motorControlMode {
-                LabeledContent(.reachy("Motors"), value: String(localized: MotorModeCaption.text(for: mode)))
+                LabeledContent(.reachy("Motors"), value: String(
+                    localized: MotorModeCaption.text(for: mode, faults: session.reportedMotorFaults)
+                ))
             }
         }
     }
