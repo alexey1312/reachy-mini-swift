@@ -261,10 +261,11 @@ There is one directory, named after the version being pushed, and the previous o
 is renamed rather than kept — two directories would be two answers to what the
 store says.
 
-**The page has five languages: `en-US`, `de-DE`, `fr-FR`, `es-ES` and `ru`.**
+**The page has six languages: `en-US`, `de-DE`, `fr-FR`, `es-ES`, `ru` and `zh-Hans`.**
+`metadata/visionos/` still has five, because that text is from 0.8.0.
 Each directory of `metadata/` has one file per language, and a push sends all of them.
 
-- A new `whatsNew` needs its translation in the four other files, or they keep the notes of the version before.
+- A new `whatsNew` needs its translation in the five other files, or they keep the notes of the version before.
 - Do not repeat a word of the name or the subtitle in `keywords`: Apple already searches both.
   Choose the keywords for each language, and do not translate the English list.
 - The limits are 30 characters for the name and the subtitle, 100 for the keywords,
