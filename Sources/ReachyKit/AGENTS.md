@@ -404,6 +404,10 @@ Transport + domain core. No UI imports (SwiftUI/UIKit forbidden here). Swift 6 s
     connection, a dock tapping a button pays for one per tap, and an abandoned channel holds nothing even if
     `close()` was never reached. `ConversationRPCRequestTests` proves both halves by counting the server's accepted
     connections — one test would pass against a server that could only count to one, so there are two.
+  - **A cancelled pump touches nothing.**
+    Two calls in a row with no listener close the first socket and open a second one.
+    The end of the first pump used to fail the second call with `.unreachable`.
+    `ConversationToolCallTests.twoCallsInARow` holds this, and the app's own methods showed it first.
   - **Every stream here uses `AsyncStream.makeStream`, never the builder form.** The builder closure is what a
     closure capturing the escaping continuation nests inside, and that shape sends `ClosureLifetimeFixup` into a
     walk it does not return from. An actor has no `withLock` to nest either, which is the structural half of the
