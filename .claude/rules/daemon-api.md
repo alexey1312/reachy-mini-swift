@@ -626,6 +626,22 @@ regex-scrapes the literal out of the app's `main.py`, so what arrives is the app
 
 ## Facts
 
+- **`motor_control_mode: enabled` is not "each motor has power".**
+  It is the last mode that somebody asked for,
+  and a motor that switches itself off after an overload does not change it.
+  pollen-robotics/reachy_mini#1756 adds `motors_off` and `hardware_errors` to `RobotBackendStatus`.
+  It was open on 2027-01-01, and 1.16.0 does not have the fields.
+  `Scripts/normalize-openapi.py` adds both to the spec as untyped values (`UNRELEASED`),
+  and `DaemonStatus.motorFaults` reads them by hand:
+  `nil` is "does not say", and another shape does not break the decode of the status.
+  Remove the entry when a released spec carries the fields.
+  The MuJoCo backend answers `enabled` whatever `set_mode` asks, so it has no sleep and no motor fault.
+- **The head of a relayed `goto_target` is a flat 4×4 matrix.**
+  `daemon/commands.py` runs `np.array(cmd.head).reshape(4, 4)` outside the coroutine that answers,
+  so six numbers raise there and the client waits for its timeout.
+  `gotoNeutral` sent six zeros over the relay until 0.9.0.
+  The HTTP route takes `{x, y, z, roll, pitch, yaw}` and has no such trap.
+
 - **`POST /api/media/release` gives the camera and the audio to an app, and it stops the relay first.**
   The daemon stops the central signaling relay, then the media pipeline,
   and then sets `media_released` (`daemon/daemon.py:158`, read on 1.15.1).

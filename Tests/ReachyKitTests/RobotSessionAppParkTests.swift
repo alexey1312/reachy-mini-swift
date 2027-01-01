@@ -110,8 +110,7 @@ struct RobotSessionAppParkTests {
     /// 600 ms park went red on CI at 231 ms, having measured a loaded three-core
     /// runner and nothing else. Only the right branch has jitter to speak of — the
     /// wrong one sleeps the whole `neutralDelay` — so the gap buys less than the
-    /// headroom does, and `refusesAStoppedBackendWithoutWaiting` bounds the same
-    /// shape at the same two seconds.
+    /// headroom does. `refusesAStoppedBackendWithoutWaiting` bounds the same shape.
     @Test("a stop returns before the parking has finished")
     func stopDoesNotWaitOutTheParking() async throws {
         let client = AppLifecycleClient(neutralDelay: .seconds(5))

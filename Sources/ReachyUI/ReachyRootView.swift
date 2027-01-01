@@ -172,6 +172,14 @@ public struct ReachyRootView<Developer: View>: View {
                 connect: connectRemotely
             )
         )
+        .modifier(
+            RootRobotCheck(
+                session: session,
+                router: router,
+                hfAccount: hfAccount,
+                remoteLink: remoteLink
+            )
+        )
         #if DEBUG
         // The #159 prototype's host: above the gate, for the reason `RootSheets` is.
         .modifier(

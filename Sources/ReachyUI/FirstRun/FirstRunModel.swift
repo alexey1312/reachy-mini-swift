@@ -24,34 +24,18 @@ final class FirstRunModel {
         case welcome, name, motors, camera, microphone, speaker, done
     }
 
-    /// Where the sleep-position check stands. Separate from the reading itself so the
-    /// first frame's absence is not mistaken for a daemon that has no such field.
-    enum PoseCheck: Equatable {
-        case reading
-        case checked(SleepPosition.Reading)
-    }
-
-    enum Hearing: Equatable {
-        case listening
-        case heard
-        /// The robot reports no direction of arrival — no array, or firmware below the
-        /// 2.1.0 the daemon needs to read one. Nothing here can tell it heard anything.
-        case unsupported
-    }
-
-    typealias ReadPose = @MainActor () async throws -> RobotStateFrame?
+    typealias PoseCheck = SleepPoseCheck
+    typealias Hearing = RobotHearing
+    typealias ReadPose = RobotSenses.ReadPose
     typealias Rename = @MainActor (RobotSession, String) async throws -> String
     typealias Power = @MainActor (RobotSession) async -> Void
     typealias Finish = @MainActor (RobotSession) async -> Void
 
     /// The daemon's own ceiling (`MAX_ROBOT_NAME_LENGTH` in `utils/robot_name.py`).
     static let maximumNameLength = 64
-    /// Frames in a row with speech in them before the robot counts as having heard.
-    static let speechFrames = 2
-    /// Frames with no direction at all before the check gives up on the field.
-    static let silentFrames = 4
-    /// Failed pose reads before the check stops holding the wake-up.
-    static let unreadableFrames = 3
+    static let speechFrames = RobotSenses.speechFrames
+    static let silentFrames = RobotSenses.silentFrames
+    static let unreadableFrames = RobotSenses.unreadableFrames
 
     let session: RobotSession
     private(set) var step: Step = .welcome
@@ -184,36 +168,14 @@ final class FirstRunModel {
     /// check has either passed or has nothing to say.
     var canWake: Bool {
         guard !session.isAwake, session.powerTransition == nil else { return false }
-        switch poseCheck {
-        case .reading: return false
-        case let .checked(reading): return reading.allowsWake
-        }
+        return poseCheck.allowsWake
     }
 
-    /// Reads the motors until the run wakes the robot or the step goes away. A read
-    /// that fails keeps the last answer — only a reading that arrived may change it —
-    /// unless none ever has, in which case the check stops holding the wake-up.
+    /// Reads the motors until the run wakes the robot or the step goes away.
     func watchPose() async {
-        var failures = 0
-        while !Task.isCancelled, !hasWoken {
-            do {
-                let frame = try await readPose?()
-                let wasInPosition = poseCheck == .checked(.inPosition)
-                poseCheck = .checked(SleepPosition.reading(
-                    headJoints: frame?.headJoints,
-                    antennas: frame?.antennas,
-                    wasInPosition: wasInPosition
-                ))
-                failures = 0
-            } catch {
-                failures += 1
-                if poseCheck == .reading, failures >= Self.unreadableFrames {
-                    poseCheck = .checked(.unavailable)
-                }
-            }
-            guard readPose != nil else { return }
-            try? await Task.sleep(for: pollInterval)
-        }
+        await RobotSenses.watchSleepPose(
+            readPose: readPose, pollInterval: pollInterval, while: { !hasWoken }, update: { poseCheck = $0 }
+        )
     }
 
     /// Builds the twin on first use and starts it; the step stops it on the way out.
@@ -241,34 +203,9 @@ final class FirstRunModel {
 
     // MARK: - Microphone
 
-    /// Listens until the robot reports speech twice in a row, or until it has shown it
-    /// reports no direction at all. A read that fails says nothing either way.
     func listen() async {
-        var speech = 0
-        var silent = 0
-        while !Task.isCancelled, hearing == .listening {
-            guard let readPose else {
-                hearing = .unsupported
-                return
-            }
-            if let frame = try? await readPose() {
-                if let direction = frame.directionOfArrival {
-                    silent = 0
-                    speech = direction.speechDetected ? speech + 1 : 0
-                    if speech >= Self.speechFrames {
-                        hearing = .heard
-                        return
-                    }
-                } else {
-                    silent += 1
-                    if silent >= Self.silentFrames {
-                        hearing = .unsupported
-                        return
-                    }
-                }
-            }
-            try? await Task.sleep(for: pollInterval)
-        }
+        guard hearing == .listening else { return }
+        hearing = await RobotSenses.listen(readPose: readPose, pollInterval: pollInterval)
     }
 
     // MARK: - Speaker
@@ -280,17 +217,6 @@ final class FirstRunModel {
         guard audio.errorMessage == nil else { return }
         hasPlayedSound = true
         needsHelp = false
-    }
-}
-
-private extension SleepPosition.Reading {
-    /// Out of position is the one reading that holds the wake-up.
-    var allowsWake: Bool {
-        if case .outOfPosition = self {
-            false
-        } else {
-            true
-        }
     }
 }
 

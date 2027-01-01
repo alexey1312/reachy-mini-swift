@@ -81,6 +81,24 @@ public extension RobotConnection {
         try await goto(.of(dataset: dataset, move: move), duration: duration)
     }
 
+    /// A pose of the caller's own, as one `goto`.
+    ///
+    /// Throws ``ReachyKitError/moveBusy`` when the walk never started. The caller asks
+    /// for at least half a second, which outlasts the round trip of ``requireStarted(_:)``.
+    func gotoPose(_ target: TeleopTarget, duration: TimeInterval) async throws -> String {
+        let uuid = try await goto(
+            MoveStartPose(
+                x: target.x, y: target.y, z: target.z,
+                roll: target.roll, pitch: target.pitch, yaw: target.wireYaw,
+                antennas: [target.antennaRight, target.antennaLeft],
+                bodyYaw: target.bodyYaw
+            ),
+            duration: duration
+        )
+        try await requireStarted(uuid)
+        return uuid
+    }
+
     private func goto(_ pose: MoveStartPose, duration: TimeInterval) async throws -> String {
         // `head_pose` is an `anyOf` of two pose shapes, which the generator renders
         // as a struct with one optional per branch rather than as an enum — filling

@@ -33,7 +33,10 @@
             noMedia: Bool? = nil,
             // Absent unless asked for, like `noMedia`. A backend that starts while the
             // media is released is not wired to the loop the idle reset runs on.
-            mediaReleased: Bool? = nil
+            mediaReleased: Bool? = nil,
+            // Absent unless asked for, as on each released daemon: the two fields of
+            // pollen-robotics/reachy_mini#1756.
+            motorFaults: MotorFaults? = nil
         ) -> Components.Schemas.DaemonStatus {
             let camera = cameraSpecsName ?? Self.previewCameraName(
                 wirelessVersion: wirelessVersion,
@@ -43,7 +46,8 @@
             let backend = state == .running
                 ? """
                 {"ready": true, "motor_control_mode": "\(motorMode.rawValue)",
-                 "last_alive": null, "control_loop_stats": \(Self.previewLoopJSON(controlLoop))}
+                 "last_alive": null, "control_loop_stats": \(Self.previewLoopJSON(controlLoop))\(Self
+                    .previewFaultsJSON(motorFaults))}
                 """
                 : "null"
             let errorField = error.map { "\"error\": \"\($0)\"," } ?? ""
@@ -75,6 +79,15 @@
                 return "mujoco"
             }
             return wirelessVersion ? "wireless" : "lite"
+        }
+
+        private static func previewFaultsJSON(_ faults: MotorFaults?) -> String {
+            guard let faults else { return "" }
+            let off = faults.motorsOff.map { "\"\($0)\"" }.joined(separator: ",")
+            let errors = faults.hardwareErrors.sorted { $0.key < $1.key }.map { motor, list in
+                "\"\(motor)\": [\(list.map { "\"\($0)\"" }.joined(separator: ","))]"
+            }.joined(separator: ",")
+            return ", \"motors_off\": [\(off)], \"hardware_errors\": {\(errors)}"
         }
 
         /// Written back out as the daemon writes it — one key per measurement,

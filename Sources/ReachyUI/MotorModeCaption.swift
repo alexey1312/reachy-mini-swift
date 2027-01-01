@@ -12,8 +12,15 @@ import ReachyKit
 /// enum is closed, so an exhaustive switch is what keeps a new mode from shipping
 /// as its wire value.
 enum MotorModeCaption {
-    static func text(for mode: Components.Schemas.MotorControlMode) -> LocalizedStringResource {
-        switch mode {
+    /// The mode is what somebody asked for, and a motor can switch itself off under it. So
+    /// "On" gives way when the robot names a motor that is off.
+    static func text(
+        for mode: Components.Schemas.MotorControlMode, faults: MotorFaults? = nil
+    ) -> LocalizedStringResource {
+        if mode == .enabled, faults?.motorsOff.isEmpty == false {
+            return .reachy("Some are off")
+        }
+        return switch mode {
         case .enabled: .reachy("On")
         case .disabled: .reachy("Off")
         case .gravityCompensation: .reachy("Gravity compensation")

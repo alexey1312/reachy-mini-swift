@@ -61,6 +61,9 @@
                     name: "Help",
                     actions: [IntrospectionAction("close") { [self] in showsHelp = false }]
                 )
+            } else if showsRobotCheck {
+                // No close: only the check knows when the robot is back where it was.
+                IntrospectionNode(name: "RobotCheck", actions: [])
             } else {
                 nil
             }

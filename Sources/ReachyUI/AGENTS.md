@@ -1283,6 +1283,29 @@ purpose so no Hugging Face credential passes through one of ours.)
   carrying no metadata at all is not an oversight either: it is what a local app with no Hub card looks like, which
   is the one case `describedFromInstalled` still cannot describe.
 
+## The robot check
+
+`RobotCheck/` — motors, camera, microphones, sound, and a report for support.
+`RobotCheckPlan` in `ReachyKit` decides, `RobotCheckModel` runs the motions,
+and `RootRobotCheck` holds the model and presents the sheet (`ReachyRouter.showsRobotCheck`).
+Help & support opens it, and so does `MotorFaultRows` on the Robot tab and on State.
+
+- **Change the sequence in the plan and run `RobotCheckWalkTests`.**
+  The walk holds one motion at a time, no wake and no probe after a cancel,
+  a robot that ends as it was or a report that says no, and no late answer.
+- **A motion is a task of the model and not of a view**, so the way back runs when the sheet or the shell goes away.
+  The model compares `RobotSession.robotCheckConnection`: another robot gets no motion from an old check.
+- **The check stops nobody.**
+  A robot that an app, a dance or another device holds makes the step "not checked".
+  The owner can stop the app with a button that follows its name (`TeleopOwnership`).
+- **Nothing measured is never a pass**, and an owner who saw a movement does not change that.
+  `MotorProbe.tolerance` is not calibrated on a real robot, and the report says so.
+- **The report is a log in English**, as the connection journal is.
+  A new free text goes through the redaction in `RobotCheckReport`, and `RobotCheckReportTests` must carry it.
+- `RobotSenses` and `RobotCheckSections` are what the first run and the check share.
+  A change there moves the references of both.
+- `RobotCheckLiveTests` runs the motor step against `mise run sim-daemon` (`REACHY_SIM_HOST`, `REACHY_SIM_PORT`).
+
 ## The first run (#169)
 
 `FirstRun/` — `FirstRunFlow`, `FirstRunModel` and one view per step:

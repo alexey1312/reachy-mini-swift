@@ -11,8 +11,21 @@ import SwiftUI
 struct HelpSupportScreen: View {
     let session: RobotSession
 
+    @Environment(ReachyRouter.self) private var router: ReachyRouter?
+
     var body: some View {
         Form {
+            if isConnected {
+                Section {
+                    Button(.reachy("Check the robot"), systemImage: "checklist") {
+                        router?.showsRobotCheck = true
+                    }
+                } footer: {
+                    Text(
+                        .reachy("Checks the motors, camera, microphones and sound, and writes a report for support.")
+                    )
+                }
+            }
             Section {
                 link(
                     .reachy("Troubleshooting"),
@@ -56,6 +69,15 @@ struct HelpSupportScreen: View {
         .formStyle(.grouped)
         .readablePage()
         .navigationTitle(.reachy("Help & support"))
+    }
+
+    /// The screen opens from the connect gate as well, where there is no robot to check.
+    private var isConnected: Bool {
+        if case .connected = session.phase {
+            true
+        } else {
+            false
+        }
     }
 
     private func link(_ title: LocalizedStringResource, systemImage: String, to url: URL) -> some View {
