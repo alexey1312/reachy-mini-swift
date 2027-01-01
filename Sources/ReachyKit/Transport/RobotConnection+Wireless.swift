@@ -72,13 +72,15 @@ extension RobotConnection {
     /// - Parameter canReport404: whether this route can legitimately answer 404 for a
     ///   resource that is simply absent. Everywhere else a 404 means the route was never
     ///   mounted, which is what a Lite robot looks like.
+    /// - Parameter session: a session with a longer budget, for a route that needs it.
     @discardableResult
     func wirelessData(
         method: String = "GET",
         path: String,
         queryItems: [URLQueryItem] = [],
         body: Data? = nil,
-        canReport404: Bool = false
+        canReport404: Bool = false,
+        over session: URLSession? = nil
     ) async throws -> Data {
         guard let url = address.httpURL(path: path, queryItems: queryItems) else {
             throw ReachyKitError.invalidAddress(address)
@@ -90,7 +92,7 @@ extension RobotConnection {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
 
-        let (data, response) = try await wirelessSession.data(for: request)
+        let (data, response) = try await (session ?? wirelessSession).data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw ReachyKitError.daemonRejected(statusCode: -1)
         }

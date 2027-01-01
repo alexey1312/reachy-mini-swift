@@ -48,6 +48,17 @@ struct RobotConnectionCacheTests {
         #expect(request?.url?.path == "/cache/reset-apps")
     }
 
+    /// The daemon gives `uv cache clean` 120 s before the delete starts.
+    @Test("the app reset waits longer than the daemon's own limit")
+    func resetOutlastsTheCacheClean() async throws {
+        let connection = try RobotConnection(address: RobotAddress(host: "10.42.0.1"))
+
+        let reset = await connection.appResetSession
+        let wireless = await connection.wirelessSession
+        #expect(reset.configuration.timeoutIntervalForRequest > 120)
+        #expect(wireless.configuration.timeoutIntervalForRequest == 15)
+    }
+
     /// The daemon answers 200 with a different `message` when the directory was
     /// already gone. Both are success, and the client drops the sentence rather
     /// than putting the daemon's English on a screen it cannot translate.

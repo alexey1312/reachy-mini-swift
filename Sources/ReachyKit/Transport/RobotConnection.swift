@@ -25,6 +25,11 @@ public actor RobotConnection {
     /// PyPI or driven `nmcli`, so they need a far longer budget than the health poll.
     /// Not `private`: the routes live in `RobotConnection+Wireless`, a sibling file.
     let wirelessSession: URLSession
+    /// `/cache/reset-apps` alone. After daemon 1.16.0 the route runs `uv cache clean`
+    /// before it deletes the apps, and gives that command 120 s. The daemon finishes
+    /// the delete even when the client stops waiting, so a short budget shows a failure
+    /// for an action that succeeds.
+    let appResetSession: URLSession
     /// Everything the robot answers only after talking to Hugging Face: the app
     /// catalogue, which the daemon budgets at 30 s
     /// (`apps/sources/hf_space.REQUEST_TIMEOUT`), `/api/hf-auth/*`, whose
@@ -35,6 +40,9 @@ public actor RobotConnection {
     /// The generated client again, on that longer budget — the transport carries
     /// the timeout, so one `Client` cannot serve both.
     let hubClient: Client
+
+    /// The daemon's 120 s for the uv cache, and a minute for the delete after it.
+    static let appResetTimeout: TimeInterval = 180
 
     public init(address: RobotAddress, session: URLSession? = nil) throws {
         guard let serverURL = address.rootURL else {
@@ -79,6 +87,7 @@ public actor RobotConnection {
         readinessSession = makeSession(timeout: 10)
         assetSession = makeSession(timeout: 20, resourceTimeout: 120)
         wirelessSession = makeSession(timeout: 15)
+        appResetSession = makeSession(timeout: Self.appResetTimeout)
         let hubSession = makeSession(timeout: 35)
         self.hubSession = hubSession
         hubClient = Client(

@@ -27,6 +27,9 @@ public protocol CacheMaintenanceClient: Sendable {
     /// The daemon does not stop a running app first and does not put anything
     /// back — a process left running is a process whose interpreter has been
     /// deleted out from under it. Callers are responsible for both.
+    ///
+    /// The daemon after 1.16.0 also clears the uv cache first, which can take
+    /// 120 s (``RobotConnection/appResetTimeout``).
     func resetApps() async throws
 }
 
@@ -36,7 +39,7 @@ extension RobotConnection: CacheMaintenanceClient {
     }
 
     public func resetApps() async throws {
-        try await wirelessData(method: "POST", path: "/cache/reset-apps")
+        try await wirelessData(method: "POST", path: "/cache/reset-apps", over: appResetSession)
     }
 }
 
