@@ -101,7 +101,7 @@ Hey Reachy is a separate app, and this is where it differs:
   never exposed.
 - **Files** — an SFTP browser for the robot's filesystem.
 - **At home on Apple platforms** — widgets on the Home Screen, Lock Screen and StandBy, the Mac menu bar, Control
-  Center controls, Siri, Spotlight, six themes, and five languages.
+  Center controls, Siri, Spotlight, six themes, and six languages.
 
 ## Try it
 

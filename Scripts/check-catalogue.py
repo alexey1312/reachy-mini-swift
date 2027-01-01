@@ -61,7 +61,7 @@ import sys
 
 # The languages this app ships. Both catalogues must cover every one of them;
 # adding a language here is what makes the check demand it everywhere.
-LANGUAGES = ("de", "es", "fr", "ru")
+LANGUAGES = ("de", "es", "fr", "ru", "zh-Hans")
 
 CATALOGUES = (
     pathlib.Path("Sources/ReachyDesign/Resources/Localizable.xcstrings"),

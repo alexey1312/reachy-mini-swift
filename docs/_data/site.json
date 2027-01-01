@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "released": "0.8.5",
   "robotSoftware": "1.16.0",
   "notReleased": {
@@ -9,6 +9,9 @@
       "check your robot",
       "MCP",
       "Home Assistant"
+    ],
+    "0.9.1": [
+      "Chinese"
     ]
   }
 }
