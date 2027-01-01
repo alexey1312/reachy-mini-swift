@@ -173,7 +173,6 @@ public struct ReachyRootView<Developer: View>: View {
             RootRobotCheck(
                 session: session,
                 router: router,
-                viewport: viewport,
                 hfAccount: hfAccount,
                 remoteLink: remoteLink
             )

@@ -14,15 +14,20 @@ struct MotorFaultRows: View {
     var body: some View {
         Section {
             ForEach(faults.motorNames, id: \.self) { name in
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Label(Self.title(name), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Tone.warning.style)
-                    // The daemon's own words, which no catalogue can hold (project rule 9).
-                    if let errors = faults.hardwareErrors[name] {
-                        Text(verbatim: errors.joined(separator: ", "))
-                            .font(Typography.detail)
-                            .foregroundStyle(.secondary)
+                Label {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(verbatim: Self.title(name))
+                            .foregroundStyle(Tone.warning.style)
+                        // The daemon's own words, which no catalogue can hold (project rule 9).
+                        if let errors = faults.hardwareErrors[name] {
+                            Text(verbatim: errors.joined(separator: ", "))
+                                .font(Typography.detail)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Tone.warning.style)
                 }
             }
             if let check {

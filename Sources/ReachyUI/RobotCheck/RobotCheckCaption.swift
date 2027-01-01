@@ -78,8 +78,8 @@ enum RobotCheckCaption {
     private static func notChecked(_ reason: RobotCheckPlan.Reason) -> LocalizedStringResource {
         switch reason {
         case .appRunning: .reachy("An app was using the robot.")
-        case .robotBusy: .reachy("The robot was busy with another movement.")
-        case .robotOff: .reachy("The robot was powered off.")
+        case .robotBusy: .reachy("Robot busy with another movement.")
+        case .robotOff: .reachy("Robot powered off.")
         case .asleep: .reachy("The robot was asleep.")
         case .connectionLost: .reachy("The connection to the robot was lost.")
         case .refused: .reachy("The robot refused the command.")

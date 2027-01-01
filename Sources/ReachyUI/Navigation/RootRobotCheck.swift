@@ -14,7 +14,6 @@ import SwiftUI
 struct RootRobotCheck: ViewModifier {
     let session: RobotSession
     let router: ReachyRouter
-    let viewport: ViewportModel
     let hfAccount: HFAccount
     let remoteLink: RemoteRobotLink?
 
@@ -45,15 +44,19 @@ struct RootRobotCheck: ViewModifier {
         )
     }
 
-    /// The camera that is already up, where there is one. On the LAN with the 3D model on
-    /// screen there is none, and the check dials its own.
+    /// Over the relay, the camera that is already up. On the LAN, one of the check's own.
+    ///
+    /// The viewport's LAN camera is not borrowed: it stops, and is replaced, each time the
+    /// app leaves the front, and the step would keep a dead one. The robot serves several
+    /// viewers. Muted, so a viewport that also streams does not play the robot twice.
     private func makeCamera() -> RobotCheckModel.Camera? {
-        if let camera = remoteLink?.camera ?? viewport.cameraSession {
+        if let camera = remoteLink?.camera {
             return .init(session: camera, isOwned: false)
         }
         guard case let .lan(address) = session.link, let camera = try? CameraSession(address: address) else {
             return nil
         }
+        camera.setRobotAudioMuted(true)
         return .init(session: camera, isOwned: true)
     }
 }
