@@ -128,6 +128,58 @@ public extension ConversationRPCClient {
         try await call("rfid.erase", params: ["full": .bool(false)], timeout: ConversationAccessory.eraseTimeout)
     }
 
+    func toolAccess(for profile: String?) async throws -> ConversationToolAccess {
+        try await call(
+            "profile_tools.get",
+            params: profile.map { ["profile": .string($0)] } ?? [:],
+            expecting: ConversationToolAccess.self
+        )
+    }
+
+    @discardableResult
+    func saveTools(_ enabled: [String], for profile: String) async throws -> ConversationToolAccess {
+        try await call(
+            "profile_tools.save",
+            params: ["profile": .string(profile), "enabled_tools": .array(enabled.map(RemoteValue.string))],
+            timeout: ConversationToolAccess.changeTimeout,
+            expecting: ConversationToolAccess.self
+        )
+    }
+
+    @discardableResult
+    func resetTools(for profile: String) async throws -> ConversationToolAccess {
+        try await call(
+            "profile_tools.reset",
+            params: ["profile": .string(profile)],
+            timeout: ConversationToolAccess.changeTimeout,
+            expecting: ConversationToolAccess.self
+        )
+    }
+
+    func toolSources() async throws -> ConversationToolSources {
+        try await call("tool_spaces.list", expecting: ConversationToolSources.self)
+    }
+
+    @discardableResult
+    func addToolSource(_ request: ConversationToolSourceRequest) async throws -> ConversationToolSources {
+        try await call(
+            "tool_spaces.add",
+            params: request.parameters,
+            timeout: ConversationToolSources.changeTimeout,
+            expecting: ConversationToolSources.self
+        )
+    }
+
+    @discardableResult
+    func removeToolSource(named name: String) async throws -> ConversationToolSources {
+        try await call(
+            "tool_spaces.remove",
+            params: ["slug": .string(name)],
+            timeout: ConversationToolSources.changeTimeout,
+            expecting: ConversationToolSources.self
+        )
+    }
+
     func personalities() async throws -> ConversationPersonalities {
         try await call("personalities.list", expecting: ConversationPersonalities.self)
     }
@@ -181,9 +233,10 @@ extension ConversationRPCClient {
     func call<Reply: Decodable & Sendable>(
         _ method: String,
         params: [String: RemoteValue] = [:],
+        timeout: Duration? = nil,
         expecting _: Reply.Type
     ) async throws -> Reply {
-        let data = try await call(method, params: params)
+        let data = try await call(method, params: params, timeout: timeout)
         do {
             return try JSONCodec.daemon.decode(RPCResult<Reply>.self, from: data).result
         } catch {

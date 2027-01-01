@@ -98,8 +98,15 @@ public final class RemoteRobotLink {
     /// budget, thirty seconds — so a caller that would rather not hold anything that
     /// long asks this first.
     public func waitUntilOpen(within deadline: Duration) async -> Bool {
+        await camera.waitUntilControlOpens(within: deadline)
+    }
+}
+
+public extension CameraSession {
+    /// Waits for ``dataChannel`` to open, and says whether it did in time.
+    func waitUntilControlOpens(within deadline: Duration) async -> Bool {
         let end = ContinuousClock.now + deadline
-        while !camera.dataChannel.isOpen {
+        while !dataChannel.isOpen {
             guard ContinuousClock.now < end, !Task.isCancelled else { return false }
             try? await Task.sleep(for: .milliseconds(100))
         }

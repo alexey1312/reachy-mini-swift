@@ -73,6 +73,17 @@ public enum ConversationReason: Equatable, Sendable {
     /// The app could not write or delete the profile on the robot's disk.
     case profileSaveFailed
     case profileDeleteFailed
+    /// `tool_spaces.add` of something that is neither a Space nor an address, and from
+    /// app 1.3.1 also an address or a token the app refuses.
+    case invalidToolSource
+    /// Two sources would give their tools the same prefix.
+    case toolSourceNameTaken
+    /// The source did not answer with its tools, or refused the token.
+    case toolSourceInstallFailed
+    case toolSourceNotInstalled
+    case toolSourceRemoveFailed
+    /// `profile_tools.save` with a tool that nothing offers now.
+    case invalidToolSelection
     case unknown(String)
 
     init(_ wire: String) {
@@ -100,6 +111,13 @@ public enum ConversationReason: Equatable, Sendable {
         "not_deletable": .notDeletable,
         "profile_save_failed": .profileSaveFailed,
         "profile_delete_failed": .profileDeleteFailed,
+        "invalid_tool_space_slug": .invalidToolSource,
+        "tool_space_alias_conflict": .toolSourceNameTaken,
+        "tool_space_install_failed": .toolSourceInstallFailed,
+        "tool_space_not_installed": .toolSourceNotInstalled,
+        "tool_space_remove_failed": .toolSourceRemoveFailed,
+        "profile_disable_failed": .toolSourceRemoveFailed,
+        "invalid_tool_selection": .invalidToolSelection,
     ]
 }
 

@@ -11,8 +11,11 @@ import Testing
 @MainActor
 @Suite("RobotSession stop and wait", .timeLimit(.minutes(1)))
 struct RobotSessionAppReleaseTests {
-    private func connected(_ client: AppLifecycleClient) async -> RobotSession {
-        let session = await AppLifecycle.connected(client)
+    private func connected(
+        _ client: AppLifecycleClient,
+        appStopTimeout: Duration = .seconds(10)
+    ) async -> RobotSession {
+        let session = await AppLifecycle.connected(client, appStopTimeout: appStopTimeout)
         try? await session.refreshCurrentApp()
         return session
     }
@@ -69,7 +72,7 @@ struct RobotSessionAppReleaseTests {
     @Test("an app that never lets go answers false at the deadline")
     func wedgedAppAnswersFalse() async throws {
         let client = AppLifecycleClient(running: .preview(.stopping))
-        let session = await connected(client)
+        let session = await connected(client, appStopTimeout: .milliseconds(300))
 
         let released = try await session.stopRunningAppAndWait()
 

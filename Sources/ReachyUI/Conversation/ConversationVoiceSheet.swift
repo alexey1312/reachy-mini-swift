@@ -44,6 +44,7 @@ struct ConversationVoiceSheet: View {
         NavigationStack {
             Form {
                 personalitySection
+                skillsSection
                 accessorySection
                 voiceSection
                 ConversationSettingsSections(app: app, session: session, model: settings)
@@ -129,6 +130,18 @@ struct ConversationVoiceSheet: View {
 
     private func refreshLanguage() async {
         await settings.personalityChanged(app: app, session: session)
+    }
+
+    // MARK: Skills
+
+    private var skillsSection: some View {
+        Section {
+            NavigationLink(.reachy("Skills")) {
+                TalkSkillsScreen(app: app, session: session, announcedPersonality: announcedPersonality)
+            }
+        } footer: {
+            Text(.reachy("Search, weather, and your own servers such as Home Assistant."))
+        }
     }
 
     // MARK: Accessory

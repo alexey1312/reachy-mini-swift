@@ -98,6 +98,9 @@ public struct ReachyRootView<Developer: View>: View {
         let firstRunLAN = FirstRunLANLink()
         _firstRunLAN = State(initialValue: firstRunLAN)
         session.firstRunServices.openLANChannel = { address in await firstRunLAN.open(address) }
+        session.openEncryptedConversation = { address in
+            await EncryptedConversationLink.open(address, runningCamera: viewport.cameraSession)
+        }
         let account = hfAccount ?? HFAccount(store: KeychainHFTokenStore())
         _hfAccount = State(initialValue: account)
         let handover = JSAppHandover(session: session, account: account)
