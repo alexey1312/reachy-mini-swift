@@ -135,8 +135,7 @@ extension AppStoreModel.Sort {
             }
         case .likes:
             return apps.sorted { lhs, rhs in
-                let likes = (lhs.likes ?? 0, rhs.likes ?? 0)
-                return likes.0 == likes.1 ? byTitle(lhs, rhs) : likes.0 > likes.1
+                lhs.likes == rhs.likes ? byTitle(lhs, rhs) : lhs.likes > rhs.likes
             }
         }
     }

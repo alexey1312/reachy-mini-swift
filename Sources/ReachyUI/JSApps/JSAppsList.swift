@@ -63,7 +63,9 @@ struct JSAppsList: View {
                 if isFirst {
                     Text(.reachy("These open on this device and control Reachy through Hugging Face."))
                         .font(Typography.footer)
-                        .foregroundStyle(.secondary)
+                        // A header is secondary already, and `.secondary` inside it
+                        // resolves one step fainter.
+                        .foregroundStyle(Color.secondary)
                         .textCase(nil)
                 }
                 Text(title)
