@@ -28,7 +28,7 @@ struct AppStoreRelay113Tests {
         #expect(current.sections == AppStoreModel.Section.allCases)
         #expect(older.isOverRelay)
         #expect(!older.listsInstalled)
-        #expect(older.sections == [.discover])
+        #expect(older.sections == [.discover, .webApps])
     }
 
     /// An older relay answers these verbs with `-32601`, so the toggle would only ever

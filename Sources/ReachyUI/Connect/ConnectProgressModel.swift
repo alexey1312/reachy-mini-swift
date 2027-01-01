@@ -94,11 +94,22 @@ final class ConnectProgressModel {
     /// answers as it does.
     func releasesGate(for phase: RobotSession.ConnectionPhase) -> Bool {
         switch phase {
-        case let .connected(identity):
-            !holdsGate && displayed == .connected(identity)
-        case .unreachable:
+        // Any robot, not this exact identity: the rail follows the phase while the gate
+        // is up, and a name that changes under the shell must not bring the gate back.
+        case .connected:
+            !holdsGate && displaysConnected
+        // A robot on loan to a web app keeps the shell, and so does the way back.
+        case .unreachable, .lent:
             true
         case .idle, .connecting: false
+        }
+    }
+
+    private var displaysConnected: Bool {
+        if case .connected = displayed {
+            true
+        } else {
+            false
         }
     }
 
@@ -117,7 +128,7 @@ final class ConnectProgressModel {
     private func showsWithoutWaiting(_ phase: RobotSession.ConnectionPhase) -> Bool {
         switch phase {
         case .idle: true
-        case .connected, .unreachable: false
+        case .connected, .unreachable, .lent: false
         case let .connecting(step):
             switch step {
             case .failed, .backendUnavailable, .needsDaemonUpdate: true
@@ -132,7 +143,7 @@ final class ConnectProgressModel {
     /// the root replace the gate in the same update.
     private func holdsAfterShowing(_ phase: RobotSession.ConnectionPhase) -> Bool {
         switch phase {
-        case .connected, .unreachable: true
+        case .connected, .unreachable, .lent: true
         case .idle, .connecting: false
         }
     }

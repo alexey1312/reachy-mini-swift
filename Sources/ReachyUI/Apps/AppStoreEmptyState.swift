@@ -42,7 +42,8 @@ struct AppStoreEmptyState: View {
                     .reachy("No apps installed"),
                     description: .reachy("Browse Discover to install one from Hugging Face.")
                 )
-            case .discover:
+            // The web apps' own overlay stands over their section (`JSAppsOverlay`).
+            case .discover, .webApps:
                 EmptyListView(.reachy("Nothing to show"), description: discoverDescription)
             }
         }

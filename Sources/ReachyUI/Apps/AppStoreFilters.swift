@@ -5,13 +5,16 @@ import ReachyKit
 /// What the store shows and in what order. Separate from `AppStoreModel` because
 /// that file is already near SwiftLint's type and file limits.
 extension AppStoreModel {
-    /// Which half of the store is on screen, and the first of the three the model
+    /// Which part of the store is on screen, and the first of the three the model
     /// composes as section → scope → search → order. It sat in `AppStoreModel.swift`
     /// while its two siblings lived here; adding one property to that file crossed
     /// the 400-line limit, and this is where the family already was.
     enum Section: Int, CaseIterable, Identifiable {
         case installed
         case discover
+        /// Web pages that open on this device and drive the robot through central
+        /// (ADR 0006). Another catalogue, with a model of its own (`JSAppsModel`).
+        case webApps
 
         var id: Int {
             rawValue
@@ -21,6 +24,7 @@ extension AppStoreModel {
             switch self {
             case .installed: .reachy("Installed")
             case .discover: .reachy("Discover")
+            case .webApps: .reachy("Web apps")
             }
         }
     }

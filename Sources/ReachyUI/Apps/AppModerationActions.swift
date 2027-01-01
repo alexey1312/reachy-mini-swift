@@ -14,8 +14,7 @@ import SwiftUI
 /// **One view for both catalogues too.** A Python app and a web app are each a
 /// Space with an `owner/name` id (`HubSpacePage`), so the two only differ in when
 /// Hide is offered, and each initialiser decides that for its own catalogue. The
-/// web apps' one is in `JSApps/JSAppModeration.swift`, behind `DEBUG` with the
-/// rest of the prototype (ADR 0006).
+/// web apps' one is in `JSApps/JSAppModeration.swift` (ADR 0006).
 struct AppModerationActions: View {
     /// Internal rather than private, so a test can check what each catalogue wires
     /// in without drawing a menu.

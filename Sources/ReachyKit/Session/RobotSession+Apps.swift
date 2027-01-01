@@ -97,7 +97,7 @@ public extension RobotSession {
     func refreshCurrentApp() async throws {
         switch phase {
         case .connected, .unreachable: break
-        case .idle, .connecting: throw ReachyKitError.notConnected
+        case .idle, .connecting, .lent: throw ReachyKitError.notConnected
         }
         try assertSupportedDaemon()
         guard let client else { throw ReachyKitError.notConnected }

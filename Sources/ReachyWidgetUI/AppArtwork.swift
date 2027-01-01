@@ -33,6 +33,10 @@ public struct AppArtwork: Sendable {
         self.init(emoji: app.emoji, gradient: app.gradient, key: app.id)
     }
 
+    public init(app: JSApp) {
+        self.init(emoji: app.emoji, gradient: app.gradient, key: app.id)
+    }
+
     public init(_ summary: RobotAppSummary) {
         self.init(emoji: summary.emoji, gradient: summary.gradient, key: summary.id)
     }

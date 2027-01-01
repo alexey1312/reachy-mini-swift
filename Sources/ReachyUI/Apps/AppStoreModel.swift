@@ -109,9 +109,10 @@ final class AppStoreModel {
     /// answers `.community`, which is the honest reading of an unattributed app.
     /// A hidden author leaves Discover alone (`AppModeration`).
     var visibleApps: [RobotApp] {
-        let apps = switch shownSection {
+        let apps: [RobotApp] = switch shownSection {
         case .installed: installed
         case .discover: discoverNeedsHFSignIn ? [] : catalogue.filter { !moderation.isHidden($0) }
+        case .webApps: []
         }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let matched = apps.filter { scope.admits($0) && (query.isEmpty || $0.matchesSearch(query)) }

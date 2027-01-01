@@ -1,4 +1,4 @@
-#if DEBUG && canImport(WebKit)
+#if canImport(WebKit)
     import Foundation
     import ReachyKit
     @testable import ReachyUI

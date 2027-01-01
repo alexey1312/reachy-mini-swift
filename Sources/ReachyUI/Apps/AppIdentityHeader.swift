@@ -17,9 +17,44 @@ struct AppIdentityHeader: View {
         let action: () -> Void
     }
 
-    let app: RobotApp
-    var artworkSize: CGFloat = 64
-    var primary: Primary?
+    /// What a Python app and a web app both have to introduce themselves with.
+    private struct Identity {
+        let artwork: AppArtwork
+        let title: String
+        let author: String?
+        let likes: Int?
+        let isOfficial: Bool
+        var isPrivate = false
+    }
+
+    private let app: Identity
+    private let artworkSize: CGFloat
+    private let primary: Primary?
+
+    init(app: RobotApp, artworkSize: CGFloat = 64, primary: Primary? = nil) {
+        self.app = Identity(
+            artwork: AppArtwork(app: app),
+            title: app.title,
+            author: app.author,
+            likes: app.likes,
+            isOfficial: app.isOfficial,
+            isPrivate: app.isPrivate
+        )
+        self.artworkSize = artworkSize
+        self.primary = primary
+    }
+
+    init(app: JSApp, artworkSize: CGFloat = 64, primary: Primary? = nil) {
+        self.app = Identity(
+            artwork: AppArtwork(app: app),
+            title: app.title,
+            author: app.author,
+            likes: app.likes,
+            isOfficial: app.isOfficial
+        )
+        self.artworkSize = artworkSize
+        self.primary = primary
+    }
 
     var body: some View {
         // The button sits under the name, as on the App Store's own page, and never
@@ -33,7 +68,7 @@ struct AppIdentityHeader: View {
         // one, where the column is about the artwork's height and a title pinned to
         // its top edge left a gap under it.
         HStack(alignment: primary == nil ? .center : .top, spacing: Space.lg) {
-            AppArtworkTile(app: app, size: artworkSize)
+            AppArtworkTile(artwork: app.artwork, size: artworkSize)
             VStack(alignment: .leading, spacing: Space.md) {
                 details
                 if let primary {

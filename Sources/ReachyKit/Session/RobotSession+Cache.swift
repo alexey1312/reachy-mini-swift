@@ -117,7 +117,7 @@ extension RobotSession {
     /// version of this, which is the same thought written twice.
     public var connectedIdentity: RobotIdentity? {
         switch phase {
-        case let .connected(identity), let .unreachable(identity): identity
+        case let .connected(identity), let .unreachable(identity), let .lent(identity): identity
         case .idle, .connecting: nil
         }
     }

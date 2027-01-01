@@ -50,6 +50,11 @@ public struct ReachyRootView<Developer: View>: View {
     /// The robot's own data channel on the LAN, opened during a connect to read its
     /// first wake-up flag and kept while the first run it found is on screen (#169).
     @State private var firstRunLAN: FirstRunLANLink
+    /// The visit to a web app, and what it asks of the app around it. Owned here
+    /// because a visit over the relay ends the connection that the shell belongs to
+    /// (`RootJSApps`).
+    @State private var webAppVisit: JSAppVisitHost
+    @State private var webAppHandover: JSAppHandover
     #if os(iOS) || os(visionOS)
         /// The scene this root is drawn in. One per root, because each window of the
         /// app is a root of its own (`WindowSceneHandle` says why the app cannot ask
@@ -77,6 +82,7 @@ public struct ReachyRootView<Developer: View>: View {
         remoteLink: RemoteRobotLink? = nil,
         progress: ConnectProgressModel? = nil,
         call: RobotCallController? = nil,
+        webAppVisit: JSAppVisitHost? = nil,
         @ViewBuilder developer: () -> Developer
     ) {
         _session = State(initialValue: session)
@@ -94,6 +100,9 @@ public struct ReachyRootView<Developer: View>: View {
         session.firstRunServices.openLANChannel = { address in await firstRunLAN.open(address) }
         let account = hfAccount ?? HFAccount(store: KeychainHFTokenStore())
         _hfAccount = State(initialValue: account)
+        let handover = JSAppHandover(session: session, account: account)
+        _webAppHandover = State(initialValue: handover)
+        _webAppVisit = State(initialValue: webAppVisit ?? JSAppVisitHost(services: handover.services))
         _remoteRobots = State(initialValue: remoteRobots ?? Self.yourReachies(for: account))
         self.developer = developer()
     }
@@ -148,8 +157,8 @@ public struct ReachyRootView<Developer: View>: View {
         .transition(.opacity)
         // What the Robot menu acts on: the session once the gate is down, and
         // nothing while it is up, so the menu greys itself out rather than sending
-        // a command to a robot that is not there.
-        .focusedSceneValue(\.robotSession, isConnectedEnough ? session : nil)
+        // a command to a robot that is not there. The same while a web app has it.
+        .focusedSceneValue(\.robotSession, isConnectedEnough && !webAppVisit.isVisiting ? session : nil)
         // One tick as the gate falls away. The wait can be a minute of spinner, and a
         // screen changing under a thumb is easy to miss on a phone already halfway
         // back into a pocket.
@@ -169,19 +178,16 @@ public struct ReachyRootView<Developer: View>: View {
                 connect: connectRemotely
             )
         )
-        #if DEBUG
-        // The #159 prototype's host: above the gate, for the reason `RootSheets` is.
         .modifier(
-            RootJSAppHost(
+            RootJSApps(
                 session: session,
                 hfAccount: hfAccount,
-                releaseRelay: {
-                    session.disconnect()
-                    stopRemoteLink()
-                },
-                reconnect: connectRemotely
+                host: webAppVisit,
+                handover: webAppHandover,
+                links: JSAppHandover.Links(drop: stopRemoteLink) { openRemoteLink(to: $0).client }
             )
         )
+        #if DEBUG
         // The tree an agent reads, for a run started with `--reachy-introspect`.
         .modifier(RootIntrospection(session: session, router: router, progress: progress))
         #endif
@@ -248,6 +254,12 @@ public struct ReachyRootView<Developer: View>: View {
     /// the wait if it never answers.
     private func connectRemotely(to robot: CentralRobot) {
         router.showsRemoteRobots = false
+        let link = openRemoteLink(to: robot)
+        router.tab = .robot
+        Task { await session.connect(using: link.client) }
+    }
+
+    private func openRemoteLink(to robot: CentralRobot) -> RemoteRobotLink {
         stopRemoteLink()
         let link = RemoteRobotLink(
             robot: robot,
@@ -257,8 +269,7 @@ public struct ReachyRootView<Developer: View>: View {
         // Before the start, so a mute kept from the last robot holds from the first sound.
         link.camera.setRobotAudioMuted(viewport.isRobotAudioMuted)
         link.start()
-        router.tab = .robot
-        Task { await session.connect(using: link.client) }
+        return link
     }
 
     private func stopRemoteLink() {

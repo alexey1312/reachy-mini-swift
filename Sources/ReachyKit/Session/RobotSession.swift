@@ -12,6 +12,9 @@ public final class RobotSession {
         case connecting(ConnectionStep)
         case connected(RobotIdentity)
         case unreachable(RobotIdentity)
+        /// Another client of central holds the robot, and this session gave it up for
+        /// that client (`RobotSession+Lending`).
+        case lent(RobotIdentity)
     }
 
     /// How the robot is being reached, named rather than inferred.

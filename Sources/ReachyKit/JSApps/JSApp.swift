@@ -8,9 +8,9 @@ import Foundation
 /// moderation: an entry it returns is `mobile_visible` and not blocked. Only the
 /// fields something here reads are kept, and every one but the id may be
 /// missing — the catalogue is a Space Pollen redeploys at will (project rule 3).
-public struct JSApp: Sendable, Equatable, Identifiable {
+public struct JSApp: Sendable, Hashable, Identifiable {
     /// How the Space is served, which decides its host name (`JSAppEmbed`).
-    public enum SDK: Sendable, Equatable {
+    public enum SDK: Sendable, Hashable {
         /// Built files served from `<slug>.static.hf.space`.
         case `static`
         /// Anything with a server of its own — `docker` today, `gradio` in
@@ -23,6 +23,8 @@ public struct JSApp: Sendable, Equatable, Identifiable {
     public let title: String
     public let summary: String?
     public let emoji: String?
+    /// The Hub's palette names for the card, drawn as a Python app's are.
+    public let gradient: RobotApp.Gradient?
     public let iconURL: URL?
     public let author: String?
     public let likes: Int
@@ -40,6 +42,7 @@ public struct JSApp: Sendable, Equatable, Identifiable {
         title: String,
         summary: String? = nil,
         emoji: String? = nil,
+        gradient: RobotApp.Gradient? = nil,
         iconURL: URL? = nil,
         author: String? = nil,
         likes: Int = 0,
@@ -52,6 +55,7 @@ public struct JSApp: Sendable, Equatable, Identifiable {
         self.title = title
         self.summary = summary
         self.emoji = emoji
+        self.gradient = gradient
         self.iconURL = iconURL
         self.author = author
         self.likes = likes

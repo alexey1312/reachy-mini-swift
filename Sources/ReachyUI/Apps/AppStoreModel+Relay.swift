@@ -28,11 +28,12 @@ extension AppStoreModel {
         return try? await session.startupApp()
     }
 
-    /// The sections this transport can fill. Over an older relay that is Discover
-    /// alone: nothing there lists what is installed, and an Installed section
-    /// holding only this visit's installs would read as everything the robot has.
+    /// The sections this transport can fill. An older relay has no Installed section:
+    /// nothing there lists what is installed, and a section holding only this visit's
+    /// installs would read as everything the robot has. Web apps are always there, and
+    /// their own card says what is missing.
     var sections: [Section] {
-        listsInstalled ? Section.allCases : [.discover]
+        listsInstalled ? Section.allCases : [.discover, .webApps]
     }
 
     /// `section` as far as the transport allows — the picker's choice survives a

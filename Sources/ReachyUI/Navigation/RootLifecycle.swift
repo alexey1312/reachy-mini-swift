@@ -211,7 +211,7 @@ struct RootLifecycle: ViewModifier {
     /// be the one that can reach the robot.
     private func publishHandoff(into activity: NSUserActivity) {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity):
+        case let .connected(identity), let .unreachable(identity), let .lent(identity):
             ReachyHandoff.publish(tab: router.tab, identity: identity, into: activity)
         case .idle, .connecting:
             break
@@ -247,7 +247,7 @@ struct RootLifecycle: ViewModifier {
     /// key derives it the same way `SettingsScreen` and `RobotScreen` do.
     private var connectedRobotID: String? {
         switch session.phase {
-        case let .connected(identity), let .unreachable(identity): identity.deduplicationKey
+        case let .connected(identity), let .unreachable(identity), let .lent(identity): identity.deduplicationKey
         case .idle, .connecting: nil
         }
     }

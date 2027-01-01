@@ -355,7 +355,7 @@ struct FloatingViewport: View {
         switch session.phase {
         case .connected: .active
         case .unreachable: .failed
-        case .idle, .connecting: .idle
+        case .idle, .connecting, .lent: .idle
         }
     }
 }

@@ -202,7 +202,8 @@ extension RobotSession {
         switch phase {
         case .idle, .connecting(.failed): return false
         case .connecting(.handshaking): return true
-        case let .connected(identity), let .unreachable(identity), let .connecting(.checkingBackend(identity)),
+        case let .connected(identity), let .unreachable(identity), let .lent(identity),
+             let .connecting(.checkingBackend(identity)),
              let .connecting(.needsDaemonUpdate(identity, _)), let .connecting(.backendUnavailable(identity, _)):
             guard let new = identity.hardwareID, let old = robot?.hardwareID else { return true }
             return new == old

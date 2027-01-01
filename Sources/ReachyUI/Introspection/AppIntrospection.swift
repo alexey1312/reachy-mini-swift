@@ -66,12 +66,13 @@
             case .connecting(.failed): "connecting.failed"
             case .connected: "connected"
             case .unreachable: "unreachable"
+            case .lent: "lent"
             }
         }
 
         var robotName: String? {
             switch self {
-            case let .connected(identity), let .unreachable(identity): identity.name
+            case let .connected(identity), let .unreachable(identity), let .lent(identity): identity.name
             case .idle, .connecting: nil
             }
         }
