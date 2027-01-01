@@ -7,7 +7,7 @@ website.py store   asks the App Store which version people have, and compares it
 GitHub Pages builds the site with Jekyll, so the check reads the sources and not a build.
 `docs/_data/site.json` has the values that change with a release:
 version         the version of the app in Apps/Project.swift
-released        the version in the App Store
+released        the version in the App Store for iPhone and iPad
 robotSoftware   `testedVersion` in DaemonCompatibility.swift
 notReleased     for each version that people do not have yet, the words that must not be on the page
 """
